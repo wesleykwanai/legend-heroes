@@ -110,8 +110,21 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
 /* ?��?橫�?：直立�??��?並�??��??�主循環（main.js ?��?�?*/
 @media (orientation:portrait){#rotate{display:flex}}
 </style>
+<style>
+  /* ── 載入提示（右下角，純 HTML／CSS，唔等 JS 下載完就見到）── */
+  #boot{position:fixed;right:18px;bottom:18px;z-index:40;display:flex;align-items:center;gap:10px;
+    padding:10px 16px;border-radius:999px;background:rgba(10,16,32,.86);
+    border:1px solid rgba(111,232,200,.28);color:#9fb3d8;font-size:14px;letter-spacing:.5px;
+    transition:opacity .35s ease}
+  #boot.done{opacity:0;pointer-events:none}
+  #boot i{width:16px;height:16px;border-radius:50%;display:block;flex:none;
+    border:2px solid rgba(111,232,200,.22);border-top-color:#6fe8c8;
+    animation:lspin .8s linear infinite}
+  @keyframes lspin{to{transform:rotate(360deg)}}
+</style>
 </head>
 <body>
+  <div id="boot"><i></i>Loading…</div>
   <div id="rotate">請�?裝置橫放<br>Turn your device sideways</div>
   <div id="game"></div>
   <div id="vignette"></div>
@@ -2083,107 +2096,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     g.destroy();
   }
 
-  // src/systems/heroArt.js
-  var PACK = "assets/characters";
-  var CHARS = {
-    // 每個職業一個獨立素材，不再靠 tint 區分（重複皮膚會被看成同一個角色）
-    swordsman: { char: "holy_knight", tint: null },
-    warrior: { char: "berserker", tint: null },
-    archer: { char: "elven_archer", tint: null },
-    hunter: { char: "shuriken_assassin", tint: null },
-    wizard: { char: "arcane_mage", tint: null },
-    healer: { char: "dark_lord", tint: null },
-    assassin: { char: "dagger_assassin", tint: null }
-  };
-  var ANIMS = {
-    idle: { src: "idle", rate: 6, repeat: -1 },
-    run: { src: "walk", rate: 12, repeat: -1 },
-    atk1: { src: "attack", rate: 16, repeat: 0 },
-    atk2: { src: "attack", rate: 16, repeat: 0 },
-    atk3: { src: "attack", rate: 16, repeat: 0 },
-    hit: { src: "hurt", rate: 14, repeat: 0 },
-    death: { src: "death", rate: 8, repeat: 0 }
-  };
-  var FRAME = 64;
-  var FOOT_ROW = 60;
-  var SCALE = 0.9;
-  var texKey = (char, anim) => `fr_${char}_${anim}`;
-  var animKey = (job, state) => `hg_${job}_${state}`;
-  function heroIdleKey(job) {
-    const c2 = CHARS[job];
-    return c2 ? texKey(c2.char, "idle") : null;
-  }
-  function preloadHero(scene) {
-    if (!scene || !scene.load) return;
-    for (const char of new Set(Object.values(CHARS).map((c2) => c2.char))) {
-      for (const a of new Set(Object.values(ANIMS).map((x) => x.src))) {
-        const inline = (window.__HERO_DATA || {})[texKey(char, a)];
-        scene.load.spritesheet(texKey(char, a), inline || `${PACK}/${char}/side_view/strips/${char}_${a}.png`, {
-          frameWidth: FRAME,
-          frameHeight: FRAME
-        });
-      }
-    }
-  }
-  function attachHero(scene, player, job) {
-    const spec = CHARS[job] || CHARS.swordsman;
-    const char = spec.char;
-    if (!scene.textures.exists(texKey(char, "idle"))) return false;
-    for (const [state, cfg] of Object.entries(ANIMS)) {
-      const key = animKey(job, state);
-      const src = texKey(char, cfg.src);
-      if (!scene.anims.exists(key) && scene.textures.exists(src)) {
-        scene.anims.create({
-          key,
-          frames: scene.anims.generateFrameNumbers(src, { start: 0, end: scene.textures.get(src).frameTotal - 2 }),
-          frameRate: cfg.rate,
-          repeat: cfg.repeat
-        });
-      }
-    }
-    player.setTexture(texKey(char, "idle"), 0);
-    player.setOrigin(0.5, FOOT_ROW / FRAME);
-    player.setScale(SCALE);
-    if (spec.tint) player.setTint(spec.tint);
-    player.setData("heroAnimBase", `hg_${job}`);
-    player.play(animKey(job, "idle"));
-    window.__HERO_ART = { job, char, scale: SCALE, originY: FOOT_ROW / FRAME, ready: true };
-    return true;
-  }
-  function tickHero(sprite, vx, vy) {
-    if (!sprite || !sprite.anims) return;
-    const moving = vx * vx + vy * vy > 40;
-    const want = moving ? "run" : "idle";
-    const cur = sprite.anims.currentAnim;
-    if (!cur || !cur.key.endsWith(want)) {
-      const key = `${sprite.getData("heroAnimBase")}_${want}`;
-      if (sprite.scene.anims.exists(key)) sprite.play(key, true);
-    }
-    if (Math.abs(vx) > 4) sprite.setFlipX(vx < 0);
-  }
-  function playOnce(sprite, state) {
-    if (!sprite || !sprite.anims) return;
-    const key = `${sprite.getData("heroAnimBase")}_${state}`;
-    if (sprite.scene.anims.exists(key)) {
-      sprite.play(key, true);
-      sprite.once("animationcomplete", () => {
-        const back = `${sprite.getData("heroAnimBase")}_idle`;
-        if (sprite.scene.anims.exists(back) && sprite.active) sprite.play(back, true);
-      });
-    }
-  }
-  function heroAttack(sprite) {
-    playOnce(sprite, "atk1");
-  }
-  function heroHurt(sprite) {
-    playOnce(sprite, "hit");
-  }
-  function heroDie(sprite) {
-    playOnce(sprite, "death");
-  }
-
   // src/systems/monsterArt.js
-  var PACK2 = "assets/monsters";
+  var PACK = "assets/monsters";
   var FOE_MAP = {
     blob: "slime_grape",
     bat: "bat_cave",
@@ -2218,27 +2132,27 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   var COUNT = { attack: 6, death: 7, fly: 6, hurt: 3, idle: 4 };
   var DIR = { down: 0, left: 1, right: 2, up: 3 };
   var COLS = 7;
-  var FRAME2 = 64;
-  var SCALE2 = 1;
-  var texKey2 = (variant) => `mf_${variant}`;
-  var animKey2 = (id, act) => `fa_${id}_${act}`;
+  var FRAME = 64;
+  var SCALE = 1;
+  var texKey = (variant) => `mf_${variant}`;
+  var animKey = (id, act) => `fa_${id}_${act}`;
   function preloadFoe(scene) {
     if (!scene || !scene.load) return;
     for (const variant of new Set(Object.values(FOE_MAP))) {
-      const inline = (window.__FOE_DATA || {})[texKey2(variant)];
-      scene.load.spritesheet(texKey2(variant), inline || `${PACK2}/${variant}.png`, {
-        frameWidth: FRAME2,
-        frameHeight: FRAME2
+      const inline = (window.__FOE_DATA || {})[texKey(variant)];
+      scene.load.spritesheet(texKey(variant), inline || `${PACK}/${variant}.png`, {
+        frameWidth: FRAME,
+        frameHeight: FRAME
       });
     }
   }
   function buildAnims(scene, id) {
     const variant = FOE_MAP[id];
-    const tex2 = texKey2(variant);
+    const tex2 = texKey(variant);
     if (!scene.textures.exists(tex2)) return false;
     const dirRow = DIR.down;
     for (const act of Object.keys(ROW)) {
-      const key = animKey2(id, act);
+      const key = animKey(id, act);
       if (scene.anims.exists(key)) continue;
       const start = (dirRow * 5 + ROW[act]) * COLS;
       const frames = [];
@@ -2255,9 +2169,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   function attachFoe(scene, spr, id) {
     if (!spr || !FOE_MAP[id]) return false;
     if (!buildAnims(scene, id)) return false;
-    spr.setTexture(texKey2(FOE_MAP[id]), 0);
-    spr.setScale(SCALE2);
-    spr.play(animKey2(id, "fly"), true);
+    spr.setTexture(texKey(FOE_MAP[id]), 0);
+    spr.setScale(SCALE);
+    spr.play(animKey(id, "fly"), true);
     spr.setData("foeId", id);
     return true;
   }
@@ -5073,7 +4987,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     }
     preload() {
       for (const [key, path] of Object.entries(SPRITE_FILES)) this.load.image(key, path);
-      preloadHero(this);
       preloadFoe(this);
     }
     create() {
@@ -5221,6 +5134,11 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       super("Title");
     }
     create() {
+      const boot = document.getElementById("boot");
+      if (boot) {
+        boot.classList.add("done");
+        setTimeout(() => boot.remove(), 400);
+      }
       this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "bg").setOrigin(0);
       const S2 = uiScale(this);
       const c2 = this.add.container(0, 0).setScale(S2);
@@ -7525,6 +7443,105 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   }
   Object.assign(SKILLS, CAREER_SKILLS);
 
+  // src/systems/heroArt.js
+  var PACK2 = "assets/characters";
+  var CHARS = {
+    // 每個職業一個獨立素材，不再靠 tint 區分（重複皮膚會被看成同一個角色）
+    swordsman: { char: "holy_knight", tint: null },
+    warrior: { char: "berserker", tint: null },
+    archer: { char: "elven_archer", tint: null },
+    hunter: { char: "shuriken_assassin", tint: null },
+    wizard: { char: "arcane_mage", tint: null },
+    healer: { char: "dark_lord", tint: null },
+    assassin: { char: "dagger_assassin", tint: null }
+  };
+  var ANIMS = {
+    idle: { src: "idle", rate: 6, repeat: -1 },
+    run: { src: "walk", rate: 12, repeat: -1 },
+    atk1: { src: "attack", rate: 16, repeat: 0 },
+    atk2: { src: "attack", rate: 16, repeat: 0 },
+    atk3: { src: "attack", rate: 16, repeat: 0 },
+    hit: { src: "hurt", rate: 14, repeat: 0 },
+    death: { src: "death", rate: 8, repeat: 0 }
+  };
+  var FRAME2 = 64;
+  var FOOT_ROW = 60;
+  var SCALE2 = 0.9;
+  var texKey2 = (char, anim) => `fr_${char}_${anim}`;
+  var animKey2 = (job, state) => `hg_${job}_${state}`;
+  function heroIdleKey(job) {
+    const c2 = CHARS[job];
+    return c2 ? texKey2(c2.char, "idle") : null;
+  }
+  function preloadHero(scene) {
+    if (!scene || !scene.load) return;
+    for (const char of new Set(Object.values(CHARS).map((c2) => c2.char))) {
+      for (const a of new Set(Object.values(ANIMS).map((x) => x.src))) {
+        const inline = (window.__HERO_DATA || {})[texKey2(char, a)];
+        scene.load.spritesheet(texKey2(char, a), inline || `${PACK2}/${char}/side_view/strips/${char}_${a}.png`, {
+          frameWidth: FRAME2,
+          frameHeight: FRAME2
+        });
+      }
+    }
+  }
+  function attachHero(scene, player, job) {
+    const spec = CHARS[job] || CHARS.swordsman;
+    const char = spec.char;
+    if (!scene.textures.exists(texKey2(char, "idle"))) return false;
+    for (const [state, cfg] of Object.entries(ANIMS)) {
+      const key = animKey2(job, state);
+      const src = texKey2(char, cfg.src);
+      if (!scene.anims.exists(key) && scene.textures.exists(src)) {
+        scene.anims.create({
+          key,
+          frames: scene.anims.generateFrameNumbers(src, { start: 0, end: scene.textures.get(src).frameTotal - 2 }),
+          frameRate: cfg.rate,
+          repeat: cfg.repeat
+        });
+      }
+    }
+    player.setTexture(texKey2(char, "idle"), 0);
+    player.setOrigin(0.5, FOOT_ROW / FRAME2);
+    player.setScale(SCALE2);
+    if (spec.tint) player.setTint(spec.tint);
+    player.setData("heroAnimBase", `hg_${job}`);
+    player.play(animKey2(job, "idle"));
+    window.__HERO_ART = { job, char, scale: SCALE2, originY: FOOT_ROW / FRAME2, ready: true };
+    return true;
+  }
+  function tickHero(sprite, vx, vy) {
+    if (!sprite || !sprite.anims) return;
+    const moving = vx * vx + vy * vy > 40;
+    const want = moving ? "run" : "idle";
+    const cur = sprite.anims.currentAnim;
+    if (!cur || !cur.key.endsWith(want)) {
+      const key = `${sprite.getData("heroAnimBase")}_${want}`;
+      if (sprite.scene.anims.exists(key)) sprite.play(key, true);
+    }
+    if (Math.abs(vx) > 4) sprite.setFlipX(vx < 0);
+  }
+  function playOnce(sprite, state) {
+    if (!sprite || !sprite.anims) return;
+    const key = `${sprite.getData("heroAnimBase")}_${state}`;
+    if (sprite.scene.anims.exists(key)) {
+      sprite.play(key, true);
+      sprite.once("animationcomplete", () => {
+        const back = `${sprite.getData("heroAnimBase")}_idle`;
+        if (sprite.scene.anims.exists(back) && sprite.active) sprite.play(back, true);
+      });
+    }
+  }
+  function heroAttack(sprite) {
+    playOnce(sprite, "atk1");
+  }
+  function heroHurt(sprite) {
+    playOnce(sprite, "hit");
+  }
+  function heroDie(sprite) {
+    playOnce(sprite, "death");
+  }
+
   // src/scenes/SelectScene.js
   var hex2 = (n2) => "#" + n2.toString(16).padStart(6, "0");
   var METRICS = [
@@ -7553,6 +7570,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     }
     init(data) {
       this.mapKey = data && data.map || "mat";
+    }
+    // 角色圖只在下選角頁才載（Boot 不再預載 35 條 strip）
+    preload() {
+      preloadHero(this);
     }
     create() {
       this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "bg").setOrigin(0);
@@ -9841,6 +9862,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.map = getMap(this.mapKey);
       setBank2(this.mapKey);
       this.seedIn = Number(data.seed) || 0;
+    }
+    preload() {
+      if (!this.textures.exists(heroIdleKey("swordsman"))) preloadHero(this);
     }
     create() {
       ["Title", "Map", "Select", "Report", "Shop", "Bestiary"].forEach((k) => {

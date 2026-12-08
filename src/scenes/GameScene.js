@@ -14,7 +14,7 @@ import { Fissure } from '../systems/fissure.js';
 import { Crates } from '../systems/crates.js';
 import { BlackHole } from '../systems/blackhole.js';
 import { Q, sampleFrame } from '../systems/perf.js';
-import { attachHero, tickHero, heroAttack, heroHurt, heroDie } from '../systems/heroArt.js';
+import { attachHero, tickHero, heroAttack, heroHurt, heroDie, heroIdleKey, preloadHero } from '../systems/heroArt.js';
 import { attachFoe } from '../systems/monsterArt.js';
 import { sfx } from '../systems/sfx.js';
 import { music } from '../systems/music.js';
@@ -48,7 +48,13 @@ export class GameScene extends Phaser.Scene {
     this.seedIn = Number(data.seed) || 0;
   }
 
+  preload() {
+    // "今日挑戰" 會跳過選角頁，角色圖可能未載；已經有就唔重載
+    if (!this.textures.exists(heroIdleKey('swordsman'))) preloadHero(this);
+  }
+
   create() {
+
     // 保險：任何路徑進入遊戲，都先關掉選單場景。
     // 否則 Title 會繼續渲染，佢嘅文字（學習報告 / 碎片商店 / WASD 提示）
     // 會浮在遊戲畫面上（實測 active 同時有 Title + Game）。

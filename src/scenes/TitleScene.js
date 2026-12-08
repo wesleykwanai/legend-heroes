@@ -10,6 +10,10 @@ export class TitleScene extends Phaser.Scene {
   constructor() { super('Title'); }
 
   create() {
+    // 進到標題頁就收埋載入提示
+    const boot = document.getElementById('boot');
+    if (boot) { boot.classList.add('done'); setTimeout(() => boot.remove(), 400); }
+
     this.add.tileSprite(0, 0, this.scale.width, this.scale.height, 'bg').setOrigin(0);
 
     const S = uiScale(this);

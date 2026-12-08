@@ -1,5 +1,4 @@
 import { SPRITE_FILES, buildTextures } from '../systems/art.js';
-import { preloadHero } from '../systems/heroArt.js';
 import { preloadFoe } from '../systems/monsterArt.js';
 import { THEME } from '../data/config.js';
 import { loadFromSheets } from '../systems/bank.js';
@@ -10,7 +9,7 @@ export class BootScene extends Phaser.Scene {
   preload() {
     // 只有你在 art.js 的 SPRITE_FILES 填了東西才會有檔案要載入
     for (const [key, path] of Object.entries(SPRITE_FILES)) this.load.image(key, path);
-    preloadHero(this);          // 真實像素角色（FantasyRPG / holy_knight 等）
+    // 角色圖改在選角頁才載（少 35 條 strip，約 1.4 MB）
     preloadFoe(this);           // 真實像素怪物（MonsterAnim, CC0）
   }
 

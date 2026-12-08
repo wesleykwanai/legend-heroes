@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>?–å???Â· Learn Survivor</title>
+<title>?ï¿½ï¿½???Â· Learn Survivor</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#0a0f1a;
@@ -12,12 +12,12 @@
   #game{position:fixed;inset:0}
   canvas{display:block}
 
-  /* ?€?€?€?€?€?€?€?€?€ ?—è?ï¼šç”¨ CSS ?šï??”é?è¦è??¸æ?ç¸®æ”¾?“äº¤???€?€?€?€?€?€?€?€?€ */
+  /* ?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿??ï¿½ï¿½?ï¼šç”¨ CSS ?ï¿½ï¿½??ï¿½ï¿½?è¦ï¿½??ï¿½ï¿½?ç¸®æ”¾?ï¿½äº¤???ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?*/
   #vignette{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .3s ease;
     box-shadow:inset 0 0 13vmin 2vmin rgba(3,6,14,.34), inset 0 0 34vmin 5vmin rgba(3,6,14,.13)}
   #vignette.on{opacity:1}
 
-  /* ?€?€?€?€?€?€?€?€?€ HUDï¼ˆåª?¹é€™è£¡å°±å¯ä»¥æ”¹ä»‹é¢å¤–è?ï¼‰â??€?€?€?€?€?€?€?€ */
+  /* ?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?HUDï¼ˆåª?ï¿½é€™è£¡å°±å¯ä»¥æ”¹ä»‹é¢å¤–ï¿½?ï¼‰ï¿½??ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?*/
   #hud{position:fixed;inset:0;z-index:20;pointer-events:none;
     opacity:0;transition:opacity .18s ease}
   #hud.on{opacity:1}
@@ -57,7 +57,7 @@
  font-size:20px;font-weight:800;cursor:pointer;pointer-events:auto;display:none}
  #hud #share:active{background:rgba(40,60,100,.9)}
 
- /* ?œéŸ³?µï?èª²å®¤å¿…å?ï¼šè€å¸«ä¸€?²å°±?¯ä»¥?¨é?ï¼?/
+ /* ?ï¿½éŸ³?ï¿½ï¿½?èª²å®¤å¿…ï¿½?ï¼šè€å¸«ä¸€?ï¿½å°±?ï¿½ä»¥?ï¿½ï¿½?ï¿?/
  #hud #mute{position:absolute;right:76px;bottom:16px;width:52px;height:52px;border-radius:14px;
  background:rgba(10,16,32,.78);border:1px solid rgba(255,255,255,.22);color:#9fd8ff;
  font-size:20px;line-height:1;cursor:pointer;pointer-events:auto}
@@ -70,7 +70,7 @@
     opacity:0;transition:opacity .22s,transform .22s;white-space:nowrap;max-width:90vw;overflow:hidden}
   #hud #msg.on{opacity:1;transform:translate(-50%,0)}
 
-/* ???é¡¯ç¤ºï¼ˆå³ä¸Šè?ï¼Œè? HUD ?Œå±¤?€ä»¥å…¨ç¨‹æ??°ï?*/
+/* ???é¡¯ç¤ºï¼ˆå³ä¸Šï¿½?ï¼Œï¿½? HUD ?ï¿½å±¤?ï¿½ä»¥?¨ç?ï¿??ï¿½ï¿½?*/
 #hud #combo{position:absolute;right:20px;top:96px;font-size:34px;font-weight:800;
 font-family:system-ui,-apple-system,"Microsoft JhengHei",sans-serif;
 color:#ffd24d;text-shadow:0 3px 0 #5a3300,0 0 22px rgba(255,210,77,.6);
@@ -78,7 +78,7 @@ opacity:0;transition:opacity .15s;pointer-events:none;letter-spacing:.02em}
 #hud #combo.on{opacity:1;animation:comboPop .16s ease-out}
 @keyframes comboPop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
 
-  /* ?€?€?€?€?€?€?€?€?€ ?›æ“¬?–æ¡¿ï¼ˆåª?¨è§¸?§è?ç½®å‡º?¾ï??€?€?€?€?€?€?€?€?€ */
+  /* ?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿??ï¿½æ“¬?ï¿½æ¡¿ï¼ˆåª?ï¿½è§¸?ï¿½ï¿½?ç½®å‡º?ï¿½ï¿½??ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?*/
   #stick{position:fixed;inset:0;z-index:10;touch-action:none}
   #stick .ring{position:absolute;width:118px;height:118px;border-radius:50%;
     border:2px solid rgba(255,255,255,.26);background:rgba(255,255,255,.055);
@@ -87,32 +87,45 @@ opacity:0;transition:opacity .15s;pointer-events:none;letter-spacing:.02em}
   #stick .knob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;
     background:rgba(255,255,255,.42);box-shadow:0 2px 10px rgba(0,0,0,.35);
     transform:translate(-50%,-50%);pointer-events:none}
-/* ?€?€ ?‹æ? / iPad ä¿®æ­£ï¼?026-05ï¼‰â??€?€?€?€?€?€?€?€?€?€?€?€?€?€?€?€?€?€?€?€?€?€?€?€ */
-/* iOS ??100vh ?ƒè¢«ç¶²å??—ï?å·¥å…·?—å??‰ï???dvh ?æ˜¯?Ÿå¯¦?¯è?é«˜åº¦ */
+/* ?ï¿?ï¿??ï¿½ï¿½? / iPad ä¿®æ­£ï¿?026-05ï¼‰ï¿½??ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?ï¿?*/
+/* iOS ??100vh ?ï¿½è¢«ç¶²ï¿½??ï¿½ï¿½?å·¥å…·?ï¿½ï¿½??ï¿½ï¿½???dvh ?ï¿½æ˜¯?ï¿½å¯¦?ï¿½ï¿½?é«˜åº¦ */
 html,body{height:100%;overscroll-behavior:none}
 #stage{height:100dvh}
-/* ?æµ·ï¼å??‹å³¶ï¼šHUD ä¸èƒ½å£“åœ¨ä¸‹é¢ï¼Œå¦?‡å??¸è¢«?‡èµ° */
+/* ?ï¿½æµ·ï¼ï¿½??ï¿½å³¶ï¼šHUD ä¸èƒ½å£“åœ¨ä¸‹é¢ï¼Œå¦?ï¿½ï¿½??ï¿½è¢«?ï¿½èµ° */
 #hud{padding-top:env(safe-area-inset-top,0px);
      padding-left:env(safe-area-inset-left,0px);
      padding-right:env(safe-area-inset-right,0px);
      padding-bottom:env(safe-area-inset-bottom,0px)}
-/* iOS ?·æ??ƒå??¾å¤§?¡ï??¸å??¸å–®ï¼Œé??²ä¸­?ƒå¡ä½?*/
+/* iOS ?ï¿½ï¿½??ï¿½ï¿½??ï¿½å¤§?ï¿½ï¿½??ï¿½ï¿½??ï¿½å–®ï¼Œï¿½??ï¿½ä¸­?ï¿½å¡ï¿?*/
 body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-/* iPad è§¸æ§ç­†ï??‹æ??¨ç•«å¸ƒä?ä¸æ?è§¸ç™¼?™æ??¾å¤§ */
-canvas{touch-action:none}/* ?€?€ iPad / iPhone / Android ?€?€ */
+/* iPad è§¸æ§ç­†ï¿½??ï¿½ï¿½??ï¿½ç•«å¸ƒï¿½?ä¸ï¿½?è§¸ç™¼?ï¿½ï¿½??ï¿½å¤§ */
+canvas{touch-action:none}/* ?ï¿?ï¿?iPad / iPhone / Android ?ï¿?ï¿?*/
 html{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body{position:fixed;inset:0;width:100%;overflow:hidden}
-/* HUD ?‰è?çª—å¤§å°ç¸®?¾ï?çª„æ?æ©Ÿä??‚é?ï¼Œå¤§æ¡Œé¢ä¸è??èŸ»å­?*/
+/* HUD ?ï¿½ï¿½?çª—å¤§å°ç¸®?ï¿½ï¿½?çª„ï¿½?æ©Ÿï¿½??ï¿½ï¿½?ï¼Œå¤§æ¡Œé¢ä¸ï¿½??ï¿½èŸ»ï¿?*/
 #hud{zoom:var(--ui,1)}
-/* æ©«å??ç¤ºï¼šæ?æ©Ÿç›´ç«‹æ??Šæˆ²?«é¢å¤ªçŸ®ï¼Œé¡¯ç¤ºæ?ç¤?*/
+/* æ©«ï¿½??ï¿½ç¤ºï¼šï¿½?æ©Ÿç›´ç«‹ï¿½??ï¿½æˆ²?ï¿½é¢å¤ªçŸ®ï¼Œé¡¯ç¤ºï¿½?ï¿?*/
 #rotate{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;
   background:#0a0f1a;color:#eaf1ff;font-size:18px;font-weight:800;letter-spacing:2px;text-align:center;line-height:2}
-/* ?ªæ?æ©«å?ï¼šç›´ç«‹æ??®ä?ä¸¦å??‰é??²ä¸»å¾ªç’°ï¼ˆmain.js ?•ç?ï¼?*/
+/* ?ï¿½ï¿½?æ©«ï¿½?ï¼šç›´ç«‹ï¿½??ï¿½ï¿½?ä¸¦ï¿½??ï¿½ï¿½??ï¿½ä¸»å¾ªç’°ï¼ˆmain.js ?ï¿½ï¿½?ï¿?*/
 @media (orientation:portrait){#rotate{display:flex}}
+</style>
+<style>
+  /* ?€?€ è¼‰å…¥?ç¤ºï¼ˆå³ä¸‹è?ï¼Œç? HTMLï¼CSSï¼Œå?ç­?JS ä¸‹è?å®Œå°±è¦‹åˆ°ï¼‰â??€ */
+  #boot{position:fixed;right:18px;bottom:18px;z-index:40;display:flex;align-items:center;gap:10px;
+    padding:10px 16px;border-radius:999px;background:rgba(10,16,32,.86);
+    border:1px solid rgba(111,232,200,.28);color:#9fb3d8;font-size:14px;letter-spacing:.5px;
+    transition:opacity .35s ease}
+  #boot.done{opacity:0;pointer-events:none}
+  #boot i{width:16px;height:16px;border-radius:50%;display:block;flex:none;
+    border:2px solid rgba(111,232,200,.22);border-top-color:#6fe8c8;
+    animation:lspin .8s linear infinite}
+  @keyframes lspin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
-  <div id="rotate">è«‹å?è£ç½®æ©«æ”¾<br>Turn your device sideways</div>
+  <div id="boot"><i></i>Loading??/div>
+  <div id="rotate">è«‹ï¿½?è£ç½®æ©«æ”¾<br>Turn your device sideways</div>
   <div id="game"></div>
   <div id="vignette"></div>
 
@@ -124,11 +137,11 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     <div class="chips">
       <div class="chip" id="c-time">00:00</div>
       <div class="chip" id="c-lv">Lv 1</div>
-      <div class="chip" id="c-kill">?Šæ®º 0</div>
+      <div class="chip" id="c-kill">?ï¿½æ®º 0</div>
     </div>
     <div id="slots"></div>
-    <button id="share" title="?†äº«?²åº¦???ï¼ˆæ?æ©Ÿï??›ç€è¦½?¨æ??¨ï?">â¤?/button>
- <button id="mute" title="?‹ï??œè²??>??</button>
+    <button id="share" title="?ï¿½äº«?ï¿½åº¦???ï¼ˆï¿½?æ©Ÿï¿½??ï¿½ç€è¦½?ï¿½ï¿½??ï¿½ï¿½?">ï¿?/button>
+ <button id="mute" title="?ï¿½ï¿½??ï¿½è²??>??</button>
 <button id="pause">II</button>
     <div id="msg"></div>
 <div id="combo"></div>
@@ -137,12 +150,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   <div id="stick"><div class="ring"><div class="knob"></div></div></div>
 
   <script>
-    // ?ºéŒ¯?‚æ?è¨Šæ¯è¨˜åœ¨?™è£¡ï¼Œæ–¹ä¾¿ä??ªå?çµ¦äºº?‹ï?console ??__errs
+    // ?ï¿½éŒ¯?ï¿½ï¿½?è¨Šæ¯è¨˜åœ¨?ï¿½è£¡ï¼Œæ–¹ä¾¿ï¿½??ï¿½ï¿½?çµ¦äºº?ï¿½ï¿½?console ??__errs
     window.__errs = [];
     window.addEventListener('error', e => window.__errs.push(String(e.message || e) + (e.error && e.error.stack ? '\n' + e.error.stack : '')));
     window.addEventListener('unhandledrejection', e => window.__errs.push('promise: ' + String(e.reason)));
   </script>
   <script src="assets/phaser.min.js"></script>
-  <script type="module" src="src/main.js?v=4"></script>
+  <script type="module" src="src/main.js?v=5"></script>
 </body>
 </html>

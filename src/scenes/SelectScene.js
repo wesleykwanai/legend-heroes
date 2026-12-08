@@ -1,7 +1,7 @@
 import { FONT, btn, center, uiScale } from '../ui/widgets.js';
 import { JOBS, JOB_ORDER } from '../data/jobs.js';
 import { SKILLS } from '../data/skills.js';
-import { heroIdleKey } from '../systems/heroArt.js';
+import { heroIdleKey, preloadHero } from '../systems/heroArt.js';
 import { getMap } from '../data/maps.js';
 
 const UI = 1280, UIH = 720;
@@ -34,6 +34,9 @@ export class SelectScene extends Phaser.Scene {
   constructor() { super('Select'); }
 
   init(data) { this.mapKey = (data && data.map) || 'mat'; }
+
+  // 角色圖只在下選角頁才載（Boot 不再預載 35 條 strip）
+  preload() { preloadHero(this); }
 
   create() {
     this.add.tileSprite(0, 0, this.scale.width, this.scale.height, 'bg').setOrigin(0);

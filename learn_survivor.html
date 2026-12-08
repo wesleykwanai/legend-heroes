@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>倖存者 · Learn Survivor</title>
+<title>傳奇群俠傳 · Legend Heroes</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#0a0f1a;
@@ -2248,7 +2248,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     return r;
   }
   function center(scene, container) {
-    const put = () => container.setPosition(scene.scale.width / 2, scene.scale.height / 2);
+    const put = () => {
+      const cv = scene.game && scene.game.canvas;
+      const w = cv && cv.clientWidth || scene.scale.width;
+      const h = cv && cv.clientHeight || scene.scale.height;
+      container.setPosition(w / 2, h / 2);
+    };
     put();
     scene.scale.on("resize", put);
     container.once("destroy", () => scene.scale.off("resize", put));
@@ -2346,13 +2351,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const c = this.add.container(0, 0).setScale(S2);
       center(this, c);
       const rec = load();
-      c.add(this.add.text(0, -190, "\u5016\u5B58\u8005", {
+      c.add(this.add.text(0, -190, "\u50B3\u5947\u7FA4\u4FE0\u50B3", {
         fontFamily: FONT,
         fontSize: "86px",
         color: "#eaf1ff",
         fontStyle: "bold"
       }).setOrigin(0.5));
-      c.add(this.add.text(0, -110, "LEARN \xB7 SURVIVOR", {
+      c.add(this.add.text(0, -110, "LEGEND HEROES", {
         fontFamily: FONT,
         fontSize: "22px",
         color: "#6f88b8",
@@ -7663,7 +7668,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const S2 = uiScale(this);
       const c = this.add.container(0, 0).setScale(S2);
       center(this, c);
-      c.add(this.add.text(-600, -318, "\u9078\u64C7\u79D1\u76EE\u5730\u5716", {
+      c.add(this.add.text(-600, -330, "\u9078\u64C7\u79D1\u76EE\u5730\u5716", {
         fontFamily: FONT,
         fontSize: "42px",
         color: "#eaf1ff",
@@ -7671,25 +7676,25 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       }).setOrigin(0, 0.5));
       c.add(btn(
         this,
-        555,
-        -318,
+        545,
+        -330,
         150,
         52,
         "\u8FD4\u56DE",
         () => this.scene.start("Title"),
         { size: "20px", color: 2240591 }
       ));
-      const W = 340, H = 205;
+      const W = 340, H = 180;
       const spots = [
-        [-360, -235],
-        [0, -235],
-        [360, -235],
+        [-360, -200],
+        [0, -200],
+        [360, -200],
         [-360, 0],
         [0, 0],
         [360, 0],
-        [-360, 235],
-        [0, 235],
-        [360, 235]
+        [-360, 200],
+        [0, 200],
+        [360, 200]
       ];
       MAPS.forEach((m, i) => {
         const [x, y] = spots[i];
@@ -7698,12 +7703,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           g.clear();
           g.fillStyle(hi ? 2043474 : 1450042, 0.97).fillRoundedRect(-W / 2, -H / 2, W, H, 18);
           g.lineStyle(hi ? 4 : 2, m.accent, hi ? 1 : 0.55).strokeRoundedRect(-W / 2, -H / 2, W, H, 18);
-          g.fillStyle(m.theme.ground, 1).fillRoundedRect(-W / 2 + 14, -H / 2 + 14, W - 28, 84, 12);
-          g.fillStyle(m.theme.groundAlt, 1).fillRoundedRect(-W / 2 + 14, -H / 2 + 66, W - 28, 32, 12);
+          g.fillStyle(m.theme.ground, 1).fillRoundedRect(-W / 2 + 14, -H / 2 + 10, W - 28, 68, 12);
+          g.fillStyle(m.theme.groundAlt, 1).fillRoundedRect(-W / 2 + 14, -H / 2 + 52, W - 28, 26, 12);
         };
         paint(false);
         const emblem = this.add.graphics();
-        drawEmblem(emblem, m.id, 0, -H / 2 + 48);
+        drawEmblem(emblem, m.id, 0, -H / 2 + 42);
         const subject = this.add.text(0, -H / 2 + 88, m.tag, {
           fontFamily: FONT,
           fontSize: "21px",
@@ -7716,13 +7721,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           color: "#eaf1ff",
           fontStyle: "bold"
         }).setOrigin(0.5);
-        const blurb = this.add.text(0, -H / 2 + 152, m.blurb, {
+        const blurb = this.add.text(0, -H / 2 + 148, m.blurb, {
           fontFamily: FONT,
           fontSize: "18px",
           color: "#a9bcdd",
           align: "center"
         }).setOrigin(0.5);
-        const count = this.add.text(0, H / 2 - 18, getBank(m.id).list.length + " \u984C", {
+        const count = this.add.text(0, H / 2 - 13, getBank(m.id).list.length + " \u984C", {
           fontFamily: FONT,
           fontSize: "16px",
           color: "#6d80a8"
@@ -7733,7 +7738,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         });
         c.add(this.add.container(x, y, [g, emblem, subject, name, blurb, count, zone]));
       });
-      c.add(this.add.text(0, 320, "\u5148\u9078\u53BB\u908A\u500B\u4E16\u754C\uFF0C\u518D\u9078\u4F60\u7684\u8077\u696D", {
+      c.add(this.add.text(0, 325, "\u5148\u9078\u53BB\u908A\u500B\u4E16\u754C\uFF0C\u518D\u9078\u4F60\u7684\u8077\u696D", {
         fontFamily: FONT,
         fontSize: "19px",
         color: "#6d80a8"
@@ -12495,6 +12500,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       StoneRoomScene
     ]
   });
+  if (window.game.canvas) window.game.canvas.style.imageRendering = "auto";
   var applying = false;
   var applyDpr = () => {
     if (applying) return;

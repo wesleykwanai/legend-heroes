@@ -38,8 +38,16 @@ export function dim(scene, alpha = 0.72) {
 }
 
 // 把容器固定在畫面中央，並跟隨 resize
+// ★ 一定要用 clientWidth／clientHeight（CSS px）：本專案把 gameSize 設成「視窗 × DPR」、
+//   再將每個相機 zoom × DPR，所以世界座標 = CSS px。用 scale.width（backing px）
+//   會把容器推到畫面右下角之外，9 張地圖卡就會超出螢幕。
 export function center(scene, container) {
-  const put = () => container.setPosition(scene.scale.width / 2, scene.scale.height / 2);
+  const put = () => {
+    const cv = scene.game && scene.game.canvas;
+    const w = (cv && cv.clientWidth) || scene.scale.width;
+    const h = (cv && cv.clientHeight) || scene.scale.height;
+    container.setPosition(w / 2, h / 2);
+  };
   put();
   scene.scale.on('resize', put);
   container.once('destroy', () => scene.scale.off('resize', put));

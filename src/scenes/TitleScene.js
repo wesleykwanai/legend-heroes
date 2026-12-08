@@ -22,10 +22,10 @@ export class TitleScene extends Phaser.Scene {
 
     const rec = load();
 
-    c.add(this.add.text(0, -190, '倖存者', {
+    c.add(this.add.text(0, -190, '傳奇群俠傳', {
       fontFamily: FONT, fontSize: '86px', color: '#eaf1ff', fontStyle: 'bold',
     }).setOrigin(0.5));
-    c.add(this.add.text(0, -110, 'LEARN · SURVIVOR', {
+    c.add(this.add.text(0, -110, 'LEGEND HEROES', {
       fontFamily: FONT, fontSize: '22px', color: '#6f88b8', letterSpacing: 8,
     }).setOrigin(0.5));
 

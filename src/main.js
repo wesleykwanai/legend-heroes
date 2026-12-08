@@ -119,6 +119,11 @@ window.game = new Phaser.Game({
   ],
 });
 
+// ── 相機 zoom × DPR 之後，canvas 會缩回 CSS 尺寸；
+// pixelArt:true 令 Phaser 加上 image-rendering:pixelated，結果文字全部變成鋸齒。
+// 貼圖是 1:1 繪製，改成 auto 只影響最終 blit，像素圖不會模糊，字則變平滑。
+if (window.game.canvas) window.game.canvas.style.imageRendering = 'auto';
+
 // ── HiDPI 三件事 ────────────────────────────────────────────
 //   1. gameSize × DPR（buffer 變大，上面 config 已做）
 //   2. 每場景相機 zoom × DPR（外觀同以前一樣，圖同字都變清）

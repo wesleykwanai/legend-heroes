@@ -69,19 +69,19 @@ export class MapScene extends Phaser.Scene {
     const c = this.add.container(0, 0).setScale(S);
     center(this, c);
 
-    c.add(this.add.text(-600, -318, '選擇科目地圖', {
+    c.add(this.add.text(-600, -330, '選擇科目地圖', {
       fontFamily: FONT, fontSize: '42px', color: '#eaf1ff', fontStyle: 'bold',
     }).setOrigin(0, 0.5));
 
-    c.add(btn(this, 555, -318, 150, 52, '返回', () => this.scene.start('Title'),
+    c.add(btn(this, 545, -330, 150, 52, '返回', () => this.scene.start('Title'),
       { size: '20px', color: 0x22304f }));
 
-    const W = 340, H = 205;
-    // 9 張圖 => 3 × 3。縱向可用 ±360，行距 = H + 30
+    const W = 340, H = 180;
+    // 9 張圖 => 3 × 3。標題列佔 -360～-300，卡片由 -290 到 +290，底部提示在 325。
     const spots = [
-      [-360, -235], [0, -235], [360, -235],
+      [-360, -200], [0, -200], [360, -200],
       [-360, 0], [0, 0], [360, 0],
-      [-360, 235], [0, 235], [360, 235],
+      [-360, 200], [0, 200], [360, 200],
     ];
 
     MAPS.forEach((m, i) => {
@@ -92,13 +92,13 @@ export class MapScene extends Phaser.Scene {
         g.fillStyle(hi ? 0x1f2e52 : 0x16203a, 0.97).fillRoundedRect(-W / 2, -H / 2, W, H, 18);
         g.lineStyle(hi ? 4 : 2, m.accent, hi ? 1 : 0.55).strokeRoundedRect(-W / 2, -H / 2, W, H, 18);
         // 地圖色帶：直接用水色，一眼分辨五個世界
-        g.fillStyle(m.theme.ground, 1).fillRoundedRect(-W / 2 + 14, -H / 2 + 14, W - 28, 84, 12);
-        g.fillStyle(m.theme.groundAlt, 1).fillRoundedRect(-W / 2 + 14, -H / 2 + 66, W - 28, 32, 12);
+        g.fillStyle(m.theme.ground, 1).fillRoundedRect(-W / 2 + 14, -H / 2 + 10, W - 28, 68, 12);
+        g.fillStyle(m.theme.groundAlt, 1).fillRoundedRect(-W / 2 + 14, -H / 2 + 52, W - 28, 26, 12);
       };
       paint(false);
 
       const emblem = this.add.graphics();
-      drawEmblem(emblem, m.id, 0, -H / 2 + 48);
+      drawEmblem(emblem, m.id, 0, -H / 2 + 42);
 
       const subject = this.add.text(0, -H / 2 + 88, m.tag, {
         fontFamily: FONT, fontSize: '21px', color: hex(m.accent), letterSpacing: 2,
@@ -108,11 +108,11 @@ export class MapScene extends Phaser.Scene {
         fontFamily: FONT, fontSize: '34px', color: '#eaf1ff', fontStyle: 'bold',
       }).setOrigin(0.5);
 
-      const blurb = this.add.text(0, -H / 2 + 152, m.blurb, {
+      const blurb = this.add.text(0, -H / 2 + 148, m.blurb, {
         fontFamily: FONT, fontSize: '18px', color: '#a9bcdd', align: 'center',
       }).setOrigin(0.5);
 
-      const count = this.add.text(0, H / 2 - 18, getBank(m.id).list.length + ' 題', {
+      const count = this.add.text(0, H / 2 - 13, getBank(m.id).list.length + ' 題', {
         fontFamily: FONT, fontSize: '16px', color: '#6d80a8',
       }).setOrigin(0.5);
 
@@ -128,7 +128,7 @@ export class MapScene extends Phaser.Scene {
       c.add(this.add.container(x, y, [g, emblem, subject, name, blurb, count, zone]));
     });
 
-    c.add(this.add.text(0, 320, '先選去邊個世界，再選你的職業', {
+    c.add(this.add.text(0, 325, '先選去邊個世界，再選你的職業', {
       fontFamily: FONT, fontSize: '19px', color: '#6d80a8',
     }).setOrigin(0.5));
   }

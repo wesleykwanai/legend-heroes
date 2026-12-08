@@ -70,7 +70,8 @@ function setBank(key, list, units, source) {
 
 function unitsOf(list) {
   const u = {};
-  for (const q of list) if (q.unit && !u[q.unit]) u[q.unit] = q.unit;
+  // EDB 題目用 u（真實單元名），舊題庫用 unit
+  for (const q of list) { const k = q.u || q.unit; if (k && !u[k]) u[k] = k; }
   return u;
 }
 
@@ -99,6 +100,15 @@ for (const [key, s] of Object.entries(SEEDS)) {
 // ── 小學數學題庫：每張地圖一份，直接蓋掉上面的 mat ─
 //    題庫由 tools/build-edb.js 產生（src/data/bank/edb.js）
 //    GameScene L47 是 setBank(this.mapKey)，所以這裡用「地圖名」做 key。
+//
+// edb.js 只存 p1..p6；合併檔（p13/p46/p16）在這裡即時砌出來。
+const MERGE = { p13: [1, 2, 3], p46: [4, 5, 6], p16: [1, 2, 3, 4, 5, 6] };
+function gradeList(key) {
+  if (EDB[key]) return EDB[key];
+  const gs = MERGE[key];
+  return gs ? gs.flatMap(g => EDB['p' + g] || []) : [];
+}
+
 const MAP_BANK = {
   forest: 'p1',  castle: 'p1',  lava: 'p1',     // 一年級
   ice:    'p2',  desert: 'p2',  abyss: 'p2',    // 二年級
@@ -107,13 +117,15 @@ const MAP_BANK = {
   whole:  'p16',                                // 全校 P1–P6
 };
 for (const [map, grade] of Object.entries(MAP_BANK)) {
-  const src = EDB[grade];
-  if (!src || !src.length) continue;
-  setBank(map, shuffleOptions(src.map(q => ({ ...q, unit: map, why: q.e || '' }))), null, 'edb');
+  const src = gradeList(grade);
+  if (!src.length) continue;
+  // 保留真實單元名（q.u），不要用 map 蓋掉它，否則每個地圖只剩一個單元
+  setBank(map, shuffleOptions(src.map(q => ({ ...q, unit: q.u, why: q.e || '' }))), null, 'edb');
 }
 // 讓「數學」也有一份可用（舊程式碼若仍在用 mat 就吃全校題庫）
-if (EDB.p16 && EDB.p16.length) {
-  setBank('mat', shuffleOptions(EDB.p16.map(q => ({ ...q, unit: 'mat', why: q.e || '' }))), null, 'edb');
+const ALL = gradeList('p16');
+if (ALL.length) {
+  setBank('mat', shuffleOptions(ALL.map(q => ({ ...q, unit: q.u, why: q.e || '' }))), null, 'edb');
 }
 
 export { MAP_BANK };

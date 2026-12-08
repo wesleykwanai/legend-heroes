@@ -1,0 +1,23 @@
+LICENSE - Fantasy RPG Characters
+
+Copyright (c) 2026 acubibeovip. All rights reserved except as granted below.
+
+YOU MAY
+- Use these assets in personal and commercial games and interactive projects, unlimited projects.
+- Modify, recolor, resize and edit the assets for use in your projects.
+- Use the assets in trailers, screenshots and promotional material for your projects.
+
+YOU MAY NOT
+- Resell, redistribute, sublicense or share the assets (original or modified) as assets,
+  in asset packs, templates, or as standalone files.
+- Claim the assets as your own original artwork.
+- Use the assets to train AI models or for NFTs.
+
+This pack is free (pay what you want). Donations are appreciated and help fund new characters.
+Credit is appreciated but not required.
+
+AI DISCLOSURE
+These sprites were created with the help of AI tools.
+
+NO WARRANTY
+The assets are provided "as is", without warranty of any kind.

@@ -1,0 +1,70 @@
+{
+  "image": "arcane_mage_side_64x64.png",
+  "frame_width": 64,
+  "frame_height": 64,
+  "columns": 6,
+  "rows": 5,
+  "facing": "right",
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 4,
+      "durations_ms": [
+        240,
+        240,
+        240,
+        240
+      ],
+      "loop": true
+    },
+    "walk": {
+      "row": 1,
+      "frames": 6,
+      "durations_ms": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120
+      ],
+      "loop": true
+    },
+    "attack": {
+      "row": 2,
+      "frames": 6,
+      "durations_ms": [
+        160,
+        180,
+        160,
+        90,
+        160,
+        220
+      ],
+      "loop": false
+    },
+    "hurt": {
+      "row": 3,
+      "frames": 3,
+      "durations_ms": [
+        90,
+        150,
+        220
+      ],
+      "loop": false
+    },
+    "death": {
+      "row": 4,
+      "frames": 5,
+      "durations_ms": [
+        180,
+        230,
+        260,
+        260,
+        1000
+      ],
+      "loop": false
+    }
+  },
+  "character": "Arcane Mage"
+}

@@ -123,7 +123,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   @keyframes lspin{to{transform:rotate(360deg)}}
 </style></head>
 <body>
-  <div id="boot"><i></i>…</div>
+  <div id="boot"><i></i>Loading&hellip;</div>
   <div id="rotate">請將裝置橫放<br>Turn your device sideways</div>
   <div id="game"></div>
   <div id="vignette"></div>
@@ -155,6 +155,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     window.addEventListener('unhandledrejection', e => window.__errs.push('promise: ' + String(e.reason)));
   </script>
   <script src="assets/phaser.min.js"></script>
-  <script type="module" src="src/main.js?v=6"></script>
+  <script type="module" src="src/main.js?v=7"></script>
 </body>
 </html>

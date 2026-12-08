@@ -2346,7 +2346,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         boot.classList.add("done");
         setTimeout(() => boot.remove(), 400);
       }
-      this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "bg").setOrigin(0);
+      const bg = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "bg").setOrigin(0);
+      const fitBg = () => bg.setSize(this.scale.width, this.scale.height);
+      this.scale.on("resize", fitBg);
+      this.events.once("shutdown", () => this.scale.off("resize", fitBg));
       const S2 = uiScale(this);
       const c = this.add.container(0, 0).setScale(S2);
       center(this, c);
@@ -12559,7 +12562,20 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   };
   window.game.scale.on("resize", applyDpr);
   window.addEventListener("resize", applyDpr);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => {
+      const sc = window.game.scale;
+      if (Math.round(window.innerWidth * DPR) !== sc.width || Math.round(window.innerHeight * DPR) !== sc.height) applyDpr();
+    }).observe(document.documentElement);
+  }
   applyDpr();
+  var sync = 0;
+  var syncTick = () => {
+    const sc = window.game.scale;
+    if (Math.round(window.innerWidth * DPR) !== sc.width || Math.round(window.innerHeight * DPR) !== sc.height) applyDpr();
+    if (++sync < 180) requestAnimationFrame(syncTick);
+  };
+  requestAnimationFrame(syncTick);
   var syncOrientation = () => {
     const portrait = window.innerHeight > window.innerWidth * 1.02;
     const loop = window.game && window.game.loop;

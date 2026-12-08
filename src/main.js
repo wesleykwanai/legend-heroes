@@ -150,7 +150,28 @@ const applyDpr = () => {
 };
 window.game.scale.on('resize', applyDpr);
 window.addEventListener('resize', applyDpr);
+// ★ Scale.NONE 在開機一瞬間把畫布尺寸寫死；之後 window 變大不會自動跟。
+//   瀏覽器啟動、開關 DevTools、手機地址欄收合都可能造成「畫布 < 視窗而冇 resize 事件」。
+//   畫布一旦比視窗小，所有用 innerHeight 置中的場景下半就掉出畫布外。
+//   所以用 ResizeObserver 監 documentElement，尺寸不符就立即重設。
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => {
+    const sc = window.game.scale;
+    if (Math.round(window.innerWidth * DPR) !== sc.width ||
+        Math.round(window.innerHeight * DPR) !== sc.height) applyDpr();
+  }).observe(document.documentElement);
+}
 applyDpr();
+// ★ 開機那一瞬 innerHeight 未必是最終值（瀏覽器未完成 layout），畫布會寫細，
+//   而畫布細了之後冇任何事件會通知我們。頭 3 秒不斷重試對齃直到尺寸吻合。
+let sync = 0;
+const syncTick = () => {
+  const sc = window.game.scale;
+  if (Math.round(window.innerWidth * DPR) !== sc.width ||
+      Math.round(window.innerHeight * DPR) !== sc.height) applyDpr();
+  if (++sync < 180) requestAnimationFrame(syncTick);
+};
+requestAnimationFrame(syncTick);
 
 // ── 只準橫向：直立時把主循環停掉，免得學生盯住提示時被怪打死 ──
 const syncOrientation = () => {

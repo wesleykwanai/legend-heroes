@@ -14,7 +14,11 @@ export class TitleScene extends Phaser.Scene {
     const boot = document.getElementById('boot');
     if (boot) { boot.classList.add('done'); setTimeout(() => boot.remove(), 400); }
 
-    this.add.tileSprite(0, 0, this.scale.width, this.scale.height, 'bg').setOrigin(0);
+    const bg = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, 'bg').setOrigin(0);
+    // 畫布可能在開機後才被 resize 到真正大小；背景要跟，否則底部會係黑邊。
+    const fitBg = () => bg.setSize(this.scale.width, this.scale.height);
+    this.scale.on('resize', fitBg);
+    this.events.once('shutdown', () => this.scale.off('resize', fitBg));
 
     const S = uiScale(this);
     const c = this.add.container(0, 0).setScale(S);

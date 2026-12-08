@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>?��???· Learn Survivor</title>
+<title>倖存者 · Learn Survivor</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#0a0f1a;
@@ -12,12 +12,12 @@
   #game{position:fixed;inset:0}
   canvas{display:block}
 
-  /* ?�?�?�?�?�?�?�?�?�??��?：用 CSS ?��??��?要�??��?縮放?�交???�?�?�?�?�?�?�?�?�?*/
+  /* ───────── 暗角：用 CSS 做，唔需要跟相機縮放打交道 ───────── */
   #vignette{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .3s ease;
     box-shadow:inset 0 0 13vmin 2vmin rgba(3,6,14,.34), inset 0 0 34vmin 5vmin rgba(3,6,14,.13)}
   #vignette.on{opacity:1}
 
-  /* ?�?�?�?�?�?�?�?�?�?HUD（只?�這裡就可以改介面外�?）�??�?�?�?�?�?�?�?�?*/
+  /* ───────── HUD（只改這裡就可以改介面外觀）───────── */
   #hud{position:fixed;inset:0;z-index:20;pointer-events:none;
     opacity:0;transition:opacity .18s ease}
   #hud.on{opacity:1}
@@ -57,7 +57,7 @@
  font-size:20px;font-weight:800;cursor:pointer;pointer-events:auto;display:none}
  #hud #share:active{background:rgba(40,60,100,.9)}
 
- /* ?�音?��?課室必�?：老師一?�就?�以?��?�?/
+ /* 靜音鍵（課室必備：老師一聲就可以全靜）*/
  #hud #mute{position:absolute;right:76px;bottom:16px;width:52px;height:52px;border-radius:14px;
  background:rgba(10,16,32,.78);border:1px solid rgba(255,255,255,.22);color:#9fd8ff;
  font-size:20px;line-height:1;cursor:pointer;pointer-events:auto}
@@ -70,7 +70,7 @@
     opacity:0;transition:opacity .22s,transform .22s;white-space:nowrap;max-width:90vw;overflow:hidden}
   #hud #msg.on{opacity:1;transform:translate(-50%,0)}
 
-/* ???顯示（右上�?，�? HUD ?�層?�以?��?�??��?*/
+/* 連擊顯示（右上角，跟 HUD 同層所以全程清晰）*/
 #hud #combo{position:absolute;right:20px;top:96px;font-size:34px;font-weight:800;
 font-family:system-ui,-apple-system,"Microsoft JhengHei",sans-serif;
 color:#ffd24d;text-shadow:0 3px 0 #5a3300,0 0 22px rgba(255,210,77,.6);
@@ -78,7 +78,7 @@ opacity:0;transition:opacity .15s;pointer-events:none;letter-spacing:.02em}
 #hud #combo.on{opacity:1;animation:comboPop .16s ease-out}
 @keyframes comboPop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
 
-  /* ?�?�?�?�?�?�?�?�?�??�擬?�桿（只?�觸?��?置出?��??�?�?�?�?�?�?�?�?�?*/
+  /* ───────── 虛擬搖桿（只在觸控裝置出現）───────── */
   #stick{position:fixed;inset:0;z-index:10;touch-action:none}
   #stick .ring{position:absolute;width:118px;height:118px;border-radius:50%;
     border:2px solid rgba(255,255,255,.26);background:rgba(255,255,255,.055);
@@ -87,31 +87,31 @@ opacity:0;transition:opacity .15s;pointer-events:none;letter-spacing:.02em}
   #stick .knob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;
     background:rgba(255,255,255,.42);box-shadow:0 2px 10px rgba(0,0,0,.35);
     transform:translate(-50%,-50%);pointer-events:none}
-/* ?�?�??��? / iPad 修正�?026-05）�??�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?*/
-/* iOS ??100vh ?�被網�??��?工具?��??��???dvh ?�是?�實?��?高度 */
+/* ── 手機 / iPad 修正（2026-05）───────────────────────── */
+/* iOS 的 100vh 會被網址列／工具列吃掉，用 dvh 才是真實可見高度 */
 html,body{height:100%;overscroll-behavior:none}
 #stage{height:100dvh}
-/* ?�海／�??�島：HUD 不能壓在下面，否?��??�被?�走 */
+/* 瀏海／動態島：HUD 不能壓在下面，否則分數被切走 */
 #hud{padding-top:env(safe-area-inset-top,0px);
      padding-left:env(safe-area-inset-left,0px);
      padding-right:env(safe-area-inset-right,0px);
      padding-bottom:env(safe-area-inset-bottom,0px)}
-/* iOS ?��??��??�大?��??��??�單，�??�中?�卡�?*/
+/* iOS 長按會彈放大鏡／選字選單，遊戲中會卡住 */
 body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-/* iPad 觸控筆�??��??�畫布�?不�?觸發?��??�大 */
-canvas{touch-action:none}/* ?�?�?iPad / iPhone / Android ?�?�?*/
+/* iPad 觸控筆／手指在畫布上不應觸發雙擊放大 */
+canvas{touch-action:none}/* ── iPad / iPhone / Android ── */
 html{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body{position:fixed;inset:0;width:100%;overflow:hidden}
-/* HUD ?��?窗大小縮?��?窄�?機�??��?，大桌面不�??�蟻�?*/
+/* HUD 按視窗大小縮放：窄手機不頂邊，大桌面不變螞蟻字 */
 #hud{zoom:var(--ui,1)}
-/* 橫�??�示：�?機直立�??�戲?�面太矮，顯示�?�?*/
+/* 橫向提示：手機直立時遊戲畫面太矮，顯示提示 */
 #rotate{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;
   background:#0a0f1a;color:#eaf1ff;font-size:18px;font-weight:800;letter-spacing:2px;text-align:center;line-height:2}
-/* ?��?橫�?：直立�??��?並�??��??�主循環（main.js ?��?�?*/
+/* 只準橫向：直立時遮住並停掉遊戲主循環（main.js 處理） */
 @media (orientation:portrait){#rotate{display:flex}}
 </style>
 <style>
-  /* ?�?� 載入?�示（右下�?，�? HTML／CSS，�?�?JS 下�?完就見到）�??� */
+  /* 載入提示（右下角，純 HTML／CSS，唔等 JS 下載完就見到） */
   #boot{position:fixed;right:18px;bottom:18px;z-index:40;display:flex;align-items:center;gap:10px;
     padding:10px 16px;border-radius:999px;background:rgba(10,16,32,.86);
     border:1px solid rgba(111,232,200,.28);color:#9fb3d8;font-size:14px;letter-spacing:.5px;
@@ -121,27 +121,26 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     border:2px solid rgba(111,232,200,.22);border-top-color:#6fe8c8;
     animation:lspin .8s linear infinite}
   @keyframes lspin{to{transform:rotate(360deg)}}
-</style>
-</head>
+</style></head>
 <body>
-  <div id="boot"><i></i>Loading??/div>
-  <div id="rotate">請�?裝置橫放<br>Turn your device sideways</div>
+  <div id="boot"><i></i>…</div>
+  <div id="rotate">請將裝置橫放<br>Turn your device sideways</div>
   <div id="game"></div>
   <div id="vignette"></div>
 
   <div id="hud">
     <div class="bars">
-      <div class="bar hp"><i id="hp-fill"></i><span id="hp-text">??/span></div>
+      <div class="bar hp"><i id="hp-fill"></i><span id="hp-text">—</span></div>
       <div class="bar xp"><i id="xp-fill"></i></div>
     </div>
     <div class="chips">
       <div class="chip" id="c-time">00:00</div>
       <div class="chip" id="c-lv">Lv 1</div>
-      <div class="chip" id="c-kill">?�殺 0</div>
+      <div class="chip" id="c-kill">擊殺 0</div>
     </div>
     <div id="slots"></div>
-    <button id="share" title="?�享?�度???（�?機�??�瀏覽?��??��?">�?/button>
- <button id="mute" title="?��??�聲??>??</button>
+    <button id="share" title="分享進度連結（換機／換瀏覽器時用）">⤴</button>
+ <button id="mute" title="開／關聲音">🔊</button>
 <button id="pause">II</button>
     <div id="msg"></div>
 <div id="combo"></div>
@@ -150,7 +149,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   <div id="stick"><div class="ring"><div class="knob"></div></div></div>
 
   <script>
-    // ?�錯?��?訊息記在?�裡，方便�??��?給人?��?console ??__errs
+    // 出錯時把訊息記在這裡，方便你截圖給人看：console 打 __errs
     window.__errs = [];
     window.addEventListener('error', e => window.__errs.push(String(e.message || e) + (e.error && e.error.stack ? '\n' + e.error.stack : '')));
     window.addEventListener('unhandledrejection', e => window.__errs.push('promise: ' + String(e.reason)));

@@ -7666,6 +7666,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "bg").setOrigin(0);
       this.inputLockUntil = this.time.now + 400;
       const S2 = uiScale(this);
+      const tight = S2 < 0.7;
       const c = this.add.container(0, 0).setScale(S2);
       center(this, c);
       c.add(this.add.text(-600, -330, "\u9078\u64C7\u79D1\u76EE\u5730\u5716", {
@@ -7717,17 +7718,17 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         }).setOrigin(0.5);
         const name = this.add.text(0, -H / 2 + 120, m.name, {
           fontFamily: FONT,
-          fontSize: "34px",
+          fontSize: tight ? "44px" : "34px",
           color: "#eaf1ff",
           fontStyle: "bold"
         }).setOrigin(0.5);
-        const blurb = this.add.text(0, -H / 2 + 148, m.blurb, {
+        const blurb = tight ? null : this.add.text(0, -H / 2 + 148, m.blurb, {
           fontFamily: FONT,
           fontSize: "18px",
           color: "#a9bcdd",
           align: "center"
         }).setOrigin(0.5);
-        const count = this.add.text(0, H / 2 - 13, getBank(m.id).list.length + " \u984C", {
+        const count = tight ? null : this.add.text(0, H / 2 - 13, getBank(m.id).list.length + " \u984C", {
           fontFamily: FONT,
           fontSize: "16px",
           color: "#6d80a8"
@@ -7736,7 +7737,11 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           if (this.time.now < this.inputLockUntil) return;
           this.scene.start("Select", { map: m.id });
         });
-        c.add(this.add.container(x, y, [g, emblem, subject, name, blurb, count, zone]));
+        const parts = [g, emblem, subject, name];
+        if (blurb) parts.push(blurb);
+        if (count) parts.push(count);
+        parts.push(zone);
+        c.add(this.add.container(x, y, parts));
       });
       c.add(this.add.text(0, 325, "\u5148\u9078\u53BB\u908A\u500B\u4E16\u754C\uFF0C\u518D\u9078\u4F60\u7684\u8077\u696D", {
         fontFamily: FONT,
@@ -10661,6 +10666,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       if (!e.isBoss) this.cameras.main.shake(60, 28e-4);
       this.dropXp(e.x, e.y, e.xp * this.comboMul());
       if (e.isBoss) {
+        this.bossKills = (this.bossKills || 0) + 1;
         this.slowMo(0.28, 320);
         sfx.boss();
         this.cameras.main.shake(300, 6e-3);
@@ -10924,7 +10930,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         runs: (prev.runs || 0) + 1,
         wins: (prev.wins || 0) + (win ? 1 : 0),
         job: this.jobKey,
-        shards: (prev.shards || 0) + shardsFor(this.kills, 0)
+        shards: (prev.shards || 0) + shardsFor(this.kills, this.bossKills || 0)
       });
       this.cameras.main.fade(420, 0, 0, 0, false);
       this.time.delayedCall(460, () => {

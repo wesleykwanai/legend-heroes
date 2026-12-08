@@ -1048,6 +1048,7 @@ export class GameScene extends Phaser.Scene {
     if (!e.isBoss) this.cameras.main.shake(60, 0.0028);   // 每一隻雜兵死都有一下微震
     this.dropXp(e.x, e.y, e.xp * this.comboMul());
     if (e.isBoss) {
+      this.bossKills = (this.bossKills || 0) + 1;
       this.slowMo(0.28, 320);
       sfx.boss();
       this.cameras.main.shake(300, 0.006);
@@ -1325,7 +1326,7 @@ export class GameScene extends Phaser.Scene {
       runs: (prev.runs || 0) + 1,
       wins: (prev.wins || 0) + (win ? 1 : 0),
       job: this.jobKey,
-      shards: (prev.shards || 0) + shardsFor(this.kills, 0),
+      shards: (prev.shards || 0) + shardsFor(this.kills, this.bossKills || 0),
     });
 
     this.cameras.main.fade(420, 0, 0, 0, false);

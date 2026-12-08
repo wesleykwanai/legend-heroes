@@ -66,6 +66,9 @@ export class MapScene extends Phaser.Scene {
     // 防 click-through：上一頁按「開始遊戲」的 pointerdown 會在場景建立後立即再觸發地圖卡
     this.inputLockUntil = this.time.now + 400;
     const S = uiScale(this);
+    // 手機橫向（888×390 之類）S 只有 0.5，說明字變成 9px 根本看唔到。
+    // 與其全部縮細，不如省掉說明與題數，把名字放大。
+    const tight = S < 0.7;
     const c = this.add.container(0, 0).setScale(S);
     center(this, c);
 
@@ -105,14 +108,14 @@ export class MapScene extends Phaser.Scene {
       }).setOrigin(0.5);
 
       const name = this.add.text(0, -H / 2 + 120, m.name, {
-        fontFamily: FONT, fontSize: '34px', color: '#eaf1ff', fontStyle: 'bold',
+        fontFamily: FONT, fontSize: tight ? '44px' : '34px', color: '#eaf1ff', fontStyle: 'bold',
       }).setOrigin(0.5);
 
-      const blurb = this.add.text(0, -H / 2 + 148, m.blurb, {
+      const blurb = tight ? null : this.add.text(0, -H / 2 + 148, m.blurb, {
         fontFamily: FONT, fontSize: '18px', color: '#a9bcdd', align: 'center',
       }).setOrigin(0.5);
 
-      const count = this.add.text(0, H / 2 - 13, getBank(m.id).list.length + ' 題', {
+      const count = tight ? null : this.add.text(0, H / 2 - 13, getBank(m.id).list.length + ' 題', {
         fontFamily: FONT, fontSize: '16px', color: '#6d80a8',
       }).setOrigin(0.5);
 
@@ -125,7 +128,11 @@ export class MapScene extends Phaser.Scene {
         this.scene.start('Select', { map: m.id });
       });
 
-      c.add(this.add.container(x, y, [g, emblem, subject, name, blurb, count, zone]));
+      const parts = [g, emblem, subject, name];
+      if (blurb) parts.push(blurb);
+      if (count) parts.push(count);
+      parts.push(zone);
+      c.add(this.add.container(x, y, parts));
     });
 
     c.add(this.add.text(0, 325, '先選去邊個世界，再選你的職業', {

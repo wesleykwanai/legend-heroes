@@ -2084,7 +2084,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   }
 
   // src/systems/heroArt.js
-  var PACK = "ref/FantasyRPG/fantasy_rpg_characters_free_pack";
+  var PACK = "assets/characters";
   var CHARS = {
     // 每個職業一個獨立素材，不再靠 tint 區分（重複皮膚會被看成同一個角色）
     swordsman: { char: "holy_knight", tint: null },
@@ -2183,7 +2183,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   }
 
   // src/systems/monsterArt.js
-  var PACK2 = "ref/MonsterAnim/monster-anim-pack/sheets";
+  var PACK2 = "assets/monsters";
   var FOE_MAP = {
     blob: "slime_grape",
     bat: "bat_cave",
@@ -7560,13 +7560,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const c2 = this.add.container(0, 0).setScale(S2);
       center(this, c2);
       const map = getMap(this.mapKey);
-      c2.add(this.add.text(-600, -318, "\u9078\u64C7\u8077\u696D", {
+      c2.add(this.add.text(-560, -318, "\u9078\u64C7\u8077\u696D", {
         fontFamily: FONT,
         fontSize: "42px",
         color: "#eaf1ff",
         fontStyle: "bold"
       }).setOrigin(0, 0.5));
-      c2.add(this.add.text(470, -318, `${map.tag} \xB7 ${map.name}`, {
+      c2.add(this.add.text(400, -318, `${map.tag} \xB7 ${map.name}`, {
         fontFamily: FONT,
         fontSize: "18px",
         color: hex2(map.accent),
@@ -7574,22 +7574,22 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       }).setOrigin(1, 0.5));
       c2.add(btn(
         this,
-        555,
+        530,
         -318,
-        150,
-        52,
+        130,
+        48,
         "\u8FD4\u56DE",
         () => this.scene.start("Map"),
-        { size: "20px", color: 2240591 }
+        { size: "18px", color: 2240591 }
       ));
-      const W = 270, H = 300;
+      const W = 250, H = 290;
       const COLS2 = 4;
       const table = buildStars();
       JOB_ORDER.forEach((key, i) => {
         const job = JOBS[key];
         const col = i % COLS2, row = i / COLS2 | 0;
-        const x = (col - (COLS2 - 1) / 2) * 290;
-        const y = -155 + row * 310;
+        const x = (col - (COLS2 - 1) / 2) * 262;
+        const y = -130 + row * 300;
         const g = this.add.graphics();
         const paint = (hi) => {
           g.clear();
@@ -7714,6 +7714,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     }
     create() {
       this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "bg").setOrigin(0);
+      this.inputLockUntil = this.time.now + 400;
       const S2 = uiScale(this);
       const c2 = this.add.container(0, 0).setScale(S2);
       center(this, c2);
@@ -7781,7 +7782,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           fontSize: "16px",
           color: "#6d80a8"
         }).setOrigin(0.5);
-        const zone = this.add.rectangle(0, 0, W, H, 16777215, 0).setInteractive({ useHandCursor: true }).on("pointerover", () => paint(true)).on("pointerout", () => paint(false)).on("pointerdown", () => this.scene.start("Select", { map: m.id }));
+        const zone = this.add.rectangle(0, 0, W, H, 16777215, 0).setInteractive({ useHandCursor: true }).on("pointerover", () => paint(true)).on("pointerout", () => paint(false)).on("pointerdown", () => {
+          if (this.time.now < this.inputLockUntil) return;
+          this.scene.start("Select", { map: m.id });
+        });
         c2.add(this.add.container(x, y, [g, emblem, subject, name, blurb, count, zone]));
       });
       c2.add(this.add.text(0, 320, "\u5148\u9078\u53BB\u908A\u500B\u4E16\u754C\uFF0C\u518D\u9078\u4F60\u7684\u8077\u696D", {

@@ -63,6 +63,8 @@ export class MapScene extends Phaser.Scene {
 
   create() {
     this.add.tileSprite(0, 0, this.scale.width, this.scale.height, 'bg').setOrigin(0);
+    // 防 click-through：上一頁按「開始遊戲」的 pointerdown 會在場景建立後立即再觸發地圖卡
+    this.inputLockUntil = this.time.now + 400;
     const S = uiScale(this);
     const c = this.add.container(0, 0).setScale(S);
     center(this, c);
@@ -118,7 +120,10 @@ export class MapScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true })
         .on('pointerover', () => paint(true))
         .on('pointerout', () => paint(false))
-        .on('pointerdown', () => this.scene.start('Select', { map: m.id }));
+        .on('pointerdown', () => {
+        if (this.time.now < this.inputLockUntil) return;   // 忽略上一頁漏過來的那一下
+        this.scene.start('Select', { map: m.id });
+      });
 
       c.add(this.add.container(x, y, [g, emblem, subject, name, blurb, count, zone]));
     });

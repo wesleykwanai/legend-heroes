@@ -42,26 +42,26 @@ export class SelectScene extends Phaser.Scene {
     center(this, c);
 
     const map = getMap(this.mapKey);
-    c.add(this.add.text(-600, -318, '選擇職業', {
+    c.add(this.add.text(-560, -318, '選擇職業', {
       fontFamily: FONT, fontSize: '42px', color: '#eaf1ff', fontStyle: 'bold',
     }).setOrigin(0, 0.5));
 
-    c.add(this.add.text(470, -318, `${map.tag} · ${map.name}`, {
+    c.add(this.add.text(400, -318, `${map.tag} · ${map.name}`, {
       fontFamily: FONT, fontSize: '18px', color: hex(map.accent), letterSpacing: 2,
     }).setOrigin(1, 0.5));
 
-    c.add(btn(this, 555, -318, 150, 52, '返回', () => this.scene.start('Map'),
-      { size: '20px', color: 0x22304f }));
+    c.add(btn(this, 530, -318, 130, 48, '返回', () => this.scene.start('Map'),
+      { size: '18px', color: 0x22304f }));
 
-    // 七個職業：4 欄 × 2 列
-    const W = 270, H = 300;
+    // 七個職業：4 欄 × 2 列（卡片區從 y=-275 開始，不碰標題列）
+    const W = 250, H = 290;
     const COLS = 4;
     const table = buildStars();
     JOB_ORDER.forEach((key, i) => {
       const job = JOBS[key];
       const col = i % COLS, row = (i / COLS) | 0;
-      const x = (col - (COLS - 1) / 2) * 290;
-      const y = -155 + row * 310;
+      const x = (col - (COLS - 1) / 2) * 262;
+      const y = -130 + row * 300;
 
       const g = this.add.graphics();
       const paint = hi => {

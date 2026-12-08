@@ -5,7 +5,7 @@
 //   幀數：attack 6 / death 7 / fly 6 / hurt 3 / idle 4
 // 舊的程序繪製怪物一律保留（本模組只覆蓋貼圖，素材缺失時 attachFoe 回 false，上層維持原樣）
 
-const PACK = 'ref/MonsterAnim/monster-anim-pack/sheets';
+const PACK = 'assets/monsters';
 
 // 24 種舊怪 → 24 個新變體（一一對應，種類不變）
 export const FOE_MAP = {

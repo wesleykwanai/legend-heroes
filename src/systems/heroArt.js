@@ -2,7 +2,7 @@
 // 素材：Fantasy RPG Characters (acubibeovip) — 免費商用、可修改、不可轉售素材本身
 // 每個角色 5 條 strip：idle 4 幀、walk 6 幀、attack 6 幀、hurt 3 幀、death 5 幀；全部 64x64，腳底固定在第 59 行。
 
-const PACK = 'ref/FantasyRPG/fantasy_rpg_characters_free_pack';
+const PACK = 'assets/characters';
 
 // 職業 → 素材角色。healer 與 wizard 共用 arcane_mage（動畫 key 仍按職業分開，不會衝突）
 const CHARS = {

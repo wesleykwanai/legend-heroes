@@ -1,0 +1,129 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>attack demo</title>
+<style>body{margin:0;background:#111}</style>
+<body>
+<script>
+const P = '/ref/benchmoth/benchmoth-free-sprite-pack/knight/';
+const FRAMES = 10, CELL = 64, Z = 6;
+
+function load(src) {
+  return new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = rej;
+    i.src = src;
+  });
+}
+
+// 畫一把劍：從 (x,y) 沿 angle 伸出 len，寬 3，銀色 + 高光 + 護手
+function sword(c, x, y, angle, len, blade = '#c8d2de', hilite = '#ffffff', guard = '#e0b64a') {
+  const dx = Math.cos(angle), dy = Math.sin(angle);
+  const nx = -dy, ny = dx;
+  c.save();
+  c.fillStyle = blade;
+  for (let t = 0; t <= len; t++) {
+    for (let w = -1; w <= 1; w++) {
+      c.fillRect(Math.round(x + dx * t + nx * w), Math.round(y + dy * t + ny * w), 1, 1);
+    }
+  }
+  c.fillStyle = hilite;
+  for (let t = 2; t <= len; t++) c.fillRect(Math.round(x + dx * t + nx * -1), Math.round(y + dy * t + ny * -1), 1, 1);
+  // 護手
+  c.fillStyle = guard;
+  for (let w = -3; w <= 3; w++) c.fillRect(Math.round(x + dx * 2 + nx * w), Math.round(y + dy * 2 + ny * w), 1, 1);
+  c.restore();
+}
+
+// 畫一條弧光（揮擊殘影）
+function slash(c, x, y, r, a0, a1, color) {
+  c.save();
+  c.strokeStyle = color;
+  c.lineWidth = 3;
+  c.beginPath();
+  c.arc(x, y, r, a0, a1);
+  c.stroke();
+  c.restore();
+}
+
+function arm(c, sx, sy, hx, hy, col = '#8f96a3') {
+  c.save();
+  c.strokeStyle = col;
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(sx, sy);
+  c.lineTo(hx, hy);
+  c.stroke();
+  c.fillStyle = '#e0c8a0';
+  c.fillRect(hx - 1, hy - 1, 3, 3);
+  c.restore();
+}
+
+(async () => {
+  const idle = await load(P + 'knight-idle-64px.png');
+  const walk = await load(P + 'knight-walk-64px.png');
+
+  const rows = Math.round(walk.height / CELL);
+  const ROW = 1;                      // 側面（持劍可見）
+
+  // ── 版面：左 = 原始 walk 前 4 幀（格線）；中 = 我的 attack 4 幀；右 = 放大單幀
+  const PANEL = CELL * Z;
+  const out = document.createElement('canvas');
+  out.width = PANEL * 4 + 20;
+  out.height = PANEL * 2 + 40;
+  const c = out.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  c.fillStyle = '#141a24';
+  c.fillRect(0, 0, out.width, out.height);
+
+  // 上排：原始
+  for (let f = 0; f < 4; f++) {
+    c.drawImage(walk, f * CELL, ROW * CELL, CELL, CELL, 10 + f * PANEL, 20, PANEL, PANEL);
+  }
+  // 格線（每 8px 一格）
+  c.strokeStyle = 'rgba(120,200,255,.18)';
+  c.lineWidth = 1;
+  for (let g = 0; g <= CELL; g += 8) {
+    const px = 10 + g * Z / 1 + 0;
+    c.beginPath(); c.moveTo(px, 20); c.lineTo(px, 20 + PANEL); c.stroke();
+    const py = 20 + g * Z;
+    c.beginPath(); c.moveTo(10, py); c.lineTo(10 + PANEL, py); c.stroke();
+  }
+
+  // 下排：我的 attack 4 幀
+  const base = document.createElement('canvas');
+  base.width = CELL; base.height = CELL;
+  const b = base.getContext('2d');
+  b.imageSmoothingEnabled = false;
+
+  const poses = [
+    { lean: -1, hand: [41, 26], ang: -0.85, trail: null },        // 蓄力：劍舉後上
+    { lean: 1, hand: [43, 30], ang: 0.10, trail: [-2.4, -0.5] },  // 揮出：劍向前平
+    { lean: 1, hand: [42, 34], ang: 0.75, trail: [-0.6, 1.2] },   // 收勢：劍向下前
+    { lean: 0, hand: [40, 31], ang: 1.25, trail: [0.6, 1.6] },    // 回位
+  ];
+
+  for (let i = 0; i < 4; i++) {
+    const p = poses[i];
+    b.clearRect(0, 0, CELL, CELL);
+    // 身體（向左/右傾 1px 造出衝力）
+    b.drawImage(idle, 0, ROW * CELL, CELL, CELL, p.lean, 0, CELL, CELL);
+
+    const [hx, hy] = p.hand;
+    arm(b, 34, 30, hx, hy);
+    sword(b, hx, hy, p.ang, 18);
+
+    if (p.trail) {
+      slash(b, hx - 6, hy + 2, 20, p.trail[0], p.trail[1], 'rgba(255,240,190,.55)');
+      slash(b, hx - 6, hy + 2, 16, p.trail[0] + 0.3, p.trail[1] - 0.3, 'rgba(255,255,255,.35)');
+    }
+
+    c.drawImage(base, 0, 0, CELL, CELL, 10 + i * PANEL, 20 + PANEL + 20, PANEL, PANEL);
+  }
+
+  const blob = await new Promise(r => out.toBlob(r, 'image/png'));
+  await fetch('/_save?name=atk_demo.png', { method: 'POST', body: blob });
+  document.title = 'saved';
+})();
+</script>
+</body>

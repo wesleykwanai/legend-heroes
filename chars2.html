@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>LootStrike 素材挑選</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0d1017;color:#dce4f0;font-family:system-ui,"Microsoft JhengHei",sans-serif;padding:0 0 84px}
+  header{position:sticky;top:0;z-index:10;background:#141a24;border-bottom:1px solid #232c3a;
+    padding:12px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  h1{font-size:16px;font-weight:700;color:#8fd6ff}
+  .tabs{display:flex;gap:6px}
+  .tab{padding:6px 14px;border-radius:8px;background:#1c2431;border:1px solid #2b3648;
+    color:#9fb0c8;cursor:pointer;font-size:13px}
+  .tab.on{background:#2b6fa8;border-color:#4a9be0;color:#fff;font-weight:700}
+  .hint{font-size:12px;color:#6e7f96;margin-left:auto}
+  #grid{display:flex;flex-wrap:wrap;gap:10px;padding:14px 18px}
+  .card{background:#141a24;border:2px solid #232c3a;border-radius:10px;padding:8px;cursor:pointer;
+    position:relative;transition:border-color .12s,transform .12s}
+  .card:hover{border-color:#3d4d66;transform:translateY(-2px)}
+  .card.sel{border-color:#4ad991;background:#14241c}
+  .card canvas{display:block;image-rendering:pixelated;background:#0a0d12;border-radius:6px}
+  .card .nm{font-size:12px;text-align:center;margin-top:6px;color:#8fa3bd;letter-spacing:.3px}
+  .card .ord{position:absolute;top:-8px;left:-8px;width:24px;height:24px;border-radius:50%;
+    background:#4ad991;color:#0d1017;font-size:12px;font-weight:800;display:flex;
+    align-items:center;justify-content:center;display:none}
+  .card.sel .ord{display:flex}
+  #bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#121822;border-top:1px solid #232c3a;
+    padding:10px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  #bar b{color:#4ad991}
+  #picks{font-family:ui-monospace,monospace;font-size:13px;color:#c9d6e8;flex:1;min-width:200px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  button{padding:7px 16px;border-radius:8px;border:1px solid #2b3648;background:#1c2431;color:#c9d6e8;
+    cursor:pointer;font-size:13px}
+  button.pri{background:#2b6fa8;border-color:#4a9be0;color:#fff;font-weight:700}
+  button:active{transform:translateY(1px)}
+  #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#14241c;
+    border:1px solid #4ad991;color:#4ad991;padding:8px 18px;border-radius:8px;font-size:13px;
+    opacity:0;transition:opacity .2s;pointer-events:none}
+  #toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>LootStrike 素材挑選</h1>
+  <div class="tabs" id="tabs"></div>
+  <span class="hint">點卡片選取 · 再點取消 · 選好後按「複製結果」貼給我</span>
+</header>
+
+<div id="grid"></div>
+
+<div id="bar">
+  <span>已選 <b id="cnt">0</b> 個</span>
+  <div id="picks">—</div>
+  <button id="copy" class="pri">複製結果</button>
+  <button id="clear">清空</button>
+</div>
+<div id="toast"></div>
+
+<script>
+const BASE = '/ref/LootStrike/LootStrike_Assets/';
+const SCALE = { characters: 2, enemies: 3, bosses: 1 };
+const TABS = [
+  { id: 'characters', label: '角色 54' },
+  { id: 'enemies',    label: '敵人 17' },
+  { id: 'bosses',     label: 'BOSS 8' },
+];
+
+let META = {};          // category -> [ {key, anims} ]
+let cur = 'characters';
+const picks = [];       // 有序
+const grid = document.getElementById('grid');
+const cards = [];       // { el, canvas, ctx, img, anims, ai, fi, acc, dead }
+let rafId = 0;
+
+// ── 建頁 ──────────────────────────────────────────────
+async function boot() {
+  const res = await fetch(BASE + 'frames.json');
+  META = await res.json();
+  buildTabs();
+  render('characters');
+  requestAnimationFrame(tick);
+}
+
+function buildTabs() {
+  const box = document.getElementById('tabs');
+  TABS.forEach(t => {
+    const b = document.createElement('div');
+    b.className = 'tab' + (t.id === cur ? ' on' : '');
+    b.textContent = t.label;
+    b.onclick = () => {
+      cur = t.id;
+      [...box.children].forEach(c => c.classList.remove('on'));
+      b.classList.add('on');
+      render(t.id);
+    };
+    box.appendChild(b);
+  });
+}
+
+function availAnims(list) {
+  // 只玩這幾段，按順序循環：idle → run/walk → 攻擊 → hurt
+  const want = ['idle', 'run', 'walk', 'attack1', 'attack2', 'attack', 'hurt', 'cleave'];
+  const out = [];
+  want.forEach(n => { const a = list.find(x => x.name === n); if (a) out.push(a); });
+  return out.length ? out : [list[0]];
+}
+
+function render(cat) {
+  // 停掉舊動畫，清回記憶體
+  cancelAnimationFrame(rafId);
+  cards.forEach(c => { if (c.img) c.img.src = ''; });
+  cards.length = 0;
+  grid.innerHTML = '';
+
+  const keys = Object.keys(META).filter(k => k.startsWith(cat + '/'));
+  const scale = SCALE[cat] || 2;
+
+  keys.forEach(key => {
+    const list = META[key];
+    const anims = availAnims(list);
+    const fw = list[0].frame_width, fh = list[0].frame_height;
+
+    const el = document.createElement('div');
+    el.className = 'card' + (picks.includes(key) ? ' sel' : '');
+    if (picks.includes(key)) {
+      const o = document.createElement('div');
+      o.className = 'ord';
+      o.textContent = picks.indexOf(key) + 1;
+      el.appendChild(o);
+    }
+    const cv = document.createElement('canvas');
+    cv.width = fw * scale;
+    cv.height = fh * scale;
+    el.appendChild(cv);
+
+    const nm = document.createElement('div');
+    nm.className = 'nm';
+    nm.textContent = key.split('/')[1];
+    el.appendChild(nm);
+
+    const img = new Image();
+    img.src = BASE + key + '/' + anims[0].strip;
+
+    const card = { el, cv, ctx: cv.getContext('2d'), img, key, anims, ai: 0, fi: 0, acc: 0, scale, fw, fh, loaded: false };
+    img.onload = () => { card.loaded = true; };
+
+    el.onclick = () => toggle(key, el);
+    grid.appendChild(el);
+    cards.push(card);
+  });
+
+  rafId = requestAnimationFrame(tick);
+}
+
+function toggle(key, el) {
+  const i = picks.indexOf(key);
+  if (i >= 0) picks.splice(i, 1);
+  else picks.push(key);
+  el.classList.toggle('sel', i < 0);
+  if (i < 0) {
+    const o = document.createElement('div');
+    o.className = 'ord';
+    el.appendChild(o);
+  }
+  // 重排所有編號
+  cards.forEach(c => {
+    const ord = c.el.querySelector('.ord');
+    if (ord) ord.remove();
+    const idx = picks.indexOf(c.key);
+    if (idx >= 0) {
+      const o = document.createElement('div');
+      o.className = 'ord';
+      o.textContent = idx + 1;
+      c.el.appendChild(o);
+    }
+  });
+  refreshBar();
+}
+
+function refreshBar() {
+  document.getElementById('cnt').textContent = picks.length;
+  document.getElementById('picks').textContent = picks.length
+    ? picks.map(k => k.split('/')[1]).join(', ')
+    : '—';
+}
+
+function tick(now) {
+  const dt = tick.last ? Math.min(now - tick.last, 100) : 16;
+  tick.last = now;
+
+  cards.forEach(c => {
+    if (!c.loaded) return;
+    const a = c.anims[c.ai];
+    const dur = 1000 / (a.fps || 12);
+    c.acc += dt;
+    if (c.acc >= dur) {
+      c.acc = 0;
+      c.fi++;
+      if (c.fi >= a.frames) {
+        c.fi = 0;
+        c.ai = (c.ai + 1) % c.anims.length;
+        // 換段要重載圖片
+        c.img.src = BASE + c.key + '/' + c.anims[c.ai].strip;
+      }
+    }
+    const cur = c.anims[c.ai];
+    if (cur.strip !== c.img.dataset.strip) {
+      c.img.dataset.strip = cur.strip;
+    }
+    c.ctx.clearRect(0, 0, c.cv.width, c.cv.height);
+    c.ctx.drawImage(
+      c.img,
+      c.fi * c.fw, 0, c.fw, c.fh,
+      0, 0, c.cv.width, c.cv.height
+    );
+  });
+
+  rafId = requestAnimationFrame(tick);
+}
+
+document.getElementById('copy').onclick = async () => {
+  const txt = picks.join('\n') || '(未選)';
+  try { await navigator.clipboard.writeText(txt); toast('已複製到剪貼簿'); }
+  catch { prompt('複製以下內容：', txt); }
+};
+document.getElementById('clear').onclick = () => {
+  picks.length = 0;
+  render(cur);
+  refreshBar();
+};
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  setTimeout(() => t.classList.remove('on'), 1400);
+}
+
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>RO 風格劍士 — 效果預覽</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0e18;color:#dfe6f5;
+    font-family:"Microsoft JhengHei",system-ui,sans-serif;overflow:hidden}
+  #wrap{display:flex;height:100%;align-items:center;justify-content:center}
+  #hint{position:fixed;left:0;right:0;bottom:6px;text-align:center;font-size:12px;color:#5a6b8c}
+  #err{position:fixed;top:0;left:0;right:0;background:#8a2230;color:#fff;padding:6px;
+    font:12px monospace;display:none;white-space:pre-wrap;z-index:9}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="game"></div></div>
+<div id="hint">左：1× / 中：2× / 右：3× ·　每組 4 格 = 行走循環（p0 中立 → p1 左腳踏前 → p2 中立 → p3 右腳踏前）</div>
+<div id="err"></div>
+
+<script src="assets/phaser.min.js"></script>
+<script type="module">
+import { buildROHero, RO_W, RO_H } from './src/systems/heroRO.js';
+
+window.addEventListener('error', e => {
+  const d = document.getElementById('err');
+  d.style.display = 'block';
+  d.textContent = 'ERROR: ' + (e.message || e) + '\n' + (e.filename || '');
+});
+
+class S extends Phaser.Scene {
+  create() {
+    const W = this.scale.width, H = this.scale.height;
+    const key = buildROHero(this);
+
+    // 深藍卡片底（RO 的角色展示方式）
+    const g = this.add.graphics();
+    const rows = [
+      { s: 1, y: H * 0.22, label: '1×  (72×96)' },
+      { s: 2, y: H * 0.50, label: '2×  (144×192)' },
+      { s: 3, y: H * 0.80, label: '3×  (216×288)' },
+    ];
+
+    rows.forEach(r => {
+      const totalW = RO_W * r.s * 4 + 36 * 3;
+      const x0 = W / 2 - totalW / 2;
+      g.fillStyle(0x121a2e, 1);
+      g.fillRoundedRect(x0 - 16, r.y - RO_H * r.s / 2 - 16, totalW + 32, RO_H * r.s + 32, 10);
+      g.lineStyle(1, 0x2b3a58, 1);
+      for (let f = 0; f < 4; f++) {
+        const img = this.add.sprite(x0 + f * (RO_W * r.s + 36) + RO_W * r.s / 2, r.y, key, f);
+        img.setScale(r.s).setOrigin(0.5, 0.5);
+      }
+      this.add.text(x0 - 10, r.y + RO_H * r.s / 2 + 18, r.label, {
+        fontSize: '13px', color: '#6f83a8',
+      }).setOrigin(0, 0);
+    });
+
+    this.add.text(W / 2, 22, 'RO 風格劍士 · 72×96 · 3.7 頭身 · 分層裝備', {
+      fontSize: '18px', color: '#9fb4d6',
+    }).setOrigin(0.5, 0);
+
+    // 深色底襯托（RO 的卡片效果）—— 只畫在最大的那組後面
+    window.__ok = true;
+  }
+}
+
+window.__game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: Math.min(1180, window.innerWidth),
+  height: Math.min(900, window.innerHeight),
+  backgroundColor: 0x070a12,
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scene: [S],
+});
+</script>
+</body>
+</html>

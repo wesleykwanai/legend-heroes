@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>角色素材候選 · Learn Survivor</title>
+<style>
+  :root{
+    --bg:#12141c; --card:#1b1f2b; --line:#2b3242; --ink:#e9eef7; --dim:#8f9bb3;
+    --gold:#ffcf6b; --green:#57d9a3; --red:#ff7a7a; --blue:#76b7ff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:28px 20px 64px; background:var(--bg); color:var(--ink);
+    font-family:"Microsoft JhengHei","PingFang TC",system-ui,sans-serif;
+    line-height:1.65; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font-size:30px;margin:0 0 6px;letter-spacing:.5px}
+  .sub{color:var(--dim);font-size:15px;margin:0 0 26px}
+  .warn{
+    background:#2a1f14;border:1px solid #5a4020;border-radius:12px;
+    padding:16px 18px;margin:0 0 30px;font-size:15px;color:#ffd9a3;
+  }
+  .warn b{color:var(--gold)}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:20px 22px 22px;margin:0 0 22px;
+  }
+  .card.pick{border-color:#6b5a2a;box-shadow:0 0 0 3px rgba(255,207,107,.10)}
+  .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin:0 0 4px}
+  .name{font-size:21px;font-weight:700}
+  .by{color:var(--dim);font-size:14px}
+  .badge{
+    font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid;
+    letter-spacing:.4px;white-space:nowrap;
+  }
+  .b-cc0{color:var(--green);border-color:#2c6b52;background:#12281f}
+  .b-pick{color:#2a1a00;border-color:var(--gold);background:var(--gold);font-weight:700}
+  .b-bad{color:var(--red);border-color:#6b2c2c;background:#281414}
+  .shot{
+    display:block;width:100%;height:auto;border-radius:10px;margin:14px 0 16px;
+    background:#0c0e14;border:1px solid var(--line);
+    image-rendering:pixelated;
+  }
+  .shot.small{max-width:560px}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  td{padding:6px 0;vertical-align:top;border-bottom:1px solid #232936}
+  td:first-child{color:var(--dim);width:150px;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  .verdict{margin:14px 0 0;padding:12px 14px;border-radius:10px;font-size:15px}
+  .v-good{background:#12281f;border:1px solid #2c6b52;color:#b6f0d8}
+  .v-mid{background:#241f12;border:1px solid #5a4020;color:#ffd9a3}
+  .v-bad{background:#281414;border:1px solid #6b2c2c;color:#ffc4c4}
+  a{color:var(--blue)}
+  code{background:#0c0e14;padding:1px 6px;border-radius:5px;font-size:14px}
+  .foot{margin-top:34px;color:var(--dim);font-size:14px;border-top:1px solid var(--line);padding-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>角色素材候選</h1>
+  <p class="sub">五個免費素材包，全部經我上網核對授權。點開遊戲前先看這段警告。</p>
+
+  <div class="warn">
+    <b>先講最重要的一句話：只換主角，會更怪，不會更靚。</b><br>
+    我們現在的地面、雜物、怪物全部是「程式即時繪製」，用同一套色盤。你貼一張外來的主角進去，
+    它會像一貼紙浮在別人的畫上。要真正變靚，只有兩條路：<br>
+    ① <b>整個美術換成同一個素材包</b>（主角＋怪物＋地形一次過換）—— 工程大，但一致。<br>
+    ② <b>繼續程式繪製，但把主角畫得更精緻</b> —— 零授權風險、零工程浪費，但要我逐格畫。
+  </div>
+
+  <!-- ① -->
+  <div class="card pick">
+    <div class="head">
+      <span class="name">① 16×16 Dungeon Tileset II</span>
+      <span class="by">by 0x72（Robert Norenberg）</span>
+      <span class="badge b-cc0">CC0 · 可商用 · 免標註</span>
+      <span class="badge b-pick">我的第一推薦</span>
+    </div>
+    <img class="shot" src="assets/preview/dungeon72.png" alt="0x72 dungeon tileset 預覽">
+    <table>
+      <tr><td>風格</td><td>厚黑邊、暗色、怪物可愛但有攻擊性。<b>最「cool」</b>的一個。</td></tr>
+      <tr><td>角色</td><td>約 6 種：騎士、巫師、精靈、蜥蜴人、食人魔、骷髏</td></tr>
+      <tr><td>動畫</td><td>每個角色 idle 4 格；另有走、攻擊、死亡（部分由社群補齊）</td></tr>
+      <tr><td>格子</td><td>16×16（我們現時 48×56，放大 3 倍剛好）</td></tr>
+      <tr><td>包內附</td><td>地磚、武器、寶箱、陷阱、門</td></tr>
+      <tr><td>授權</td><td>作者原話「You can use this tileset for whatever you like (CC-0). Credit is not necessary.」</td></tr>
+    </table>
+    <p class="verdict v-mid">
+      <b>取捨：</b>風格最殺，但只有 6 個角色，而且整個包是「暗黑地牢」色系。<br>
+      要用它，得接受五張地圖的顏色要調暗 —— 我們現在是給小學生的明亮教育地圖。<br>
+      作者補充動畫包：<a href="https://nitie.itch.io/0x72-dungeon-animations">nitie.itch.io/0x72-dungeon-animations</a>
+    </p>
+  </div>
+
+  <!-- ② -->
+  <div class="card pick">
+    <div class="head">
+      <span class="name">② Ninja Adventure Asset Pack</span>
+      <span class="by">by Pixel-Boy &amp; AAA</span>
+      <span class="badge b-cc0">CC0 · 可商用 · 免標註</span>
+      <span class="badge b-pick">最省事</span>
+    </div>
+    <img class="shot" src="assets/preview/ninja.gif" alt="Ninja Adventure 預覽">
+    <table>
+      <tr><td>角色</td><td><b>50+ 個已動畫的角色</b>，含職業裝扮、臉部圖</td></tr>
+      <tr><td>怪物</td><td>30+ 種已動畫 ＋ <b>9 隻動畫 BOSS</b></td></tr>
+      <tr><td>額外</td><td>地磚、60+ 道具、UI、30+ 特效、<b>100+ 音效</b>、37 首音樂、字型</td></tr>
+      <tr><td>動畫</td><td>4 方向 × 行走／待機</td></tr>
+      <tr><td>授權</td><td>CC0-1.0。作者在留言親口確認可商用、可改、免標註</td></tr>
+    </table>
+    <p class="verdict v-good">
+      <b>它一次解決三個問題：</b>角色、怪物、音效（我們到現在還完全沒有音效）。<br>
+      代價：主題是「忍者／和風校園」，不是中世紀奇幻。我們的職業可以完美對應（武士＝戰士、弓手＝弓手、陰陽師＝法師），
+      但「五科地圖」的幻想感要重新想像。
+    </p>
+  </div>
+
+  <!-- ③ -->
+  <div class="card">
+    <div class="head">
+      <span class="name">③ Free Top-Down RPG Characters</span>
+      <span class="by">by ArslanErenDev</span>
+      <span class="badge b-cc0">CC0（封面直接印明）</span>
+    </div>
+    <img class="shot small" src="assets/preview/arslan.png" alt="Arslan 角色預覽">
+    <table>
+      <tr><td>角色</td><td>6 個：冒險者、法師、弓手、農夫、公主、骷髏</td></tr>
+      <tr><td>動畫</td><td>4 方向 × 4 格行走（正正好是我們需要的格式）</td></tr>
+      <tr><td>格子</td><td>16×24</td></tr>
+      <tr><td>相容</td><td>封面明寫 <code>Godot · Phaser</code></td></tr>
+    </table>
+    <p class="verdict v-mid">
+      <b>誠實講：它沒有比我們現在畫的好多少。</b>乾淨、可愛，但同樣是三頭身平塗風。
+      好處是「零風險、格式完全對、半天就能接上」。你如果只想要「走路動畫更順」，這個值得。
+    </p>
+  </div>
+
+  <!-- ④ -->
+  <div class="card">
+    <div class="head">
+      <span class="name">④ Free TopDown RPG Retro Sprites 2</span>
+      <span class="by">by ELV Games</span>
+      <span class="badge b-cc0">免費 · 可商用 · 授權頁需自行確認</span>
+    </div>
+    <img class="shot" src="assets/preview/elv.gif" alt="ELV 角色預覽">
+    <table>
+      <tr><td>角色</td><td>6 個</td></tr>
+      <tr><td>動畫</td><td>4 方向 × 行走 4 格 ＋ 待機 4 格</td></tr>
+      <tr><td>格子</td><td>24×24（有多種尺寸版本）</td></tr>
+      <tr><td>相容</td><td>Unity / Godot / GameMaker / RPG Maker 等</td></tr>
+      <tr><td>授權</td><td>頁面寫可個人及商業使用、可修改，<b>但沒有標 CC0</b>，條款細節要你自己讀一遍</td></tr>
+    </table>
+    <p class="verdict v-mid">介乎 ③ 和 ② 之間。6 個角色剛好夠六職業，但同樣撞色問題。</p>
+  </div>
+
+  <!-- ⑤ -->
+  <div class="card">
+    <div class="head">
+      <span class="name">⑤ Cozy Folk Pixel Characters</span>
+      <span class="by">by Kestrelwick Studios</span>
+      <span class="badge b-cc0">頁面標 CC0</span>
+    </div>
+    <img class="shot small" src="assets/preview/cozyfolk.png" alt="Cozy Folk 預覽">
+    <table>
+      <tr><td>角色</td><td><b>24 個</b>（村民、工匠、商人等）</td></tr>
+      <tr><td>動畫</td><td>待機 2 格 ＋ 行走 4 格 × 4 方向 = 每人 24 格</td></tr>
+      <tr><td>格子</td><td>16×32，32 色統一色盤</td></tr>
+    </table>
+    <p class="verdict v-mid">24 個角色最好配職業，但風格是「小鎮居民」，不是戰鬥職業，也沒有武器。</p>
+  </div>
+
+  <!-- 陷阱 -->
+  <div class="card">
+    <div class="head">
+      <span class="name">⚠️ 看起來最靚，但不要用：LPC（Liberated Pixel Cup）</span>
+      <span class="badge b-bad">CC-BY-SA / GPL</span>
+    </div>
+    <table>
+      <tr><td>為何危險</td><td>它是網上最大最齊的 4 方向角色庫，但授權是 <b>CC-BY-SA 3.0 或 GPL 3.0</b>。</td></tr>
+      <tr><td>SA 的意思</td><td>Share-Alike：你用了它，你的遊戲也要用同樣授權開放。<b>等於你的整個專案要送出去。</b></td></tr>
+      <tr><td>對你的影響</td><td>你要派給學生、可能上架、可能賣 —— 這條款會綁死你。</td></tr>
+    </table>
+    <p class="verdict v-bad">老師身份 + 要公開發佈的教材，我強烈建議避開任何 SA / GPL 素材。</p>
+  </div>
+
+  <div class="foot">
+    <b>我的建議</b><br>
+    ① 如果你要「一眼看落去靚」而且唔介意把五張地圖改暗 → 選 <b>0x72</b>，我把整套連怪物一起換。<br>
+    ② 如果你要「最省事、最多內容、連音效都有」→ 選 <b>Ninja Adventure</b>。<br>
+    ③ 如果你其實只想「主角靚一點、其他唔動」→ 兩條路都不適合，叫我用程式把主角重畫到更精緻（零風險）。<br><br>
+    圖片全部由各素材包的官方頁面即時抓取，只作比較用途；正式使用時請由原頁下載原檔。
+  </div>
+
+</div>
+</body>
+</html>

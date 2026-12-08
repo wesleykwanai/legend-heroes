@@ -1,0 +1,115 @@
+// heroArt.js — 主角外觀層（介面不變：preloadHero / attachHero / tickHero / heroAttack / heroHurt / heroDie）
+// 素材：Fantasy RPG Characters (acubibeovip) — 免費商用、可修改、不可轉售素材本身
+// 每個角色 5 條 strip：idle 4 幀、walk 6 幀、attack 6 幀、hurt 3 幀、death 5 幀；全部 64x64，腳底固定在第 59 行。
+
+const PACK = 'ref/FantasyRPG/fantasy_rpg_characters_free_pack';
+
+// 職業 → 素材角色。healer 與 wizard 共用 arcane_mage（動畫 key 仍按職業分開，不會衝突）
+const CHARS = {
+  // 每個職業一個獨立素材，不再靠 tint 區分（重複皮膚會被看成同一個角色）
+  swordsman: { char: 'holy_knight',       tint: null },
+  warrior:   { char: 'berserker',         tint: null },
+  archer:    { char: 'elven_archer',      tint: null },
+  hunter:    { char: 'shuriken_assassin', tint: null },
+  wizard:    { char: 'arcane_mage',       tint: null },
+  healer:    { char: 'dark_lord',         tint: null },
+  assassin:  { char: 'dagger_assassin',   tint: null },
+};
+
+const ANIMS = {
+  idle: { src: 'idle',   rate: 6,  repeat: -1 },
+  run:  { src: 'walk',   rate: 12, repeat: -1 },
+  atk1: { src: 'attack', rate: 16, repeat: 0 },
+  atk2: { src: 'attack', rate: 16, repeat: 0 },
+  atk3: { src: 'attack', rate: 16, repeat: 0 },
+  hit:  { src: 'hurt',   rate: 14, repeat: 0 },
+  death:{ src: 'death',  rate: 8,  repeat: 0 },
+};
+
+export const FRAME = 64;
+export const FOOT_ROW = 60;          // 腳底(59) 下一行，作為 originY
+export const SCALE = 0.9;            // 64 * 0.9 ≈ 58px 高，跟原本角色大小相若
+
+const texKey = (char, anim) => `fr_${char}_${anim}`;
+const animKey = (job, state) => `hg_${job}_${state}`;
+
+/** 選角頁用：某個職業的 idle 貼圖 key（素材未載入就回 null） */
+export function heroIdleKey(job) {
+  const c = CHARS[job];
+  return c ? texKey(c.char, 'idle') : null;
+}
+
+/** 在 BootScene 的 preload 期間載入全部 strip */
+export function preloadHero(scene) {
+  if (!scene || !scene.load) return;
+  for (const char of new Set(Object.values(CHARS).map(c => c.char))) {
+    for (const a of new Set(Object.values(ANIMS).map(x => x.src))) {
+      const inline = (window.__HERO_DATA || {})[texKey(char, a)];
+      scene.load.spritesheet(texKey(char, a), inline || `${PACK}/${char}/side_view/strips/${char}_${a}.png`, {
+        frameWidth: FRAME,
+        frameHeight: FRAME,
+      });
+    }
+  }
+}
+
+/** 建立動畫並把玩家 sprite 換成真像素角色；素材缺失時回 false（上層會退回程式繪製） */
+export function attachHero(scene, player, job) {
+  const spec = CHARS[job] || CHARS.swordsman;
+  const char = spec.char;
+  if (!scene.textures.exists(texKey(char, 'idle'))) return false;
+
+  for (const [state, cfg] of Object.entries(ANIMS)) {
+    const key = animKey(job, state);
+    const src = texKey(char, cfg.src);
+    if (!scene.anims.exists(key) && scene.textures.exists(src)) {
+      scene.anims.create({
+        key,
+        frames: scene.anims.generateFrameNumbers(src, { start: 0, end: scene.textures.get(src).frameTotal - 2 }),
+        frameRate: cfg.rate,
+        repeat: cfg.repeat,
+      });
+    }
+  }
+
+  player.setTexture(texKey(char, 'idle'), 0);
+  player.setOrigin(0.5, FOOT_ROW / FRAME);
+  player.setScale(SCALE);
+  if (spec.tint) player.setTint(spec.tint);
+  player.setData('heroAnimBase', `hg_${job}`);
+  player.play(animKey(job, 'idle'));
+
+  // 供除錯／截圖檢查
+  window.__HERO_ART = { job, char, scale: SCALE, originY: FOOT_ROW / FRAME, ready: true };
+  return true;
+}
+
+/** 每幀：依移動方向切 idle / run，並左右翻轉 */
+export function tickHero(sprite, vx, vy) {
+  if (!sprite || !sprite.anims) return;
+  const moving = (vx * vx + vy * vy) > 40;   // 速度平方，避免每幀開方
+  const want = moving ? 'run' : 'idle';
+  const cur = sprite.anims.currentAnim;
+  if (!cur || !cur.key.endsWith(want)) {
+    const key = `${sprite.getData('heroAnimBase')}_${want}`;
+    if (sprite.scene.anims.exists(key)) sprite.play(key, true);
+  }
+  if (Math.abs(vx) > 4) sprite.setFlipX(vx < 0);
+}
+
+/** 一次性動作：攻擊／受傷／死亡 */
+function playOnce(sprite, state) {
+  if (!sprite || !sprite.anims) return;
+  const key = `${sprite.getData('heroAnimBase')}_${state}`;
+  if (sprite.scene.anims.exists(key)) {
+    sprite.play(key, true);
+    sprite.once('animationcomplete', () => {
+      const back = `${sprite.getData('heroAnimBase')}_idle`;
+      if (sprite.scene.anims.exists(back) && sprite.active) sprite.play(back, true);
+    });
+  }
+}
+
+export function heroAttack(sprite) { playOnce(sprite, 'atk1'); }
+export function heroHurt(sprite)   { playOnce(sprite, 'hit'); }
+export function heroDie(sprite)    { playOnce(sprite, 'death'); }

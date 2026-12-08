@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>新角色預覽 · 可愛少年風</title>
+<style>
+  :root{--bg:#14161d;--panel:#1d2029;--line:#2c3040;--txt:#e8eef7;--dim:#8b93a7;--acc:#6fd3a8}
+  *{box-sizing:border-box}
+  body{margin:0;padding:22px 26px 60px;background:var(--bg);color:var(--txt);
+       font-family:"Segoe UI","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+  h1{font-size:24px;margin:0 0 4px}
+  .sub{color:var(--dim);font-size:14px;margin-bottom:20px;line-height:1.7}
+  .job{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+       padding:14px 16px;margin-bottom:14px}
+  .jh{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+  .jh b{font-size:17px}
+  .jh span{font-size:12px;color:var(--dim)}
+  .row{display:flex;flex-wrap:wrap;gap:14px}
+  .cell{text-align:center}
+  .cell canvas{image-rendering:pixelated;background:#0f1117;border-radius:6px;
+                border:1px solid var(--line);display:block}
+  .cell em{display:block;font-style:normal;font-size:11px;color:var(--dim);margin-top:4px}
+  .bar{display:flex;gap:10px;align-items:center;margin-bottom:18px;font-size:13px;color:var(--dim)}
+  button{background:#28303f;color:var(--txt);border:1px solid var(--line);border-radius:7px;
+         padding:6px 12px;cursor:pointer;font-size:13px}
+  button:hover{border-color:var(--acc);color:var(--acc)}
+</style>
+</head>
+<body>
+<h1>新角色預覽 — 可愛風 ＋ 少年身形（4 頭身）</h1>
+<div class="sub">
+  48×56、6 幀循環。全部由骨架驅動即時繪製，冇任何圖檔。<br>
+  眼睛放大、加腮紅、圓臉 → 可愛；頭 13px / 身高 52px → 少年比例而不是 chibi。
+</div>
+
+<div class="bar">
+  縮放：
+  <button data-z="2">2×</button>
+  <button data-z="3">3×</button>
+  <button data-z="4">4×</button>
+  <button id="pause">暫停 / 繼續</button>
+</div>
+
+<div id="root"></div>
+
+<script type="module">
+import { makeSheet, JOBS, STATES, FRAMES, W, H } from './src/systems/heroGen.js';
+
+const LABEL = { idle:'待機', run:'行走', atk1:'攻擊1', atk2:'攻擊2', atk3:'攻擊3', hit:'受擊', death:'死亡' };
+const FPS   = { idle:8, run:13, atk1:15, atk2:15, atk3:15, hit:12, death:9 };
+
+const root = document.getElementById('root');
+let zoom = 3;
+let paused = false;
+
+// 先把所有 sheet 生成好，之後只係切幀畫
+const cells = [];
+for (const job of Object.keys(JOBS)) {
+  const box = document.createElement('div');
+  box.className = 'job';
+  box.innerHTML = `<div class="jh"><b>${JOBS[job].name}</b><span>${job}</span></div>`;
+
+  const row = document.createElement('div');
+  row.className = 'row';
+
+  for (const st of STATES) {
+    const sheet = makeSheet(job, st);
+
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    cell.appendChild(cv);
+    const em = document.createElement('em');
+    em.textContent = `${LABEL[st]} ${FRAMES}幀`;
+    cell.appendChild(em);
+    row.appendChild(cell);
+
+    cells.push({ sheet, ctx: cv.getContext('2d'), cv, job, st, fps: FPS[st] });
+  }
+  box.appendChild(row);
+  root.appendChild(box);
+}
+
+function applyZoom() {
+  for (const c of cells) {
+    c.cv.style.width = W * zoom + 'px';
+    c.cv.style.height = H * zoom + 'px';
+  }
+}
+applyZoom();
+
+document.querySelectorAll('[data-z]').forEach(b => {
+  b.onclick = () => { zoom = Number(b.dataset.z); applyZoom(); };
+});
+document.getElementById('pause').onclick = () => { paused = !paused; };
+
+let last = performance.now(), acc = 0;
+function loop(now) {
+  const dt = now - last; last = now;
+  if (!paused) acc += dt;
+  for (const c of cells) {
+    const f = Math.floor(acc / (1000 / c.fps)) % FRAMES;
+    c.ctx.imageSmoothingEnabled = false;
+    c.ctx.clearRect(0, 0, W, H);
+    c.ctx.drawImage(c.sheet, f * W, 0, W, H, 0, 0, W, H);
+  }
+  if (acc > 100000) acc = 0;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

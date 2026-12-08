@@ -1,0 +1,13 @@
+﻿# 依賴與建置產物
+node_modules/
+build/
+
+# 下載回來的素材原檔（209 MB）：遊戲用的是 assets/，這裡只是參考
+ref/
+_backup/
+_shots/
+.pi/
+
+*.log
+Thumbs.db
+.DS_Store

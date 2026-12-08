@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>角色風格挑選 · Learn Survivor</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 20px 60px;
+    background: #14171f; color: #e6ecf7;
+    font: 15px/1.7 "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+  }
+  h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: .5px; }
+  .sub { margin: 0 0 22px; color: #93a1bb; font-size: 14px; }
+  .sub b { color: #ffd980; }
+  table { border-collapse: separate; border-spacing: 10px; }
+  th { font-weight: 600; font-size: 14px; color: #b9c7de; padding: 0 0 2px; }
+  th.job { text-align: right; padding-right: 8px; white-space: nowrap; }
+  th.job small { display: block; font-weight: 400; color: #7d8aa3; font-size: 12px; }
+  td { padding: 0; vertical-align: top; }
+  .cell {
+    position: relative; width: 150px; padding: 8px 8px 6px;
+    background: #1c222e; border: 1px solid #2b3342; border-radius: 10px;
+    text-align: center; cursor: pointer; transition: .15s;
+    background-image: linear-gradient(180deg, #1c222e 0 60%, #202633 60% 100%);
+  }
+  .cell:hover { border-color: #4d7ac4; transform: translateY(-2px); }
+  .cell.on { border-color: #ffd980; box-shadow: 0 0 0 2px rgba(255,217,128,.22); }
+  .stage { height: 96px; display: flex; align-items: flex-end; justify-content: center; }
+  .stage img { width: 72px; height: 84px; image-rendering: pixelated; }
+  .nm { font-size: 13px; font-weight: 600; margin-top: 2px; }
+  .bl { font-size: 11px; color: #8290a8; line-height: 1.45; min-height: 32px; }
+  .pick {
+    margin-top: 6px; font: inherit; font-size: 12px; font-weight: 600;
+    padding: 5px 0; width: 100%; border-radius: 7px; cursor: pointer;
+    background: #2b3648; color: #cfe0ff; border: 1px solid #3b4a63;
+  }
+  .cell.on .pick { background: #ffd980; color: #23283a; border-color: #ffd980; }
+  #bar {
+    position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 20px;
+    background: rgba(16,19,26,.94); border-top: 1px solid #2b3342;
+    display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px;
+  }
+  #bar code {
+    background: #232c3c; padding: 3px 9px; border-radius: 6px; color: #9be7c8;
+    font-family: Consolas, monospace; font-size: 13px;
+  }
+  a { color: #7fb2ff; }
+  .note {
+    max-width: 980px; margin: 0 0 18px; padding: 12px 16px; font-size: 13.5px;
+    background: #1a2030; border-left: 3px solid #ffd980; border-radius: 0 8px 8px 0;
+    color: #b9c7de;
+  }
+</style>
+</head>
+<body>
+<h1>角色風格挑選</h1>
+<p class="sub">同一個職業、四種畫法。全部由程式繪製，<b>沒有任何第三方素材</b>，所以零版權問題。</p>
+
+<div class="note">
+  下面每格左邊第一隻是靜止，右邊三隻是走路循環。選一個你喜歡的，就會套用到整個遊戲。
+</div>
+
+<table id="grid"></table>
+
+<div id="bar">
+  <span>目前選擇：<code id="cur">s1</code></span>
+  <span><a href="index.html">→ 開遊戲看看</a></span>
+</div>
+
+<script type="module">
+import { previewHero, HERO_STYLES, setHeroStyle, getHeroStyle } from './src/systems/pixel.js';
+import { JOBS } from './src/data/jobs.js';
+
+const ORDER = ['swordsman', 'warrior', 'archer', 'hunter', 'wizard', 'healer'];
+const STYLES = Object.keys(HERO_STYLES);
+const FRAMES = 4;
+
+let chosen = getHeroStyle();
+const anims = [];
+
+const table = document.getElementById('grid');
+
+// 表頭
+const head = document.createElement('tr');
+head.innerHTML = '<th class="job"></th>' + STYLES.map(s =>
+  `<th>${HERO_STYLES[s].name}<small style="color:#7d8aa3;font-weight:400">${s}</small></th>`).join('');
+table.appendChild(head);
+
+for (const jobKey of ORDER) {
+  const job = JOBS[jobKey];
+  if (!job) continue;
+  const tr = document.createElement('tr');
+
+  const th = document.createElement('th');
+  th.className = 'job';
+  th.innerHTML = `${job.name}<small>${job.weapon} · ${job.hat}</small>`;
+  tr.appendChild(th);
+
+  for (const style of STYLES) {
+    const urls = [];
+    for (let p = 0; p < FRAMES; p++) {
+      urls.push(previewHero({ color: job.color, hat: job.hat, weapon: job.weapon }, style, p, 3));
+    }
+
+    const td = document.createElement('td');
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (style === chosen ? ' on' : '');
+    cell.dataset.style = style;
+
+    const stage = document.createElement('div');
+    stage.className = 'stage';
+    const img = document.createElement('img');
+    img.src = urls[0];
+    img.alt = HERO_STYLES[style].name;
+    stage.appendChild(img);
+
+    const nm = document.createElement('div');
+    nm.className = 'nm';
+    nm.textContent = HERO_STYLES[style].name;
+    const bl = document.createElement('div');
+    bl.className = 'bl';
+    bl.textContent = HERO_STYLES[style].blurb;
+
+    const btn = document.createElement('button');
+    btn.className = 'pick';
+    btn.textContent = '用這個';
+    btn.onclick = ev => { ev.stopPropagation(); choose(style); };
+
+    cell.append(stage, nm, bl, btn);
+    cell.onclick = () => choose(style);
+    td.appendChild(cell);
+    tr.appendChild(td);
+
+    anims.push({ style, urls, img, i: 0 });
+  }
+  table.appendChild(tr);
+}
+
+// 三步一循環（0 靜止、1 抬左腳、2 靜止、3 抬右腳）
+setInterval(() => {
+  for (const a of anims) {
+    a.i = (a.i + 1) % FRAMES;
+    a.img.src = a.urls[a.i];
+  }
+}, 140);
+
+function choose(style) {
+  chosen = style;
+  setHeroStyle(style);
+  try { localStorage.setItem('heroStyle', style); } catch (e) { /* 私隱模式 */ }
+  document.getElementById('cur').textContent = style + ' ' + HERO_STYLES[style].name;
+  document.querySelectorAll('.cell').forEach(c => c.classList.toggle('on', c.dataset.style === style));
+}
+
+document.getElementById('cur').textContent = chosen + ' ' + HERO_STYLES[chosen].name;
+</script>
+</body>
+</html>

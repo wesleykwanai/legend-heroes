@@ -54,14 +54,14 @@ export class SelectScene extends Phaser.Scene {
       { size: '18px', color: 0x22304f }));
 
     // 七個職業：4 欄 × 2 列（卡片區從 y=-275 開始，不碰標題列）
-    const W = 250, H = 290;
+    const W = 250, H = 286;
     const COLS = 4;
     const table = buildStars();
     JOB_ORDER.forEach((key, i) => {
       const job = JOBS[key];
       const col = i % COLS, row = (i / COLS) | 0;
       const x = (col - (COLS - 1) / 2) * 262;
-      const y = -130 + row * 300;
+      const y = -120 + row * 296;
 
       const g = this.add.graphics();
       const paint = hi => {
@@ -93,7 +93,7 @@ export class SelectScene extends Phaser.Scene {
       // 四項能力，用 ★ / ☆ 表示（五星滿分）
       const bars = [];
       METRICS.forEach((m, r) => {
-        const yy = 72 + r * 18;
+        const yy = 66 + r * 18;
         const n = starsFor(job[m.key] || 0, table[m.key]);
         bars.push(this.add.text(-W / 2 + 16, yy, m.label, {
           fontFamily: FONT, fontSize: '13px', color: '#7e93bb',
@@ -103,7 +103,7 @@ export class SelectScene extends Phaser.Scene {
         }).setOrigin(1, 0.5));
       });
 
-      const start = this.add.text(0, 142, '起手：' + SKILLS[job.start].name, {
+      const start = this.add.text(0, 132, '起手：' + SKILLS[job.start].name, {
         fontFamily: FONT, fontSize: '13px', color: '#f0c96a',
       }).setOrigin(0.5);
 
@@ -116,7 +116,7 @@ export class SelectScene extends Phaser.Scene {
       c.add(this.add.container(x, y, [g, spr, name, cn, blurb, ...bars, start, zone]));
     });
 
-    c.add(this.add.text(0, 328,
+    c.add(this.add.text(0, 340,
       '攻擊係全自動的，你只需要專心走位同答題', {
         fontFamily: FONT, fontSize: '17px', color: '#55658a',
       }).setOrigin(0.5));

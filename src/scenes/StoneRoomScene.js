@@ -161,11 +161,7 @@ export class StoneRoomScene extends Phaser.Scene {
     this.qBox = this.add.container(0, 118);
     this.box.add(this.qBox);
 
-    const unit = (currentBank().units && currentBank().units[this.q.unit]) || '';
-    this.qBox.add(this.add.text(0, -18, unit, {
-      fontFamily: FONT, fontSize: '17px', color: '#8fa6cc',
-    }).setOrigin(0.5));
-
+    // 學生不需要見到單元名
     this.qBox.add(this.add.text(0, 34, this.q.q, {
       fontFamily: FONT, fontSize: '28px', color: '#eaf1ff',
       wordWrap: { width: 900 }, align: 'center', lineSpacing: 6,

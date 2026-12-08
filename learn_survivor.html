@@ -7582,14 +7582,14 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         () => this.scene.start("Map"),
         { size: "18px", color: 2240591 }
       ));
-      const W = 250, H = 290;
+      const W = 250, H = 286;
       const COLS2 = 4;
       const table = buildStars();
       JOB_ORDER.forEach((key, i) => {
         const job = JOBS[key];
         const col = i % COLS2, row = i / COLS2 | 0;
         const x = (col - (COLS2 - 1) / 2) * 262;
-        const y = -130 + row * 300;
+        const y = -120 + row * 296;
         const g = this.add.graphics();
         const paint = (hi) => {
           g.clear();
@@ -7620,7 +7620,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         }).setOrigin(0.5);
         const bars = [];
         METRICS.forEach((m, r) => {
-          const yy = 72 + r * 18;
+          const yy = 66 + r * 18;
           const n2 = starsFor(job[m.key] || 0, table[m.key]);
           bars.push(this.add.text(-W / 2 + 16, yy, m.label, {
             fontFamily: FONT,
@@ -7633,7 +7633,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
             color: "#f0c96a"
           }).setOrigin(1, 0.5));
         });
-        const start = this.add.text(0, 142, "\u8D77\u624B\uFF1A" + SKILLS[job.start].name, {
+        const start = this.add.text(0, 132, "\u8D77\u624B\uFF1A" + SKILLS[job.start].name, {
           fontFamily: FONT,
           fontSize: "13px",
           color: "#f0c96a"
@@ -7643,7 +7643,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       });
       c2.add(this.add.text(
         0,
-        328,
+        340,
         "\u653B\u64CA\u4FC2\u5168\u81EA\u52D5\u7684\uFF0C\u4F60\u53EA\u9700\u8981\u5C08\u5FC3\u8D70\u4F4D\u540C\u7B54\u984C",
         {
           fontFamily: FONT,
@@ -11309,9 +11309,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         color: "#6fe8c8",
         fontStyle: "bold"
       }).setOrigin(0.5));
-      const unit = currentBank().units[this.q.unit] || this.q.unit;
       const stars = "\u2605".repeat(this.q.lv) + "\u2606".repeat(3 - this.q.lv);
-      c2.add(this.add.text(0, -236, `${unit}\u3000${stars}`, {
+      c2.add(this.add.text(0, -236, stars, {
         fontFamily: FONT,
         fontSize: "19px",
         color: "#8fa6cc"
@@ -11569,12 +11568,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       if (this.qBox) this.qBox.destroy();
       this.qBox = this.add.container(0, 118);
       this.box.add(this.qBox);
-      const unit = currentBank().units && currentBank().units[this.q.unit] || "";
-      this.qBox.add(this.add.text(0, -18, unit, {
-        fontFamily: FONT,
-        fontSize: "17px",
-        color: "#8fa6cc"
-      }).setOrigin(0.5));
       this.qBox.add(this.add.text(0, 34, this.q.q, {
         fontFamily: FONT,
         fontSize: "28px",

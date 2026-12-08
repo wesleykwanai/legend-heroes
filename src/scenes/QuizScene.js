@@ -30,9 +30,8 @@ export class QuizScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: '38px', color: '#6fe8c8', fontStyle: 'bold',
     }).setOrigin(0.5));
 
-    const unit = currentBank().units[this.q.unit] || this.q.unit;
     const stars = '★'.repeat(this.q.lv) + '☆'.repeat(3 - this.q.lv);
-    c.add(this.add.text(0, -236, `${unit}　${stars}`, {
+    c.add(this.add.text(0, -236, stars, {
       fontFamily: FONT, fontSize: '19px', color: '#8fa6cc',
     }).setOrigin(0.5));
 

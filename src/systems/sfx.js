@@ -41,7 +41,7 @@ function init() {
 export function unlockAudio() {
   init();
   setTimeout(preloadSfx, 0);
-  if (c && c.state === 'suspended') c.resume();
+  if (ctx && ctx.state === 'suspended') ctx.resume();
 }
 
 export function isMuted() { return muted; }

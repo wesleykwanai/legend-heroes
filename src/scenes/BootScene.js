@@ -1,7 +1,6 @@
 import { SPRITE_FILES, buildTextures } from '../systems/art.js';
 import { preloadFoe } from '../systems/monsterArt.js';
 import { THEME } from '../data/config.js';
-import { loadFromSheets } from '../systems/bank.js';
 
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -17,16 +16,8 @@ export class BootScene extends Phaser.Scene {
     buildTextures(this);
     this.makeBg();
 
-    // 題庫唔阻塞開場：先開標題頁，Google Sheet 在背景載。
-    // 之前要等它 timeout（最多 6 秒）才進 Title，學生就是看著一片黑。
+    // 題庫全部內建，無需等任何網絡請求就可以開場。
     this.scene.start('Title');
-
-    loadFromSheets()
-      .then(rep => {
-        if (rep.ok.length) console.log('題庫已由 Google Sheet 載入：' + rep.ok.join(' '));
-        if (rep.failed.length) console.warn('題庫用本機備份（' + rep.failed.join('; ') + '）');
-      })
-      .catch(() => {});
   }
 
   makeBg() {

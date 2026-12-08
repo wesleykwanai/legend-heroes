@@ -133,6 +133,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       b.style.borderColor = '#ff6b6b';
       b.style.color = '#ffb3b3';
       b.innerHTML = '載入失敗：' + (e.message || 'unknown');
+      b.title = (e.error && e.error.stack) || '';
     });
   </script>
   <div id="rotate">請將裝置橫放<br>Turn your device sideways</div>
@@ -166,6 +167,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     window.addEventListener('unhandledrejection', e => window.__errs.push('promise: ' + String(e.reason)));
   </script>
   <script src="assets/phaser.min.js"></script>
-  <script defer src="assets/app.js?v=4"></script>
+  <script defer src="assets/app.js?v=6"></script>
 </body>
 </html>

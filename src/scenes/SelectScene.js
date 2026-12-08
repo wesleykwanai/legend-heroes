@@ -116,7 +116,7 @@ export class SelectScene extends Phaser.Scene {
       c.add(this.add.container(x, y, [g, spr, name, cn, blurb, ...bars, start, zone]));
     });
 
-    c.add(this.add.text(0, 340,
+    c.add(this.add.text(0, 330,
       '攻擊係全自動的，你只需要專心走位同答題', {
         fontFamily: FONT, fontSize: '17px', color: '#55658a',
       }).setOrigin(0.5));

@@ -38,11 +38,13 @@ export function dim(scene, alpha = 0.72) {
 }
 
 // 把容器固定在畫面中央，並跟隨 resize
-// ★ 世界座標 = CSS px：gameSize = innerWidth×DPR、每相機 zoom × DPR，
-//   所以可見世界就是 innerWidth × innerHeight。唔好用 scale.width（backing px）
-//   亦唔好用 canvas.clientWidth（resize 未 settled 時會回錯值）。
+// ★ 世界座標 = backing px（gameSize = CSS × DPR），相機 zoom = DPR。
+//   Phaser 相機 originX/Y = 0.5，即係它永遠對準「world 中心」= gameSize/2，
+//   而唔係 world 原點。所以置中要用 scale.width/2，唔好用 innerWidth/2：
+//   DPR=1 時兩者相同（所以低 DPI 電腦永遠睇唔到問題），
+//   DPR=1.79 時會差 (1−1/DPR)×100% ≈ 10% —— 全部元素一致偏左就係咁來的。
 export function center(scene, container) {
-  const put = () => container.setPosition(window.innerWidth / 2, window.innerHeight / 2);
+  const put = () => container.setPosition(scene.scale.width / 2, scene.scale.height / 2);
   put();
   // resize 事件只在用戶拖窗時觸發；開關 DevTools、轉向、手機地址欄收合都會改變
   // 可視高度卻不一定發 resize。ResizeObserver 籫住得到這些情況。

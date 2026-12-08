@@ -147,7 +147,12 @@ const applyDpr = () => {
     sc.setGameSize(Math.round(window.innerWidth * DPR), Math.round(window.innerHeight * DPR));
     window.game.scene.scenes.forEach(s => {
       const cam = s.cameras && s.cameras.main;
-      if (cam && cam._lsBaseZoom !== undefined) cam.setZoom(cam._lsBaseZoom * DPR);
+      if (!cam) return;
+      if (cam._lsBaseZoom !== undefined) cam.setZoom(cam._lsBaseZoom * DPR);
+      // ★ setGameSize 只會改相機尺寸，不會重設 scroll。舊尺寸的 scroll 會留低，
+      //   世界原點就唔再在畫面左上角，內容整體偏位（偏多少 = 舊值，跟舊視窗大小）。
+      //   跟隨角色的相機（_follow）唔可以重設，否則玩家會被拉走。
+      if (!cam._follow) cam.setScroll(0, 0);
     });
     // ★ 畫布永遠等於視窗：buffer = innerW×DPR，CSS 拉成 100vw/100vh，
     //   相機 zoom = DPR → 可見世界 = 100vw/100vh 的 CSS px。跟任何容器、任何瀏覽器縮放無關。
@@ -193,12 +198,16 @@ requestAnimationFrame(syncTick);
 window.addEventListener('load', () => { sync = 150; requestAnimationFrame(syncTick); });
 
 // ── 只準橫向：直立時把主循環停掉，免得學生盯住提示時被怪打死 ──
+// ★ 只限觸控裝置（手機／平板）：電腦把窗口拉成直窄時照樣可以玩。
+//   (pointer:coarse) 是觸控的標準判斷；iPad 接了觸控板依然回 coarse。
+const isTouch = () => window.matchMedia('(pointer:coarse)').matches ||
+  (navigator.maxTouchPoints > 1 && window.matchMedia('(hover:none)').matches);
 const syncOrientation = () => {
   const portrait = window.innerHeight > window.innerWidth * 1.02;
   const loop = window.game && window.game.loop;
   if (!loop) return;
-  if (portrait && loop.running) loop.sleep();
-  else if (!portrait && !loop.running) loop.wake();
+  if (portrait && isTouch() && loop.running) loop.sleep();
+  else if (!(portrait && isTouch()) && !loop.running) loop.wake();
 };
 syncOrientation();
 window.addEventListener('resize', syncOrientation);

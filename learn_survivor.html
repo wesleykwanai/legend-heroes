@@ -108,7 +108,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
 #rotate{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;
   background:#0a0f1a;color:#eaf1ff;font-size:clamp(22px,5vmin,64px);font-weight:800;letter-spacing:2px;text-align:center;line-height:2}
 /* 只準橫向：直立時遮住並停掉遊戲主循環（main.js 處理） */
-@media (orientation:portrait){#rotate{display:flex}}
+@media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
 </style>
 <style>
   /* 載入提示（右下角，純 HTML／CSS，唔等 JS 下載完就見到） */
@@ -2248,7 +2248,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     return r;
   }
   function center(scene, container) {
-    const put = () => container.setPosition(window.innerWidth / 2, window.innerHeight / 2);
+    const put = () => container.setPosition(scene.scale.width / 2, scene.scale.height / 2);
     put();
     if (typeof ResizeObserver !== "undefined" && !scene.__ro) {
       scene.__ro = new ResizeObserver(put);
@@ -9659,9 +9659,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.pid = null;
       this.start = { x: 0, y: 0 };
       this.max = 54;
-      const isTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
+      const isTouch2 = "ontouchstart" in window || navigator.maxTouchPoints > 0;
       this.el.style.display = "none";
-      if (!isTouch) return;
+      if (!isTouch2) return;
       this.enabled = true;
       this.el.addEventListener("pointerdown", (e) => {
         if (e.clientX > window.innerWidth * 0.5 && !this.active) return;
@@ -12554,7 +12554,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       sc.setGameSize(Math.round(window.innerWidth * DPR), Math.round(window.innerHeight * DPR));
       window.game.scene.scenes.forEach((s) => {
         const cam = s.cameras && s.cameras.main;
-        if (cam && cam._lsBaseZoom !== void 0) cam.setZoom(cam._lsBaseZoom * DPR);
+        if (!cam) return;
+        if (cam._lsBaseZoom !== void 0) cam.setZoom(cam._lsBaseZoom * DPR);
+        if (!cam._follow) cam.setScroll(0, 0);
       });
       if (cv) {
         cv.style.position = "fixed";
@@ -12592,12 +12594,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     sync = 150;
     requestAnimationFrame(syncTick);
   });
+  var isTouch = () => window.matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 1 && window.matchMedia("(hover:none)").matches;
   var syncOrientation = () => {
     const portrait = window.innerHeight > window.innerWidth * 1.02;
     const loop = window.game && window.game.loop;
     if (!loop) return;
-    if (portrait && loop.running) loop.sleep();
-    else if (!portrait && !loop.running) loop.wake();
+    if (portrait && isTouch() && loop.running) loop.sleep();
+    else if (!(portrait && isTouch()) && !loop.running) loop.wake();
   };
   syncOrientation();
   window.addEventListener("resize", syncOrientation);

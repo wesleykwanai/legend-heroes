@@ -103,7 +103,7 @@ export class SelectScene extends Phaser.Scene {
         }).setOrigin(1, 0.5));
       });
 
-      const start = this.add.text(0, 132, '起手：' + SKILLS[job.start].name, {
+      const start = this.add.text(0, 132, '起始技能：' + SKILLS[job.start].name, {
         fontFamily: FONT, fontSize: '13px', color: '#f0c96a',
       }).setOrigin(0.5);
 

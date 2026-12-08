@@ -101,7 +101,11 @@ window.game = new Phaser.Game({
     // HiDPI 一定要用 NONE：RESIZE 模式會強制 gameSize = parentSize（CSS 尺寸），
     // buffer 冇得放大。NONE 模式下 gameSize 先至係 buffer 嘅真正大小。
     mode: Phaser.Scale.NONE,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
+    // ★ NO_CENTER：唔要 Phaser 幫我地算邊距。它的邊距係用「父容器寬度 − canvas CSS 寬度」，
+    //   只要 #game 寬度 ≠ window.innerWidth（例如 body 有 padding、scrollbar、縮放），
+    //   整幅遊戲就會被推向左上，而內部內容仍然以 innerWidth 置中——這正是「全部 elements 一致偏左」的成因。
+    //   改為下面 applyDpr() 直接釘死 canvas 為 100vw/100vh，永遠貼齊視窗。
+    autoCenter: Phaser.Scale.NO_CENTER,
     width: Math.round(window.innerWidth * DPR),
     height: Math.round(window.innerHeight * DPR),
   },
@@ -136,12 +140,25 @@ const applyDpr = () => {
   applying = true;
   try {
     const sc = window.game.scale;
-    sc.setZoom(1 / DPR);
+    const cv = window.game.canvas;
+    // zoom 固定 1：如果讓 Phaser 自己用 setZoom(1/DPR) 縮 CSS 尺寸，
+    // 它會跟住 parent 的尺寸算邊距，就會再次偏位。我們改用 CSS 直接釘死。
+    sc.setZoom(1);
     sc.setGameSize(Math.round(window.innerWidth * DPR), Math.round(window.innerHeight * DPR));
     window.game.scene.scenes.forEach(s => {
       const cam = s.cameras && s.cameras.main;
       if (cam && cam._lsBaseZoom !== undefined) cam.setZoom(cam._lsBaseZoom * DPR);
     });
+    // ★ 畫布永遠等於視窗：buffer = innerW×DPR，CSS 拉成 100vw/100vh，
+    //   相機 zoom = DPR → 可見世界 = 100vw/100vh 的 CSS px。跟任何容器、任何瀏覽器縮放無關。
+    if (cv) {
+      cv.style.position = 'fixed';
+      cv.style.left = '0';
+      cv.style.top = '0';
+      cv.style.margin = '0';
+      cv.style.width = '100vw';
+      cv.style.height = '100vh';
+    }
     // HUD 縮放：以 1280×720 為 1.0，夾在 0.72–1.15 之間
     const ui = Math.max(0.72, Math.min(1.15,
       Math.min(window.innerWidth / 1280, window.innerHeight / 720)));

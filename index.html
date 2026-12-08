@@ -106,7 +106,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
 #hud{zoom:var(--ui,1)}
 /* 橫向提示：手機直立時遊戲畫面太矮，顯示提示 */
 #rotate{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;
-  background:#0a0f1a;color:#eaf1ff;font-size:18px;font-weight:800;letter-spacing:2px;text-align:center;line-height:2}
+  background:#0a0f1a;color:#eaf1ff;font-size:clamp(22px,5vmin,64px);font-weight:800;letter-spacing:2px;text-align:center;line-height:2}
 /* 只準橫向：直立時遮住並停掉遊戲主循環（main.js 處理） */
 @media (orientation:portrait){#rotate{display:flex}}
 </style>
@@ -167,6 +167,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     window.addEventListener('unhandledrejection', e => window.__errs.push('promise: ' + String(e.reason)));
   </script>
   <script src="assets/phaser.min.js"></script>
-  <script defer src="assets/app.js?v=16"></script>
+  <script defer src="assets/app.js?v=18"></script>
 </body>
 </html>

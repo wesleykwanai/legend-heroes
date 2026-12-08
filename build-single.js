@@ -79,7 +79,7 @@ let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
 const before = html.length;
 html = html.replace(
-  /<script src="assets\/phaser\.min\.js"><\/script>\s*<script type="module" src="src\/main\.js[^"]*"><\/script>/,
+  /<script src="assets\/phaser\.min\.js"><\/script>\s*<script[^>]*src="assets\/app\.js[^"]*"[^>]*><\/script>/,
   '<script>window.__HERO_DATA=' + JSON.stringify(heroData) + ';window.__FOE_DATA=' + JSON.stringify(foeData) +
   ';window.__SFX_DATA=' + JSON.stringify(sfxData) + ';</script>\n' +
   '<script>\n' + phaser + '\n</script>\n' +

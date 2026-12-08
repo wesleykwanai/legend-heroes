@@ -124,6 +124,17 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
 </style></head>
 <body>
   <div id="boot"><i></i>Loading&hellip;</div>
+  <script>
+    /* 啟動失敗時把錯誤顯示出來，不要只給一片黑幕 */
+    window.addEventListener('error', function (e) {
+      var b = document.getElementById('boot');
+      if (!b) return;
+      b.style.opacity = 1;
+      b.style.borderColor = '#ff6b6b';
+      b.style.color = '#ffb3b3';
+      b.innerHTML = '載入失敗：' + (e.message || 'unknown');
+    });
+  </script>
   <div id="rotate">請將裝置橫放<br>Turn your device sideways</div>
   <div id="game"></div>
   <div id="vignette"></div>
@@ -4991,12 +5002,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     create() {
       buildTextures(this);
       this.makeBg();
-      const timeout = new Promise((r) => setTimeout(() => r({ ok: [], failed: ["timeout"] }), 6e3));
-      Promise.race([loadFromSheets(), timeout]).then((rep) => {
+      this.scene.start("Title");
+      loadFromSheets().then((rep) => {
         if (rep.ok.length) console.log("\u984C\u5EAB\u5DF2\u7531 Google Sheet \u8F09\u5165\uFF1A" + rep.ok.join(" "));
         if (rep.failed.length) console.warn("\u984C\u5EAB\u7528\u672C\u6A5F\u5099\u4EFD\uFF08" + rep.failed.join("; ") + "\uFF09");
       }).catch(() => {
-      }).finally(() => this.scene.start("Title"));
+      });
     }
     makeBg() {
       if (this.textures.exists("bg")) return;

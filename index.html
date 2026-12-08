@@ -124,6 +124,17 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
 </style></head>
 <body>
   <div id="boot"><i></i>Loading&hellip;</div>
+  <script>
+    /* 啟動失敗時把錯誤顯示出來，不要只給一片黑幕 */
+    window.addEventListener('error', function (e) {
+      var b = document.getElementById('boot');
+      if (!b) return;
+      b.style.opacity = 1;
+      b.style.borderColor = '#ff6b6b';
+      b.style.color = '#ffb3b3';
+      b.innerHTML = '載入失敗：' + (e.message || 'unknown');
+    });
+  </script>
   <div id="rotate">請將裝置橫放<br>Turn your device sideways</div>
   <div id="game"></div>
   <div id="vignette"></div>
@@ -155,6 +166,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     window.addEventListener('unhandledrejection', e => window.__errs.push('promise: ' + String(e.reason)));
   </script>
   <script src="assets/phaser.min.js"></script>
-  <script type="module" src="src/main.js?v=7"></script>
+  <script defer src="assets/app.js?v=4"></script>
 </body>
 </html>

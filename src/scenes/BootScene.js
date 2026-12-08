@@ -16,15 +16,17 @@ export class BootScene extends Phaser.Scene {
   create() {
     buildTextures(this);
     this.makeBg();
-    // 題庫：先試 Google Sheet，連不上（或未設定）就用本機題庫。最多等 6 秒。
-    const timeout = new Promise(r => setTimeout(() => r({ ok: [], failed: ['timeout'] }), 6000));
-    Promise.race([loadFromSheets(), timeout])
+
+    // 題庫唔阻塞開場：先開標題頁，Google Sheet 在背景載。
+    // 之前要等它 timeout（最多 6 秒）才進 Title，學生就是看著一片黑。
+    this.scene.start('Title');
+
+    loadFromSheets()
       .then(rep => {
         if (rep.ok.length) console.log('題庫已由 Google Sheet 載入：' + rep.ok.join(' '));
         if (rep.failed.length) console.warn('題庫用本機備份（' + rep.failed.join('; ') + '）');
       })
-      .catch(() => {})
-      .finally(() => this.scene.start('Title'));
+      .catch(() => {});
   }
 
   makeBg() {

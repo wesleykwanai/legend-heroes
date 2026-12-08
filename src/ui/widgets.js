@@ -38,16 +38,11 @@ export function dim(scene, alpha = 0.72) {
 }
 
 // 把容器固定在畫面中央，並跟隨 resize
-// ★ 一定要用 clientWidth／clientHeight（CSS px）：本專案把 gameSize 設成「視窗 × DPR」、
-//   再將每個相機 zoom × DPR，所以世界座標 = CSS px。用 scale.width（backing px）
-//   會把容器推到畫面右下角之外，9 張地圖卡就會超出螢幕。
+// ★ 世界座標 = CSS px：gameSize = innerWidth×DPR、每相機 zoom × DPR，
+//   所以可見世界就是 innerWidth × innerHeight。唔好用 scale.width（backing px）
+//   亦唔好用 canvas.clientWidth（resize 未 settled 時會回錯值）。
 export function center(scene, container) {
-  const put = () => {
-    const cv = scene.game && scene.game.canvas;
-    const w = (cv && cv.clientWidth) || scene.scale.width;
-    const h = (cv && cv.clientHeight) || scene.scale.height;
-    container.setPosition(w / 2, h / 2);
-  };
+  const put = () => container.setPosition(window.innerWidth / 2, window.innerHeight / 2);
   put();
   scene.scale.on('resize', put);
   container.once('destroy', () => scene.scale.off('resize', put));
@@ -58,8 +53,5 @@ export function center(scene, container) {
 // 原因：畫布是「視窗 × DPR」的物理像素。canvas.clientWidth 才是 CSS 像素。
 // 唔用相機 zoom 來除：相機 zoom 是在 create() 之後才設的，那時候讀到的是 1，會算錯。
 export function uiScale(scene, UI = 1280, UIH = 720) {
-  const cv = scene.game && scene.game.canvas;
-  const w = (cv && cv.clientWidth) || scene.scale.width;
-  const h = (cv && cv.clientHeight) || scene.scale.height;
-  return Math.min(w / UI, h / UIH);
+  return Math.min(window.innerWidth / UI, window.innerHeight / UIH);
 }

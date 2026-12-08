@@ -112,12 +112,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
 </style>
 <style>
   /* 載入提示（右下角，純 HTML／CSS，唔等 JS 下載完就見到） */
-  #boot{position:fixed;right:18px;bottom:18px;z-index:40;display:flex;align-items:center;gap:10px;
-    padding:10px 16px;border-radius:999px;background:rgba(10,16,32,.86);
-    border:1px solid rgba(111,232,200,.28);color:#9fb3d8;font-size:14px;letter-spacing:.5px;
+  #boot{position:fixed;right:24px;bottom:24px;z-index:40;display:flex;align-items:center;gap:12px;
+    padding:16px 26px;border-radius:999px;background:rgba(10,16,32,.86);
+    border:1px solid rgba(111,232,200,.28);color:#dfe9ff;font-size:24px;font-weight:700;letter-spacing:1px;
     transition:opacity .35s ease}
   #boot.done{opacity:0;pointer-events:none}
-  #boot i{width:16px;height:16px;border-radius:50%;display:block;flex:none;
+  #boot i{width:24px;height:24px;border-radius:50%;display:block;flex:none;
     border:2px solid rgba(111,232,200,.22);border-top-color:#6fe8c8;
     animation:lspin .8s linear infinite}
   @keyframes lspin{to{transform:rotate(360deg)}}
@@ -167,6 +167,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     window.addEventListener('unhandledrejection', e => window.__errs.push('promise: ' + String(e.reason)));
   </script>
   <script src="assets/phaser.min.js"></script>
-  <script defer src="assets/app.js?v=8"></script>
+  <script defer src="assets/app.js?v=10"></script>
 </body>
 </html>

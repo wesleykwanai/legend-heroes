@@ -12,12 +12,12 @@
   #game{position:fixed;inset:0}
   canvas{display:block}
 
-  /* ?�?�?�?�?�?�?�?�?� ?��?：用 CSS ?��??��?要�??��?縮放?�交???�?�?�?�?�?�?�?�?� */
+  /* ?�?�?�?�?�?�?�?�?�??��?：用 CSS ?��??��?要�??��?縮放?�交???�?�?�?�?�?�?�?�?�?*/
   #vignette{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .3s ease;
     box-shadow:inset 0 0 13vmin 2vmin rgba(3,6,14,.34), inset 0 0 34vmin 5vmin rgba(3,6,14,.13)}
   #vignette.on{opacity:1}
 
-  /* ?�?�?�?�?�?�?�?�?� HUD（只?�這裡就可以改介面外�?）�??�?�?�?�?�?�?�?� */
+  /* ?�?�?�?�?�?�?�?�?�?HUD（只?�這裡就可以改介面外�?）�??�?�?�?�?�?�?�?�?*/
   #hud{position:fixed;inset:0;z-index:20;pointer-events:none;
     opacity:0;transition:opacity .18s ease}
   #hud.on{opacity:1}
@@ -70,7 +70,7 @@
     opacity:0;transition:opacity .22s,transform .22s;white-space:nowrap;max-width:90vw;overflow:hidden}
   #hud #msg.on{opacity:1;transform:translate(-50%,0)}
 
-/* ???顯示（右上�?，�? HUD ?�層?�以全程�??��?*/
+/* ???顯示（右上�?，�? HUD ?�層?�以?��?�??��?*/
 #hud #combo{position:absolute;right:20px;top:96px;font-size:34px;font-weight:800;
 font-family:system-ui,-apple-system,"Microsoft JhengHei",sans-serif;
 color:#ffd24d;text-shadow:0 3px 0 #5a3300,0 0 22px rgba(255,210,77,.6);
@@ -78,7 +78,7 @@ opacity:0;transition:opacity .15s;pointer-events:none;letter-spacing:.02em}
 #hud #combo.on{opacity:1;animation:comboPop .16s ease-out}
 @keyframes comboPop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
 
-  /* ?�?�?�?�?�?�?�?�?� ?�擬?�桿（只?�觸?��?置出?��??�?�?�?�?�?�?�?�?� */
+  /* ?�?�?�?�?�?�?�?�?�??�擬?�桿（只?�觸?��?置出?��??�?�?�?�?�?�?�?�?�?*/
   #stick{position:fixed;inset:0;z-index:10;touch-action:none}
   #stick .ring{position:absolute;width:118px;height:118px;border-radius:50%;
     border:2px solid rgba(255,255,255,.26);background:rgba(255,255,255,.055);
@@ -87,7 +87,7 @@ opacity:0;transition:opacity .15s;pointer-events:none;letter-spacing:.02em}
   #stick .knob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;
     background:rgba(255,255,255,.42);box-shadow:0 2px 10px rgba(0,0,0,.35);
     transform:translate(-50%,-50%);pointer-events:none}
-/* ?�?� ?��? / iPad 修正�?026-05）�??�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?� */
+/* ?�?�??��? / iPad 修正�?026-05）�??�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?*/
 /* iOS ??100vh ?�被網�??��?工具?��??��???dvh ?�是?�實?��?高度 */
 html,body{height:100%;overscroll-behavior:none}
 #stage{height:100dvh}
@@ -99,7 +99,7 @@ html,body{height:100%;overscroll-behavior:none}
 /* iOS ?��??��??�大?��??��??�單，�??�中?�卡�?*/
 body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 /* iPad 觸控筆�??��??�畫布�?不�?觸發?��??�大 */
-canvas{touch-action:none}/* ?�?� iPad / iPhone / Android ?�?� */
+canvas{touch-action:none}/* ?�?�?iPad / iPhone / Android ?�?�?*/
 html{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body{position:fixed;inset:0;width:100%;overflow:hidden}
 /* HUD ?��?窗大小縮?��?窄�?機�??��?，大桌面不�??�蟻�?*/
@@ -111,7 +111,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
 @media (orientation:portrait){#rotate{display:flex}}
 </style>
 <style>
-  /* ── 載入提示（右下角，純 HTML／CSS，唔等 JS 下載完就見到）── */
+  /* ?�?� 載入?�示（右下�?，�? HTML／CSS，�?�?JS 下�?完就見到）�??� */
   #boot{position:fixed;right:18px;bottom:18px;z-index:40;display:flex;align-items:center;gap:10px;
     padding:10px 16px;border-radius:999px;background:rgba(10,16,32,.86);
     border:1px solid rgba(111,232,200,.28);color:#9fb3d8;font-size:14px;letter-spacing:.5px;
@@ -124,7 +124,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
 </style>
 </head>
 <body>
-  <div id="boot"><i></i>Loading…</div>
+  <div id="boot"><i></i>Loading??/div>
   <div id="rotate">請�?裝置橫放<br>Turn your device sideways</div>
   <div id="game"></div>
   <div id="vignette"></div>
@@ -7573,6 +7573,14 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     }
     // 角色圖只在下選角頁才載（Boot 不再預載 35 條 strip）
     preload() {
+      const d = document.createElement("div");
+      d.id = "boot";
+      d.innerHTML = "<i></i>Loading\u2026";
+      document.body.appendChild(d);
+      this.load.once("complete", () => {
+        d.classList.add("done");
+        setTimeout(() => d.remove(), 350);
+      });
       preloadHero(this);
     }
     create() {
@@ -9864,7 +9872,16 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.seedIn = Number(data.seed) || 0;
     }
     preload() {
-      if (!this.textures.exists(heroIdleKey("swordsman"))) preloadHero(this);
+      if (this.textures.exists(heroIdleKey("swordsman"))) return;
+      const d = document.createElement("div");
+      d.id = "boot";
+      d.innerHTML = "<i></i>Loading\u2026";
+      document.body.appendChild(d);
+      this.load.once("complete", () => {
+        d.classList.add("done");
+        setTimeout(() => d.remove(), 350);
+      });
+      preloadHero(this);
     }
     create() {
       ["Title", "Map", "Select", "Report", "Shop", "Bestiary"].forEach((k) => {

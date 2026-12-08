@@ -50,7 +50,16 @@ export class GameScene extends Phaser.Scene {
 
   preload() {
     // "今日挑戰" 會跳過選角頁，角色圖可能未載；已經有就唔重載
-    if (!this.textures.exists(heroIdleKey('swordsman'))) preloadHero(this);
+    if (this.textures.exists(heroIdleKey('swordsman'))) return;
+    const d = document.createElement('div');
+    d.id = 'boot';
+    d.innerHTML = '<i></i>Loading…';
+    document.body.appendChild(d);
+    this.load.once('complete', () => {
+      d.classList.add('done');
+      setTimeout(() => d.remove(), 350);
+    });
+    preloadHero(this);
   }
 
   create() {

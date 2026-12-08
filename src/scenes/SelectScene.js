@@ -36,7 +36,17 @@ export class SelectScene extends Phaser.Scene {
   init(data) { this.mapKey = (data && data.map) || 'mat'; }
 
   // 角色圖只在下選角頁才載（Boot 不再預載 35 條 strip）
-  preload() { preloadHero(this); }
+  preload() {
+    const d = document.createElement('div');
+    d.id = 'boot';
+    d.innerHTML = '<i></i>Loading…';
+    document.body.appendChild(d);
+    this.load.once('complete', () => {
+      d.classList.add('done');
+      setTimeout(() => d.remove(), 350);
+    });
+    preloadHero(this);
+  }
 
   create() {
     this.add.tileSprite(0, 0, this.scale.width, this.scale.height, 'bg').setOrigin(0);

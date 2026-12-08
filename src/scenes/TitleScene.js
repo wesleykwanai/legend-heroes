@@ -47,7 +47,12 @@ export class TitleScene extends Phaser.Scene {
 
     // ── 今日挑戰：全班同一個種子，可以互相比較 ──
     // 學生的差別只剩下走位與選技能，而不是運氣。
-    c.add(btn(this, 500, -280, 210, 56, '★ 今日挑戰', () => {
+    // 今日挑戰：貼實際視窗右上角。容器已經置中又縮了 S 倍，
+    // 所以本地座標 = (視窗半寬 / S)。唔可以寫死 (500,-280)——
+    // 在 2.1:1 的闊螢幕上 S 會大到 2.5，按鈕就被裁到頂部之外。
+    const halfW = window.innerWidth / 2 / S;
+    const halfH = window.innerHeight / 2 / S;
+    c.add(btn(this, halfW - 128, -halfH + 54, 210, 56, '★ 今日挑戰', () => {
       const sv = load();
       this.scene.start('Game', {
         job: sv.job && JOBS[sv.job] ? sv.job : 'swordsman',

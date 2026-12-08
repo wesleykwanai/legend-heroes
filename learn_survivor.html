@@ -112,12 +112,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
 </style>
 <style>
   /* 載入提示（右下角，純 HTML／CSS，唔等 JS 下載完就見到） */
-  #boot{position:fixed;right:24px;bottom:24px;z-index:40;display:flex;align-items:center;gap:12px;
-    padding:16px 26px;border-radius:999px;background:rgba(10,16,32,.86);
-    border:1px solid rgba(111,232,200,.28);color:#dfe9ff;font-size:24px;font-weight:700;letter-spacing:1px;
+  #boot{position:fixed;right:32px;bottom:32px;z-index:40;display:flex;align-items:center;gap:16px;
+    padding:22px 38px;border-radius:999px;background:rgba(10,16,32,.86);
+    border:1px solid rgba(111,232,200,.28);color:#dfe9ff;font-size:40px;font-weight:800;letter-spacing:1.5px;
     transition:opacity .35s ease}
   #boot.done{opacity:0;pointer-events:none}
-  #boot i{width:24px;height:24px;border-radius:50%;display:block;flex:none;
+  #boot i{width:38px;height:38px;border-radius:50%;display:block;flex:none;
     border:2px solid rgba(111,232,200,.22);border-top-color:#6fe8c8;
     animation:lspin .8s linear infinite}
   @keyframes lspin{to{transform:rotate(360deg)}}
@@ -2404,7 +2404,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         () => this.scene.start("Shop"),
         { size: "20px", color: 2443839, hover: 3104592, stroke: 7334088 }
       ));
-      c.add(btn(this, 500, -280, 210, 56, "\u2605 \u4ECA\u65E5\u6311\u6230", () => {
+      const halfW = window.innerWidth / 2 / S2;
+      const halfH = window.innerHeight / 2 / S2;
+      c.add(btn(this, halfW - 128, -halfH + 54, 210, 56, "\u2605 \u4ECA\u65E5\u6311\u6230", () => {
         const sv = load();
         this.scene.start("Game", {
           job: sv.job && JOBS[sv.job] ? sv.job : "swordsman",

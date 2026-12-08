@@ -12571,11 +12571,14 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   applyDpr();
   var sync = 0;
   var syncTick = () => {
-    const sc = window.game.scale;
-    if (Math.round(window.innerWidth * DPR) !== sc.width || Math.round(window.innerHeight * DPR) !== sc.height) applyDpr();
+    applyDpr();
     if (++sync < 180) requestAnimationFrame(syncTick);
   };
   requestAnimationFrame(syncTick);
+  window.addEventListener("load", () => {
+    sync = 150;
+    requestAnimationFrame(syncTick);
+  });
   var syncOrientation = () => {
     const portrait = window.innerHeight > window.innerWidth * 1.02;
     const loop = window.game && window.game.loop;

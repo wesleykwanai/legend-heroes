@@ -166,12 +166,14 @@ applyDpr();
 //   而畫布細了之後冇任何事件會通知我們。頭 3 秒不斷重試對齃直到尺寸吻合。
 let sync = 0;
 const syncTick = () => {
-  const sc = window.game.scale;
-  if (Math.round(window.innerWidth * DPR) !== sc.width ||
-      Math.round(window.innerHeight * DPR) !== sc.height) applyDpr();
+  // ★ 無條件重設頭 180 幀：開機那一刻 window.innerWidth/Height 可能還是舊值
+  //   （瀏覽器未完成 layout、字體未排好）。有條件比對的話 sc.width 會回舊值，
+  //   守衛會誤判「已經一樣」而跳過修正——這正是之前一直修不動的原因。
+  applyDpr();
   if (++sync < 180) requestAnimationFrame(syncTick);
 };
 requestAnimationFrame(syncTick);
+window.addEventListener('load', () => { sync = 150; requestAnimationFrame(syncTick); });
 
 // ── 只準橫向：直立時把主循環停掉，免得學生盯住提示時被怪打死 ──
 const syncOrientation = () => {

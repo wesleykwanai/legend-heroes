@@ -2250,6 +2250,14 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   function center(scene, container) {
     const put = () => container.setPosition(window.innerWidth / 2, window.innerHeight / 2);
     put();
+    if (typeof ResizeObserver !== "undefined" && !scene.__ro) {
+      scene.__ro = new ResizeObserver(put);
+      scene.__ro.observe(document.documentElement);
+      scene.events.once("shutdown", () => {
+        scene.__ro.disconnect();
+        scene.__ro = null;
+      });
+    }
     scene.scale.on("resize", put);
     container.once("destroy", () => scene.scale.off("resize", put));
     return container;

@@ -44,6 +44,13 @@ export function dim(scene, alpha = 0.72) {
 export function center(scene, container) {
   const put = () => container.setPosition(window.innerWidth / 2, window.innerHeight / 2);
   put();
+  // resize 事件只在用戶拖窗時觸發；開關 DevTools、轉向、手機地址欄收合都會改變
+  // 可視高度卻不一定發 resize。ResizeObserver 籫住得到這些情況。
+  if (typeof ResizeObserver !== 'undefined' && !scene.__ro) {
+    scene.__ro = new ResizeObserver(put);
+    scene.__ro.observe(document.documentElement);
+    scene.events.once('shutdown', () => { scene.__ro.disconnect(); scene.__ro = null; });
+  }
   scene.scale.on('resize', put);
   container.once('destroy', () => scene.scale.off('resize', put));
   return container;

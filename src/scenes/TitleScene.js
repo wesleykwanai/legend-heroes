@@ -50,14 +50,11 @@ export class TitleScene extends Phaser.Scene {
     c.add(btn(this, 220, 196, 200, 62, '碎片商店', () => this.scene.start('Shop'),
       { size: '20px', color: 0x254a3f, hover: 0x2f5f50, stroke: 0x6fe8c8 }));
 
-    // ── 今日挑戰：全班同一個種子，可以互相比較 ──
-    // 學生的差別只剩下走位與選技能，而不是運氣。
-    // 今日挑戰：貼實際視窗右上角。容器已經置中又縮了 S 倍，
-    // 所以本地座標 = (視窗半寬 / S)。唔可以寫死 (500,-280)——
-    // 在 2.1:1 的闊螢幕上 S 會大到 2.5，按鈕就被裁到頂部之外。
-    const halfW = DW / 2 / S;
-    const halfH = DH / 2 / S;
-    c.add(btn(this, halfW - 128, -halfH + 54, 210, 56, '★ 今日挑戰', () => {
+    // ★ 今日挑戰唔可以放進置中的容器：佢釘在右上角，會被 center() 的
+    //   「按 local bounds 重新置中」計入，結果整個標題向左偷 148px。
+    //   所以獨立一個 overlay，只跟設計框的右上角。
+    const top = this.add.container(DW - 118, 54);
+    top.add(btn(this, 0, 0, 200, 56, '★ 今日挑戰', () => {
       const sv = load();
       this.scene.start('Game', {
         job: sv.job && JOBS[sv.job] ? sv.job : 'swordsman',

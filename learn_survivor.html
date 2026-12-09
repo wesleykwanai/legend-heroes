@@ -6,7 +6,14 @@
 <title>傳奇群俠傳 · Legend Heroes</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#0a0f1a;
+  html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#1b2716;
+    /* 16:9 以外的留白用「同款背景」填滿：128px 超過=遊戲 bg 貼圖的密度與色。
+       唔這樣做，iPad（4:3）上下會是死黑邊，看起來像壞了。 */
+    background-image:
+      radial-gradient(circle at 64px 64px,#3d5730 2.5px,transparent 3px),
+      linear-gradient(90deg,rgba(52,74,41,.6) 1px,transparent 1px),
+      linear-gradient(rgba(52,74,41,.6) 1px,transparent 1px);
+    background-size:128px 128px;
     font-family:system-ui,-apple-system,"Microsoft JhengHei","PingFang TC",sans-serif;
     color:#eaf1ff;user-select:none;-webkit-user-select:none;touch-action:none}
   #game{position:fixed;inset:0}
@@ -2433,9 +2440,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         () => this.scene.start("Shop"),
         { size: "20px", color: 2443839, hover: 3104592, stroke: 7334088 }
       ));
-      const halfW = DW / 2 / S2;
-      const halfH = DH / 2 / S2;
-      c.add(btn(this, halfW - 128, -halfH + 54, 210, 56, "\u2605 \u4ECA\u65E5\u6311\u6230", () => {
+      const top2 = this.add.container(DW - 118, 54);
+      top2.add(btn(this, 0, 0, 200, 56, "\u2605 \u4ECA\u65E5\u6311\u6230", () => {
         const sv = load();
         this.scene.start("Game", {
           job: sv.job && JOBS[sv.job] ? sv.job : "swordsman",

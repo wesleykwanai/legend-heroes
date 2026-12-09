@@ -41,3 +41,6 @@ export function addRun(entry) {
 }
 
 export function clear() { writeAll([]); }
+
+// 熟練度來源：累計通關（勝場）次數
+export function clears() { return readAll().filter(e => e.win).length; }

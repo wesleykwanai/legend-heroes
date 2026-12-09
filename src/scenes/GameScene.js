@@ -7,10 +7,10 @@ import { ENEMIES } from '../data/enemies.js';
 import { SKILLS, rollChoices } from '../data/skills.js';
 import { PROMOTE, CLASSES } from '../data/classes.js';
 import { makeRng, seedText } from '../systems/rng.js';
-import { QUIZ, DDA, COMBO, REVIVE } from '../data/config.js';
+import { DDA, COMBO, REVIVE } from '../data/config.js';
 import { Spawner } from '../systems/spawner.js';
 import { Fx } from '../systems/fx.js';
-import { Fissure } from '../systems/fissure.js';
+import { clears } from '../systems/board.js';
 import { Crates } from '../systems/crates.js';
 import { BlackHole } from '../systems/blackhole.js';
 import { Q, sampleFrame } from '../systems/perf.js';
@@ -110,8 +110,7 @@ export class GameScene extends Phaser.Scene {
     this.xp = 0;
     this.pendingLevels = 0;
     this.levelsDone = 0;
-    this.quizPending = false;
-    // 本局答題紀錄（結算時做「錯題回顧」用）
+    // 本局答題紀錄（只剩復活挑戰在用；結算時做「錯題回顧」）
     this.runQuiz = { tried: 0, ok: 0, wrong: [] };
     this.facing = -Math.PI / 2;
     this.owned = { [job.start]: 1 };
@@ -184,7 +183,6 @@ export class GameScene extends Phaser.Scene {
     });
     this.stick = new Stick();
     this.stick.show();
-    this.fissures = new Fissure(this);
     this.crates = new Crates(this);
     this.blackhole = new BlackHole(this);
     this.input.keyboard.on('keydown-ESC', () => this.togglePause());
@@ -223,15 +221,7 @@ export class GameScene extends Phaser.Scene {
     sampleFrame(delta);        // 自適應畫質：慢就自動降級（只降不升）
     this.elapsed += dt;
 
-    // 出題：固定每 QUIZ.everySeconds 秒一題。
-    // 唔可以再綁等級，否則「打得越好 → 升級越快 → 出題越密」＝ 罰好學生。
-    this.quizClock += dt;
-    if (QUIZ.everySeconds > 0 && this.quizClock >= QUIZ.everySeconds) {
-      this.quizClock = 0;
-      this.quizPending = true;
-    }
     this.ms += delta;
-    this.fissures.update();
     this.crates.update();
     this.blackhole.update();
 
@@ -452,8 +442,7 @@ export class GameScene extends Phaser.Scene {
   // 理由：獎勵綁數值 = 數學差的孩子永遠弱 = 學到的無助。
   rewardControl() {
     awardAnswer();                      // 答對 → 累計 3 題換 1 張重擲券
-    this.fissures.onCorrect();          // 答對 → 懈怠 -1 層（並由裂隙系統回血）
-    this.invulnUntil = this.ms + QUIZ.rewardInvuln;
+    this.invulnUntil = this.ms + 3000;
     for (const k of Object.keys(this.cd)) this.cd[k] = 0;
     this.cameras.main.flash(140, 130, 255, 200);
     hud.toast('答對！無敵 3 秒 + 技能全開', 1700);
@@ -1165,7 +1154,6 @@ export class GameScene extends Phaser.Scene {
   }
 
   gainXp(n) {
-    n = n * (1 - this.fissures.xpPenalty());   // 懈怠疊層：經驗變慢（軟推力）
     this.xp += n;
     let need = this.xpNeedFor();
     while (this.xp >= need) {
@@ -1222,9 +1210,6 @@ export class GameScene extends Phaser.Scene {
       this.openLevelUp();
       return;
     }
-    if (this.quizPending) {
-      this.openQuiz();
-    }
   }
 
   openLevelUp() {
@@ -1240,22 +1225,12 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  // 熟練度：本科目累計答對題數 → 技能樹解鎖到第幾代（永久，跨局累積）
+  // 熟練度：本機累計「通關場次」→ 技能樹解鎖到第幾代（永久，跨局累積）
   proficiencyTier() {
-    const ok = learn.stats().ok;
-    if (ok >= QUIZ.tier3At) return 3;
-    if (ok >= QUIZ.tier2At) return 2;
+    const n = clears();
+    if (n >= 5) return 3;
+    if (n >= 2) return 2;
     return 1;
-  }
-
-  openQuiz() {
-    this.quizPending = false;
-    this.paused = true;
-    this.running = false;
-    this.player.setVelocity(0, 0);
-    this.stick.hide();
-    this.scene.pause();
-    this.scene.launch('Quiz', { game: this });
   }
 
   // ── 職業晉升 ────────────────────────────────────────────
@@ -1320,7 +1295,6 @@ export class GameScene extends Phaser.Scene {
     if (this.cameras.main.zoom !== OS) this.cameras.main.zoomTo(OS, 200);
     this.scene.resume();
     this.stick.show();
-    this.fissures.refill();
     this.checkPending();
   }
 

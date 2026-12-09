@@ -75,9 +75,7 @@ export class LevelUpScene extends Phaser.Scene {
     const c = this.add.container(0, 0).setScale(S);
     center(this, c);
 
-    const sub = this.mode === 'math' ? '揀答案最大嘅一張 · 答對呢張額外升一級'
-      : this.mode === 'word' ? word.prompt
-      : '揀一張 · 答對額外升一級';
+    const sub = '揀一張';
 
     c.add(this.add.text(0, -270, `升級！　Lv ${this.game_.level}`, {
       fontFamily: FONT, fontSize: '46px', color: '#ffd24d', fontStyle: 'bold',
@@ -228,99 +226,8 @@ export class LevelUpScene extends Phaser.Scene {
   pick(ch) {
     if (this.locked) return;
     this.locked = true;
-
-    const right = this.mode === 'math' ? ch.value === this.maxValue
-      : this.mode === 'word' ? !!ch.correct
-      : true;
-
-    // ◈ 高階卡：先答題，答對額外升一級，答錯仍拿基本級
-    this.locked = false;
-    this.askGate(ch);
-    return;
-    let lv = ch.lv;
-
-    // 答對 = 這張額外升一級（唔會超過技能上限）
-    if (right && this.mode !== 'plain' && ch.key !== '__heal' && SKILLS[ch.key]) {
-      lv = Math.min(ch.lv + 1, SKILLS[ch.key].max);
-    }
-
-    // ★ 金色稀有卡：這一張再額外升一級（即總共 +2）
-    if (ch.rare && ch.key !== '__heal' && SKILLS[ch.key]) {
-      lv = Math.min(lv + 1, SKILLS[ch.key].max);
-    }
-
-    this.game_.applySkill(ch.key, lv);
-    sfx.ui();
-
-    if (this.mode === 'math') {
-      hud.toast(right
-        ? `答對！呢張升到 Lv ${lv}`
-        : `答錯咗，最大係 ${this.maxText}`, right ? 1500 : 2400);
-    } else if (this.mode === 'word') {
-      hud.toast(right
-        ? `答對！呢張升到 Lv ${lv}`
-        : `答錯咗，正確係「${this.wordAnswer}」`, right ? 1500 : 2400);
-    }
-
-    this.scene.stop();
-    this.game_.resumeRun();
-  }
-
-  // ◈ 答對額外升一級；答錯仍拿基本級（不懲罰學生）
-  askGate(ch) {
-    this.locked = true;
-    this.answered = false;
-
-    const s = mkSum();
-    const wrongs = new Set();
-    for (let guard = 0; wrongs.size < 2 && guard < 80; guard++) {
-      const v = s.value + rad(2, 12) * (Math.random() < 0.5 ? -1 : 1);
-      if (v > 0 && v !== s.value) wrongs.add(v);
-    }
-    const opts = [s.value, ...wrongs].sort(() => Math.random() - 0.5);
-    const maxLv = SKILLS[ch.key] ? SKILLS[ch.key].max : ch.lv;
-
-    const W = 800, H = 400;
-    const wrap = this.add.container(0, 0);
-    // ★ 這個答題面板一定要置中：容器預設在 (0,0) = 畫面左上角，
-    //   800×400 的金框會只露出右下四分之一，被切在角落（用戶連續幾輪看到的「角落怪框」就是它）。
-    const cam0 = this.cameras.main;
-    wrap.setPosition(cam0.scrollX + cam0.width / 2, cam0.scrollY + cam0.height / 2);
-    // 答題期間把整個畫面壓暗 + 攔住點擊，避免玩家以為卡片還能點
-    // ★ 不要改卡片 alpha：答題面板被意外清掉時，卡片會永遠停在半透明（已出過一次）
-    const scrim = this.add.rectangle(0, 0, 4000, 3000, 0x05080f, 0.78).setInteractive();
-    wrap.add(scrim);
-    const g = this.add.graphics();
-    g.fillStyle(0x0b1020, 0.97).fillRoundedRect(-W / 2, -H / 2, W, H, 22);
-    g.lineStyle(5, 0xffc63c, 1).strokeRoundedRect(-W / 2, -H / 2, W, H, 22);
-    wrap.add(g);
-    wrap.add(this.add.text(0, -H / 2 + 48, '◈ 答對額外升一級 · 答錯拿基本級', {
-      fontFamily: FONT, fontSize: '22px', color: '#ffd24d',
-    }).setOrigin(0.5));
-    wrap.add(this.add.text(0, -H / 2 + 132, s.text + ' = ?', {
-      fontFamily: FONT, fontSize: '56px', color: '#eaf1ff', fontStyle: 'bold',
-    }).setOrigin(0.5));
-
-    opts.forEach((v, i) => {
-      const x = (i - 1) * 250;
-      const bg = this.add.rectangle(x, 70, 200, 92, 0x16203a, 1)
-        .setStrokeStyle(3, 0x4a6fa5).setInteractive({ useHandCursor: true });
-      const txt = this.add.text(x, 70, String(v), {
-        fontFamily: FONT, fontSize: '40px', color: '#eaf1ff', fontStyle: 'bold',
-      }).setOrigin(0.5);
-      bg.on('pointerover', () => bg.setStrokeStyle(4, 0xffd24d));
-      bg.on('pointerout', () => bg.setStrokeStyle(3, 0x4a6fa5));
-      bg.on('pointerdown', () => {
-        if (this.answered) return;
-        this.answered = true;
-        const ok = v === s.value;
-        wrap.destroy();
-        this.grant(ch, ok ? Math.min(ch.lv + 1, maxLv) : ch.lv,
-          ok ? '答對！呢張升到 Lv ' + Math.min(ch.lv + 1, maxLv)
-            : '答錯：' + s.text + ' = ' + s.value + '，拿基本級');
-      });
-      wrap.add([bg, txt]);
-    });
+    // ★ 唔再答題：選了就直接得，金卡（rare）自動 +1
+    this.grant(ch, ch.lv);
   }
 
   grant(ch, lv, note) {

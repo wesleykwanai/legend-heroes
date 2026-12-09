@@ -3,6 +3,7 @@ import { JOBS, JOB_ORDER } from '../data/jobs.js';
 import { SKILLS } from '../data/skills.js';
 import { heroIdleKey, preloadHero } from '../systems/heroArt.js';
 import { getMap } from '../data/maps.js';
+import { DW, DH } from '../ui/design.js';
 
 const UI = 1280, UIH = 720;
 const hex = n => '#' + n.toString(16).padStart(6, '0');
@@ -49,7 +50,7 @@ export class SelectScene extends Phaser.Scene {
   }
 
   create() {
-    this.add.tileSprite(0, 0, this.scale.width, this.scale.height, 'bg').setOrigin(0);
+    this.add.tileSprite(0, 0, DW, DH, 'bg').setOrigin(0);
     const S = uiScale(this);
     const c = this.add.container(0, 0).setScale(S);
     center(this, c);

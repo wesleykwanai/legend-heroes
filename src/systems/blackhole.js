@@ -7,6 +7,7 @@
 import { WORLD } from '../data/config.js';
 import { hud } from '../ui/hud.js';
 import { music } from './music.js';
+import { DW, DH } from '../ui/design.js';
 
 const TEX = 'bh_void';
 const LIFE = 6000;                  // 存在 6 秒後消失
@@ -129,7 +130,7 @@ export class BlackHole {
     });
 
     // 4) 白光一閃
-    const flash = s.add.rectangle(s.scale.width / 2, s.scale.height / 2, s.scale.width * 3, s.scale.height * 3, 0xffffff, 0)
+    const flash = s.add.rectangle(DW / 2, DH / 2, DW * 3, DH * 3, 0xffffff, 0)
       .setScrollFactor(0).setDepth(9999999);
     s.tweens.add({ targets: flash, alpha: 1, duration: 260, delay: 520 });
 

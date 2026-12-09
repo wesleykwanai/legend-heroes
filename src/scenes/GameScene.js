@@ -24,6 +24,7 @@ import { hud } from '../ui/hud.js';
 import { DPR } from '../ui/dpr.js';
 import { save, load, awardAnswer, markSeen } from '../save.js';
 import { applyShop, shardsFor } from '../data/shop.js';
+import { DW, DH, OS } from '../ui/design.js';
 
 const BOSS_IDS = ['king', 'queen', 'demon'];
 
@@ -254,12 +255,14 @@ export class GameScene extends Phaser.Scene {
     // 目標視野：1100×620 世界像素。桌面大螢幕可以放大，窄手機必須縮細，
     // 否則 390px 闊的手機只看到 390 個世界像素——怪一出來就已經貼到身。
     // 只走固定級距，不任意取整：像素風在 0.5 / 1 / 2 倍最清，其餘保留中間檔避免大幅跳變。
-    const w = this.scale.width, h = this.scale.height;   // 設計單位（高恆為 720）
+    const w = DW, h = DH;   // 設計單位（高恆為 720）
     const raw = Math.min(w / 1100, h / 620);
     const LADDER = [0.5, 0.75, 1, 1.5, 2, 3, 4];
     let z = LADDER[0];
     for (const s of LADDER) if (s <= raw + 0.001) z = s;
-    this.cameras.main.setZoom(z);
+    // ★ 相機 zoom 乘 OS：canvas buffer = 設計尺寸 × OS（高清），
+    //   zoom 乘 OS 才能看到剛好 DW×DH 的世界。
+    this.cameras.main.setZoom(z * OS);
   }
 
   // ── 地面佈置：明暗斑塊 + 雜物。雜物 depth = y，會真的遮住角色 ──
@@ -750,7 +753,7 @@ export class GameScene extends Phaser.Scene {
 
     let x = forceX, y = forceY;
     if (x === undefined) {
-      const view = Math.max(this.scale.width, this.scale.height) / this.cameras.main.zoom;
+      const view = Math.max(DW, DH) / (this.cameras.main.zoom / OS);
       // 出場距離：貼近鏡頭邊緣（之前 0.62 太遠，怪物要行 4 秒才入鏡，畫面才空）
       const rad = view * 0.52 + 40;
       const a = this.rng() * Math.PI * 2;
@@ -990,7 +993,7 @@ export class GameScene extends Phaser.Scene {
   // 衝擊幀：一瞬間全屏色閃，漫畫式誇張（參考 00gamedevs 的 Impact Frame）
   impactFrame(tint = 0xffffff, ms = 90) {
     if (this._impact) return;                 // 同時只容許一層，免得疊成白畫面
-    const w = this.scale.width, h = this.scale.height;
+    const w = DW, h = DH;
     this._impact = this.add.rectangle(w / 2, h / 2, w * 3, h * 3, tint, 0.42)
       .setScrollFactor(0).setDepth(99998).setBlendMode(Phaser.BlendModes.ADD);
     this._impactT = 0;
@@ -1305,7 +1308,7 @@ export class GameScene extends Phaser.Scene {
       this.player.setScale(1).setAlpha(1);
       if (this.player.clearTint) this.player.clearTint();
     }
-    if (this.cameras.main.zoom !== 1) this.cameras.main.zoomTo(1, 200);
+    if (this.cameras.main.zoom !== OS) this.cameras.main.zoomTo(OS, 200);
     this.scene.resume();
     this.stick.show();
     this.fissures.refill();

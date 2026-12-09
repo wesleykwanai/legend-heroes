@@ -1,6 +1,7 @@
 import { FONT, btn, center, uiScale } from '../ui/widgets.js';
 import { MAPS } from '../data/maps.js';
 import { getBank } from '../systems/bank.js';
+import { DW, DH } from '../ui/design.js';
 
 const UI = 1280, UIH = 720;
 const hex = n => '#' + n.toString(16).padStart(6, '0');
@@ -62,7 +63,7 @@ export class MapScene extends Phaser.Scene {
   constructor() { super('Map'); }
 
   create() {
-    this.add.tileSprite(0, 0, this.scale.width, this.scale.height, 'bg').setOrigin(0);
+    this.add.tileSprite(0, 0, DW, DH, 'bg').setOrigin(0);
     // 防 click-through：上一頁按「開始遊戲」的 pointerdown 會在場景建立後立即再觸發地圖卡
     this.inputLockUntil = this.time.now + 400;
     const S = uiScale(this);

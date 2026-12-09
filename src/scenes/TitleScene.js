@@ -3,6 +3,7 @@ import { load } from '../save.js';
 import { RUN } from '../data/config.js';
 import { todaySeed } from '../systems/rng.js';
 import { JOBS } from '../data/jobs.js';
+import { DW, DH } from '../ui/design.js';
 
 const UI = 1280, UIH = 720;
 
@@ -14,9 +15,9 @@ export class TitleScene extends Phaser.Scene {
     const boot = document.getElementById('boot');
     if (boot) { boot.classList.add('done'); setTimeout(() => boot.remove(), 400); }
 
-    const bg = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, 'bg').setOrigin(0);
+    const bg = this.add.tileSprite(0, 0, DW, DH, 'bg').setOrigin(0);
     // 畫布可能在開機後才被 resize 到真正大小；背景要跟，否則底部會係黑邊。
-    const fitBg = () => bg.setSize(this.scale.width, this.scale.height);
+    const fitBg = () => bg.setSize(DW, DH);
     this.scale.on('resize', fitBg);
     this.events.once('shutdown', () => this.scale.off('resize', fitBg));
 
@@ -54,8 +55,8 @@ export class TitleScene extends Phaser.Scene {
     // 今日挑戰：貼實際視窗右上角。容器已經置中又縮了 S 倍，
     // 所以本地座標 = (視窗半寬 / S)。唔可以寫死 (500,-280)——
     // 在 2.1:1 的闊螢幕上 S 會大到 2.5，按鈕就被裁到頂部之外。
-    const halfW = this.scale.width / 2 / S;
-    const halfH = this.scale.height / 2 / S;
+    const halfW = DW / 2 / S;
+    const halfH = DH / 2 / S;
     c.add(btn(this, halfW - 128, -halfH + 54, 210, 56, '★ 今日挑戰', () => {
       const sv = load();
       this.scene.start('Game', {

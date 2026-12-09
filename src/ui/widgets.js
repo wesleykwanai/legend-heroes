@@ -1,3 +1,4 @@
+import { DW, DH } from './design.js';
 // 共用小工具：按鈕、面板、字體。想改按鈕外觀只需改這裡。
 export const FONT = 'system-ui, -apple-system, "Microsoft JhengHei", "PingFang TC", sans-serif';
 
@@ -30,7 +31,7 @@ export function panel(scene, x, y, w, h) {
 // 全螢幕半透明遮罩
 export function dim(scene, alpha = 0.72) {
   const r = scene.add.rectangle(0, 0, 10, 10, 0x05070f, alpha).setOrigin(0);
-  const fit = () => r.setSize(scene.scale.width, scene.scale.height);
+  const fit = () => r.setSize(DW, DH);
   fit();
   scene.scale.on('resize', fit);
   r.once('destroy', () => scene.scale.off('resize', fit));
@@ -80,6 +81,6 @@ export function center(scene, container) {
 // 會把整個設計空間等比縮放到螢幕，所以正常情況 UI 用 1.0 就係最正確的比例。
 // 只有設計寬度變窄（直立、窄視窗）時才按比例縮細，避免排版溢出；永遠不放大。
 export function uiScale(scene, UI = 1280, UIH = 720) {
-  const w = (scene.scale && scene.scale.width) || UI;
+  const w = (scene.scale && DW) || UI;
   return Math.min(1, w / UI);
 }

@@ -8,6 +8,7 @@ import { FONT, center, btn, uiScale } from '../ui/widgets.js';
 import { learn, currentBank } from '../systems/learning.js';
 import { SKILLS } from '../data/skills.js';
 import { hud } from '../ui/hud.js';
+import { DW, DH } from '../ui/design.js';
 
 const TOTAL = 5;
 const PASS = 3;
@@ -24,8 +25,8 @@ export class StoneRoomScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#0b0d12');
 
     // ★ 完全獨立空間：先鋪一層不透光的底，唔會見到地圖同怪物
-    this.add.rectangle(this.scale.width / 2, this.scale.height / 2,
-      this.scale.width * 3, this.scale.height * 3, 0x0b0d12, 1)
+    this.add.rectangle(DW / 2, DH / 2,
+      DW * 3, DH * 3, 0x0b0d12, 1)
       .setScrollFactor(0).setDepth(-20);
 
     const S = uiScale(this);

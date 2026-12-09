@@ -13,6 +13,7 @@ import { ReviveScene } from './scenes/ReviveScene.js';
 import { BestiaryScene } from './scenes/BestiaryScene.js';
 import { ShopScene } from './scenes/ShopScene.js';
 import { DPR } from './ui/dpr.js';
+import { DW, DH, OS, setOS } from './ui/design.js';
 import { applyFromHash, shareUrl } from './systems/savecode.js';
 import { startQuality } from './systems/perf.js';
 import { unlockAudio, loadMute, setMuted, isMuted } from './systems/sfx.js';
@@ -85,10 +86,28 @@ Phaser.GameObjects.GameObjectCreator.prototype.text = function (config) {
 // 相機，事件 hook 會無聲消失；SceneManager.create 係每次開場景（包括重開）
 // 必經之路，包佢最穩陣。一定要喺 new Phaser.Game 之前裝，因為 Boot/Title
 // 係喺 Game 構造器入面同步開嘅。
+// ── HiDPI：canvas buffer = 設計尺寸 × DPR ──────────────────
+// 版面永遠用 1280×720 設計單位（所有場景座標寫死），但 buffer 放大 DPR 倍，
+// 再由「每個場景的相機 zoom = DPR」把設計單位映射到 buffer → 1 設計像素 = DPR 物理像素。
+// 唔這樣做，4K 屏上 1280×720 的 buffer 被放大 2.7 倍，字同像素邊就糊。
+// 場景唔需要自己設相機（GameScene 除外，它的縮放按級距自行乘 DPR，
+// 所以這裡只叫它自己重新 fit 一次）。
+// 用 prototype wrapper 而唔係逐個場景改：SceneManager.create 係每次開場景（包括重開）必經之路，
+// 而且一定要喺 new Phaser.Game 之前裝（Boot/Title 係喺 Game 構造器內同步開嘅）。
 const origCreate = Phaser.Scenes.SceneManager.prototype.create;
 Phaser.Scenes.SceneManager.prototype.create = function (scene) {
+  scene.sys.events.once('create', () => {
+    const cam = scene.cameras && scene.cameras.main;
+    if (!cam) return;
+    if (scene.scene.key === 'Game') { if (scene.fitCamera) scene.fitCamera(); return; }
+    cam.setZoom(OS);
+    cam.centerOn(DW / 2, DH / 2);
+  });
   return origCreate.call(this, scene);
 };
+
+// 相機 zoom = OS —— 1 設計單位 → OS 個 buffer 像素，畫面永遠剛好 1280×720 個設計單位。
+setOS(DPR * (Math.min(window.innerWidth / DW, window.innerHeight / DH) || 1));
 
 window.game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -102,8 +121,8 @@ window.game = new Phaser.Game({
     // expandParent 會令 Phaser 用畫布尺寸去改父容器，再影響下一次計算 → 尺寸會越縮越細。
     // 父容器 #game 已經是視窗大小，不需要它去動。
     expandParent: false,
-    width: 1280,
-    height: 720,
+    width: Math.round(DW * OS),
+    height: Math.round(DH * OS),
   },
   physics: {
     default: 'arcade',
@@ -133,8 +152,6 @@ if (window.game.canvas) window.game.canvas.style.imageRendering = 'auto';
 //   設計空間固定高 720；寬度 = 720 × 視窗寬高比，所以設計空間比例永遠等於視窗。
 //   Scale.FIT 再把畫布等比縮放到填滿視窗 → 兩軸縮放比相同 → 冇黑邊、冇拉伸、冇偏移。
 //   所有場景／UI／點擊區一律用「設計單位」：1280×720 的版面在任何螢幕都是同一比例。
-const DESIGN_W = 1280;
-const DESIGN_H = 720;
 let fitBusy = false;
 const applyFit = () => {
   if (fitBusy) return;
@@ -150,11 +167,23 @@ const applyFit = () => {
   const sc = window.game.scale;
   fitBusy = true;
   try {
-    if (sc.width !== DESIGN_W || sc.height !== DESIGN_H) sc.setGameSize(DESIGN_W, DESIGN_H);
+    // OS（過取樣倍率）= DPR × 最適合縮放比。buffer = 1280×720 × OS，畫面永遠是
+    // 1280×720 個設計單位，但 buffer 像素數等於螢幕物理像素 → 4K 屏也不會糊。
+    setOS(DPR * Math.min(w / DW, h / DH));
+    const gw = Math.round(DW * OS), gh = Math.round(DH * OS);
+    if (sc.width !== gw || sc.height !== gh) sc.setGameSize(gw, gh);
     // 餵真實視窗尺寸：updateScale() 係用「上一次」量到嘅 parentSize 計，
     // 唔餵就會停在舊尺寸（「得中間一小格」）。
     sc.setParentSize(w, h);
     sc.refresh();
+    // 相機 zoom 跟着 OS 重算（視窗改變後唔重算，畫面會突然變大到溢出）
+    window.game.scene.scenes.forEach(s => {
+      const c = s.cameras && s.cameras.main;
+      if (!c) return;
+      if (s.scene.key === 'Game') { if (s.fitCamera) s.fitCamera(); return; }
+      c.setZoom(OS);
+      c.centerOn(DW / 2, DH / 2);
+    });
   } finally { fitBusy = false; }
   window.__fit = { w, h, design: [sc.width, sc.height], css: [sc.canvas.style.width, sc.canvas.style.height] };
   // DOM 版 HUD 用 CSS px，所以要自己跟視窗縮放

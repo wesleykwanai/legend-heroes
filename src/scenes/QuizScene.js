@@ -2,6 +2,7 @@ import { FONT, dim, center, btn, uiScale } from '../ui/widgets.js';
 import { QUIZ_SECONDS } from '../data/questions.js';
 import { learn, currentBank } from '../systems/learning.js';
 import { hud } from '../ui/hud.js';
+import { DW, DH } from '../ui/design.js';
 
 const UI = 1280, UIH = 720;
 
@@ -18,7 +19,7 @@ export class QuizScene extends Phaser.Scene {
     const S0 = uiScale(this);
     // 手機橫向：S0 只有 ~0.5，題目字 34px 縮到 18px。
     // 所以手機不用「縮放設計稿」，直接用真實 CSS 像素排一個大字版（選項改成 2×2）。
-    const MW = this.scale.width, MH = this.scale.height;
+    const MW = DW, MH = DH;
     this.M = S0 < 0.7;
     this.MW = MW; this.MH = MH;
     const S = this.M ? 1 : S0;

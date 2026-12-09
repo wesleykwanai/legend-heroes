@@ -2225,6 +2225,14 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     }
   };
 
+  // src/ui/design.js
+  var DW = 1280;
+  var DH = 720;
+  var OS = 1;
+  var setOS = (v) => {
+    OS = v;
+  };
+
   // src/ui/widgets.js
   var FONT = 'system-ui, -apple-system, "Microsoft JhengHei", "PingFang TC", sans-serif';
   function btn(scene, x, y, w, h, label, onClick, opt = {}) {
@@ -2247,7 +2255,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   }
   function dim(scene, alpha = 0.72) {
     const r = scene.add.rectangle(0, 0, 10, 10, 329487, alpha).setOrigin(0);
-    const fit = () => r.setSize(scene.scale.width, scene.scale.height);
+    const fit = () => r.setSize(DW, DH);
     fit();
     scene.scale.on("resize", fit);
     r.once("destroy", () => scene.scale.off("resize", fit));
@@ -2281,7 +2289,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     return container;
   }
   function uiScale(scene, UI = 1280, UIH = 720) {
-    const w = scene.scale && scene.scale.width || UI;
+    const w = scene.scale && DW || UI;
     return Math.min(1, w / UI);
   }
 
@@ -2365,8 +2373,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         boot.classList.add("done");
         setTimeout(() => boot.remove(), 400);
       }
-      const bg = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "bg").setOrigin(0);
-      const fitBg = () => bg.setSize(this.scale.width, this.scale.height);
+      const bg = this.add.tileSprite(0, 0, DW, DH, "bg").setOrigin(0);
+      const fitBg = () => bg.setSize(DW, DH);
       this.scale.on("resize", fitBg);
       this.events.once("shutdown", () => this.scale.off("resize", fitBg));
       const S2 = uiScale(this);
@@ -2426,8 +2434,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         () => this.scene.start("Shop"),
         { size: "20px", color: 2443839, hover: 3104592, stroke: 7334088 }
       ));
-      const halfW = this.scale.width / 2 / S2;
-      const halfH = this.scale.height / 2 / S2;
+      const halfW = DW / 2 / S2;
+      const halfH = DH / 2 / S2;
       c.add(btn(this, halfW - 128, -halfH + 54, 210, 56, "\u2605 \u4ECA\u65E5\u6311\u6230", () => {
         const sv = load();
         this.scene.start("Game", {
@@ -4815,7 +4823,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       preloadHero(this);
     }
     create() {
-      this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "bg").setOrigin(0);
+      this.add.tileSprite(0, 0, DW, DH, "bg").setOrigin(0);
       const S2 = uiScale(this);
       const c = this.add.container(0, 0).setScale(S2);
       center(this, c);
@@ -7688,7 +7696,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       super("Map");
     }
     create() {
-      this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "bg").setOrigin(0);
+      this.add.tileSprite(0, 0, DW, DH, "bg").setOrigin(0);
       this.inputLockUntil = this.time.now + 400;
       const S2 = uiScale(this);
       const tight = S2 < 0.7;
@@ -7989,7 +7997,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       super("Report");
     }
     create() {
-      this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "bg").setOrigin(0);
+      this.add.tileSprite(0, 0, DW, DH, "bg").setOrigin(0);
       const S2 = uiScale(this);
       const c = this.add.container(0, 0).setScale(S2);
       center(this, c);
@@ -9614,7 +9622,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         duration: 760,
         ease: "Quad.easeIn"
       });
-      const flash = s.add.rectangle(s.scale.width / 2, s.scale.height / 2, s.scale.width * 3, s.scale.height * 3, 16777215, 0).setScrollFactor(0).setDepth(9999999);
+      const flash = s.add.rectangle(DW / 2, DH / 2, DW * 3, DH * 3, 16777215, 0).setScrollFactor(0).setDepth(9999999);
       s.tweens.add({ targets: flash, alpha: 1, duration: 260, delay: 520 });
       s.time.delayedCall(880, () => {
         hole.spr.destroy();
@@ -9972,12 +9980,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       hud.update(this.hudData());
     }
     fitCamera() {
-      const w = this.scale.width, h = this.scale.height;
+      const w = DW, h = DH;
       const raw = Math.min(w / 1100, h / 620);
       const LADDER = [0.5, 0.75, 1, 1.5, 2, 3, 4];
       let z = LADDER[0];
       for (const s of LADDER) if (s <= raw + 1e-3) z = s;
-      this.cameras.main.setZoom(z);
+      this.cameras.main.setZoom(z * OS);
     }
     // ── 地面佈置：明暗斑塊 + 雜物。雜物 depth = y，會真的遮住角色 ──
     buildGround() {
@@ -10427,7 +10435,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       markSeen(id);
       let x = forceX, y = forceY;
       if (x === void 0) {
-        const view = Math.max(this.scale.width, this.scale.height) / this.cameras.main.zoom;
+        const view = Math.max(DW, DH) / (this.cameras.main.zoom / OS);
         const rad2 = view * 0.52 + 40;
         const a = this.rng() * Math.PI * 2;
         x = Phaser.Math.Clamp(this.player.x + Math.cos(a) * rad2, 40, WORLD.w - 40);
@@ -10637,7 +10645,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     // 衝擊幀：一瞬間全屏色閃，漫畫式誇張（參考 00gamedevs 的 Impact Frame）
     impactFrame(tint = 16777215, ms = 90) {
       if (this._impact) return;
-      const w = this.scale.width, h = this.scale.height;
+      const w = DW, h = DH;
       this._impact = this.add.rectangle(w / 2, h / 2, w * 3, h * 3, tint, 0.42).setScrollFactor(0).setDepth(99998).setBlendMode(Phaser.BlendModes.ADD);
       this._impactT = 0;
       this._impactMs = Math.max(40, ms);
@@ -10933,7 +10941,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         this.player.setScale(1).setAlpha(1);
         if (this.player.clearTint) this.player.clearTint();
       }
-      if (this.cameras.main.zoom !== 1) this.cameras.main.zoomTo(1, 200);
+      if (this.cameras.main.zoom !== OS) this.cameras.main.zoomTo(OS, 200);
       this.scene.resume();
       this.stick.show();
       this.fissures.refill();
@@ -11298,7 +11306,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.q = learn.pick(data.units);
       dim(this, 0.82);
       const S0 = uiScale(this);
-      const MW = this.scale.width, MH = this.scale.height;
+      const MW = DW, MH = DH;
       this.M = S0 < 0.7;
       this.MW = MW;
       this.MH = MH;
@@ -11479,10 +11487,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.right = 0;
       this.cameras.main.setBackgroundColor("#0b0d12");
       this.add.rectangle(
-        this.scale.width / 2,
-        this.scale.height / 2,
-        this.scale.width * 3,
-        this.scale.height * 3,
+        DW / 2,
+        DH / 2,
+        DW * 3,
+        DH * 3,
         724242,
         1
       ).setScrollFactor(0).setDepth(-20);
@@ -12524,8 +12532,19 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   };
   var origCreate = Phaser.Scenes.SceneManager.prototype.create;
   Phaser.Scenes.SceneManager.prototype.create = function(scene) {
+    scene.sys.events.once("create", () => {
+      const cam = scene.cameras && scene.cameras.main;
+      if (!cam) return;
+      if (scene.scene.key === "Game") {
+        if (scene.fitCamera) scene.fitCamera();
+        return;
+      }
+      cam.setZoom(OS);
+      cam.centerOn(DW / 2, DH / 2);
+    });
     return origCreate.call(this, scene);
   };
+  setOS(DPR * (Math.min(window.innerWidth / DW, window.innerHeight / DH) || 1));
   window.game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: "game",
@@ -12538,8 +12557,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       // expandParent 會令 Phaser 用畫布尺寸去改父容器，再影響下一次計算 → 尺寸會越縮越細。
       // 父容器 #game 已經是視窗大小，不需要它去動。
       expandParent: false,
-      width: 1280,
-      height: 720
+      width: Math.round(DW * OS),
+      height: Math.round(DH * OS)
     },
     physics: {
       default: "arcade",
@@ -12566,8 +12585,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     ]
   });
   if (window.game.canvas) window.game.canvas.style.imageRendering = "auto";
-  var DESIGN_W = 1280;
-  var DESIGN_H = 720;
   var fitBusy = false;
   var applyFit = () => {
     if (fitBusy) return;
@@ -12580,9 +12597,21 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     const sc = window.game.scale;
     fitBusy = true;
     try {
-      if (sc.width !== DESIGN_W || sc.height !== DESIGN_H) sc.setGameSize(DESIGN_W, DESIGN_H);
+      setOS(DPR * Math.min(w / DW, h / DH));
+      const gw = Math.round(DW * OS), gh = Math.round(DH * OS);
+      if (sc.width !== gw || sc.height !== gh) sc.setGameSize(gw, gh);
       sc.setParentSize(w, h);
       sc.refresh();
+      window.game.scene.scenes.forEach((s) => {
+        const c = s.cameras && s.cameras.main;
+        if (!c) return;
+        if (s.scene.key === "Game") {
+          if (s.fitCamera) s.fitCamera();
+          return;
+        }
+        c.setZoom(OS);
+        c.centerOn(DW / 2, DH / 2);
+      });
     } finally {
       fitBusy = false;
     }

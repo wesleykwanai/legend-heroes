@@ -2230,9 +2230,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   var DW = 1280;
   var DH = 720;
   var OS = 1;
-  var setOS = (v) => {
-    OS = v;
-  };
 
   // src/ui/widgets.js
   var FONT = 'system-ui, -apple-system, "Microsoft JhengHei", "PingFang TC", sans-serif';
@@ -12555,7 +12552,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     });
     return origCreate.call(this, scene);
   };
-  setOS(Math.max(1, Math.min(2, Math.round(DPR * 2) / 2)));
   window.game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: "game",
@@ -12568,8 +12564,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       // expandParent 會令 Phaser 用畫布尺寸去改父容器，再影響下一次計算 → 尺寸會越縮越細。
       // 父容器 #game 已經是視窗大小，不需要它去動。
       expandParent: false,
-      width: Math.round(DW * OS),
-      height: Math.round(DH * OS)
+      width: DW,
+      height: DH
     },
     physics: {
       default: "arcade",

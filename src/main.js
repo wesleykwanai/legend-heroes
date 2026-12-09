@@ -107,10 +107,9 @@ Phaser.Scenes.SceneManager.prototype.create = function (scene) {
   return origCreate.call(this, scene);
 };
 
-// 保險絲已移除：它會在慢網絡下提早 emit complete，令所有貼圖變成綠色格仔。
-// 過取樣倍率只跟顯示密度走，跟視窗尺寸無關（以前乘視窗比例，一改窗就成套錯）。
-// 固定 0.5 級距，像素風不會出現半像素糊邊。
-setOS(Math.max(1, Math.min(2, Math.round(DPR * 2) / 2)));
+// buffer 永遠 = 設計尺寸（1280×720），唔再乘 DPR／過取樣倍率。
+// 教訓：OS≠1 時 gameSize 變 2560×1440，但場景、相機、scale.width 三處對不上，
+// 結果畫面只顯示其中一角（「內容擠一邊／被切一半」）。1 設計單位 = 1 buffer 像素最穩。
 window.game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
@@ -123,8 +122,8 @@ window.game = new Phaser.Game({
     // expandParent 會令 Phaser 用畫布尺寸去改父容器，再影響下一次計算 → 尺寸會越縮越細。
     // 父容器 #game 已經是視窗大小，不需要它去動。
     expandParent: false,
-    width: Math.round(DW * OS),
-    height: Math.round(DH * OS),
+    width: DW,
+    height: DH,
   },
   physics: {
     default: 'arcade',

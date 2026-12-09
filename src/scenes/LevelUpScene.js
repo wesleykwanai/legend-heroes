@@ -282,6 +282,10 @@ export class LevelUpScene extends Phaser.Scene {
 
     const W = 800, H = 400;
     const wrap = this.add.container(0, 0);
+    // ★ 這個答題面板一定要置中：容器預設在 (0,0) = 畫面左上角，
+    //   800×400 的金框會只露出右下四分之一，被切在角落（用戶連續幾輪看到的「角落怪框」就是它）。
+    const cam0 = this.cameras.main;
+    wrap.setPosition(cam0.scrollX + cam0.width / 2, cam0.scrollY + cam0.height / 2);
     // 答題期間把整個畫面壓暗 + 攔住點擊，避免玩家以為卡片還能點
     // ★ 不要改卡片 alpha：答題面板被意外清掉時，卡片會永遠停在半透明（已出過一次）
     const scrim = this.add.rectangle(0, 0, 4000, 3000, 0x05080f, 0.78).setInteractive();

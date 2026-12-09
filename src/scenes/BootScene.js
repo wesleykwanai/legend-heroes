@@ -13,7 +13,15 @@ export class BootScene extends Phaser.Scene {
   }
 
   create() {
-    buildTextures(this);
+    try {
+      buildTextures(this);
+    } catch (e) {
+      // 首次 create 可能太早（貼圖／字體尚未就緒）而抛錯，整個遊戲就卡在 Boot 黑屏。
+      // 記下原因並延後重試一次，唔好白白浪費一次開機。
+      window.__bootErr = (e && e.stack) || String(e);
+      this.time.delayedCall(150, () => this.scene.restart());
+      return;
+    }
     this.makeBg();
 
     // 題庫全部內建，無需等任何網絡請求就可以開場。

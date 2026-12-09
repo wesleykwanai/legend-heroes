@@ -84,6 +84,9 @@ if (ALL.length) {
 
 export { MAP_BANK };
 
+// 供瀏覽器 console／自動測試用：window.__banks 可以直接驗題庫一致性
+if (typeof window !== 'undefined') window.__banks = BANKS;
+
 export function getBank(key) { return BANKS[key] || BANKS.mat; }
 
 export function allBanks() {

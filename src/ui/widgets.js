@@ -44,8 +44,26 @@ export function dim(scene, alpha = 0.72) {
 //   DPR=1 時兩者相同（所以低 DPI 電腦永遠睇唔到問題），
 //   DPR=1.79 時會差 (1−1/DPR)×100% ≈ 10% —— 全部元素一致偏左就係咁來的。
 export function center(scene, container) {
-  const put = () => container.setPosition(scene.scale.width / 2, scene.scale.height / 2);
+  // ★ 相機 zoom ≥ 1 時，容器座標係「世界單位」。cam.midPoint 只在 preRender 更新，
+  //   剛改完 zoom 那一個 tick 讀到的是舊值（會導致整個畫面貼右）；所以直接計。
+  const put = () => {
+    const cam = scene.cameras.main;
+    const mx = cam.scrollX + cam.width / (2 * cam.zoom);
+    const my = cam.scrollY + cam.height / (2 * cam.zoom);
+    container.setPosition(mx, my);
+    // ★ 容器的「原點」唔一定係內容的視覺中心：LevelUp 由 y = -260 開始排到 +700，
+    //   只設原點就等於整塊向上偏。用 local bounds 把視覺中心對齊畫面中心。
+    const b = container.getBounds();
+    if (b.width > 0 && b.height > 0) {
+      container.x += mx - (b.x + b.width / 2);
+      container.y += my - (b.y + b.height / 2);
+    }
+  };
   put();
+  // ★ 內容通常係喺 center() 之後才逐個 add 入去，所以第一次 put() 量到嘅 bounds 係空嘅。
+  //   延後再量一次，才能把「視覺中心」對齊畫面中心（否則整個區塊會偏埋一邊）。
+  scene.time.delayedCall(0, put);
+  scene.time.delayedCall(80, put);
   // resize 事件只在用戶拖窗時觸發；開關 DevTools、轉向、手機地址欄收合都會改變
   // 可視高度卻不一定發 resize。ResizeObserver 籫住得到這些情況。
   if (typeof ResizeObserver !== 'undefined' && !scene.__ro) {
@@ -58,9 +76,10 @@ export function center(scene, container) {
   return container;
 }
 
-// UI 縮放。★ 一律用這條，唔可以寫死 scale.width / 1280。
-// 原因：畫布是「視窗 × DPR」的物理像素。canvas.clientWidth 才是 CSS 像素。
-// 唔用相機 zoom 來除：相機 zoom 是在 create() 之後才設的，那時候讀到的是 1，會算錯。
+// UI 縮放。★ 現在畫布是固定設計空間（高 720，寬跟視窗比例），Phaser 的 Scale.FIT
+// 會把整個設計空間等比縮放到螢幕，所以正常情況 UI 用 1.0 就係最正確的比例。
+// 只有設計寬度變窄（直立、窄視窗）時才按比例縮細，避免排版溢出；永遠不放大。
 export function uiScale(scene, UI = 1280, UIH = 720) {
-  return Math.min(window.innerWidth / UI, window.innerHeight / UIH);
+  const w = (scene.scale && scene.scale.width) || UI;
+  return Math.min(1, w / UI);
 }

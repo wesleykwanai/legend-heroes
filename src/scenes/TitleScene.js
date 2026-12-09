@@ -54,8 +54,8 @@ export class TitleScene extends Phaser.Scene {
     // 今日挑戰：貼實際視窗右上角。容器已經置中又縮了 S 倍，
     // 所以本地座標 = (視窗半寬 / S)。唔可以寫死 (500,-280)——
     // 在 2.1:1 的闊螢幕上 S 會大到 2.5，按鈕就被裁到頂部之外。
-    const halfW = window.innerWidth / 2 / S;
-    const halfH = window.innerHeight / 2 / S;
+    const halfW = this.scale.width / 2 / S;
+    const halfH = this.scale.height / 2 / S;
     c.add(btn(this, halfW - 128, -halfH + 54, 210, 56, '★ 今日挑戰', () => {
       const sv = load();
       this.scene.start('Game', {

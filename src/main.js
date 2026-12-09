@@ -87,10 +87,7 @@ Phaser.GameObjects.GameObjectCreator.prototype.text = function (config) {
 // 係喺 Game 構造器入面同步開嘅。
 const origCreate = Phaser.Scenes.SceneManager.prototype.create;
 Phaser.Scenes.SceneManager.prototype.create = function (scene) {
-  const r = origCreate.call(this, scene);
-  const cam = scene.cameras && scene.cameras.main;
-  if (cam) { cam._lsBaseZoom = cam.zoom; cam.setZoom(cam.zoom * DPR); }
-  return r;
+  return origCreate.call(this, scene);
 };
 
 window.game = new Phaser.Game({
@@ -98,16 +95,15 @@ window.game = new Phaser.Game({
   parent: 'game',
   backgroundColor: '#0a0f1a',
   scale: {
-    // HiDPI 一定要用 NONE：RESIZE 模式會強制 gameSize = parentSize（CSS 尺寸），
-    // buffer 冇得放大。NONE 模式下 gameSize 先至係 buffer 嘅真正大小。
-    mode: Phaser.Scale.NONE,
-    // ★ NO_CENTER：唔要 Phaser 幫我地算邊距。它的邊距係用「父容器寬度 − canvas CSS 寬度」，
-    //   只要 #game 寬度 ≠ window.innerWidth（例如 body 有 padding、scrollbar、縮放），
-    //   整幅遊戲就會被推向左上，而內部內容仍然以 innerWidth 置中——這正是「全部 elements 一致偏左」的成因。
-    //   改為下面 applyDpr() 直接釘死 canvas 為 100vw/100vh，永遠貼齊視窗。
-    autoCenter: Phaser.Scale.NO_CENTER,
-    width: Math.round(window.innerWidth * DPR),
-    height: Math.round(window.innerHeight * DPR),
+    // ★ 由 Phaser 自己揾最適合的解析度：設計高度固定 720，寬度跟視窗比例，
+    //   FIT 會把畫布等比縮放至剛好填滿視窗（寬高縮放比相同，所以冇黑邊、冇拉伸）。
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+    // expandParent 會令 Phaser 用畫布尺寸去改父容器，再影響下一次計算 → 尺寸會越縮越細。
+    // 父容器 #game 已經是視窗大小，不需要它去動。
+    expandParent: false,
+    width: 1280,
+    height: 720,
   },
   physics: {
     default: 'arcade',
@@ -123,79 +119,72 @@ window.game = new Phaser.Game({
   ],
 });
 
-// ── 相機 zoom × DPR 之後，canvas 會缩回 CSS 尺寸；
+// ── 相機 zoom × DPR 已移除。
+// 教訓：把 DPR 當相機 zoom 用時，ScaleManager 的 displayScale 和相機 zoom 會互相干涉，
+// 結果「物件在 A、畫面在 B」。現在只有一條規則：
+//     gameSize = CSS px，相機 zoom = 1（GameScene 除外，它用級距）→ 1 世界單位 = 1 CSS px。
+// 代價：Retina 屏上緩衝區等於 CSS 像素，會被瀏覽器放大一次，字會輕微柔。
+// 好處：所有版面計算就係 CSS px，可預測、可測試。
 // pixelArt:true 令 Phaser 加上 image-rendering:pixelated，結果文字全部變成鋸齒。
 // 貼圖是 1:1 繪製，改成 auto 只影響最終 blit，像素圖不會模糊，字則變平滑。
 if (window.game.canvas) window.game.canvas.style.imageRendering = 'auto';
 
-// ── HiDPI 三件事 ────────────────────────────────────────────
-//   1. gameSize × DPR（buffer 變大，上面 config 已做）
-//   2. 每場景相機 zoom × DPR（外觀同以前一樣，圖同字都變清）
-//   3. scale.zoom = 1/DPR（canvas 的 CSS 尺寸縮返啱，唔會超出視窗）
-// 注意：Phaser 3.90 的 refresh() 係「每次必定 emit RESIZE」（冇變更保護），
-// 所以 listener 必須有 re-entrancy flag，唔係會無限遞迴爆 stack。
-let applying = false;
-const applyDpr = () => {
-  if (applying) return;
-  applying = true;
-  try {
-    const sc = window.game.scale;
-    const cv = window.game.canvas;
-    // zoom 固定 1：如果讓 Phaser 自己用 setZoom(1/DPR) 縮 CSS 尺寸，
-    // 它會跟住 parent 的尺寸算邊距，就會再次偏位。我們改用 CSS 直接釘死。
-    sc.setZoom(1);
-    sc.setGameSize(Math.round(window.innerWidth * DPR), Math.round(window.innerHeight * DPR));
-    window.game.scene.scenes.forEach(s => {
+// ── 縮放：由 Phaser 自己計「最適合解析度」 ─────────────────
+//   設計空間固定高 720；寬度 = 720 × 視窗寬高比，所以設計空間比例永遠等於視窗。
+//   Scale.FIT 再把畫布等比縮放到填滿視窗 → 兩軸縮放比相同 → 冇黑邊、冇拉伸、冇偏移。
+//   所有場景／UI／點擊區一律用「設計單位」：1280×720 的版面在任何螢幕都是同一比例。
+const DESIGN_H = 720;
+let fitBusy = false;
+const applyFit = () => {
+  if (fitBusy) return;
+  // ★ 未 boot 完唔可以碰 ScaleManager：會在場景初始化中途改尺寸，令 Boot 的
+  //   scene.start('Title') 失效（畫面停在 Boot、黑屏）。等 ready 再算。
+  if (!window.game.isBooted) { window.game.events.once('ready', applyFit); return; }
+  const w = Math.max(320, window.innerWidth || 1280);
+  const h = Math.max(320, window.innerHeight || 720);
+  // 設計寬度 = 720 × 視窗寬高比（夾 320–2400）：縮放比在兩軸相同，所以永遠不會變形。
+  const designW = Math.min(2400, Math.max(320, Math.round(DESIGN_H * w / h)));
+  const sc = window.game.scale;
+  if (sc.width !== designW || sc.height !== DESIGN_H) {
+    fitBusy = true;
+    try { sc.setGameSize(designW, DESIGN_H); } finally { fitBusy = false; }
+  }
+  // DOM 版 HUD 用 CSS px，所以要自己跟視窗縮放
+  const ui = Math.max(0.72, Math.min(1.15, Math.min(w / 1280, h / 720)));
+  document.documentElement.style.setProperty('--ui', ui.toFixed(3));
+};
+window.addEventListener('resize', applyFit);
+window.addEventListener('orientationchange', () => setTimeout(applyFit, 120));
+applyFit();
+window.addEventListener('load', applyFit);
+// 開機頭一秒 window.innerWidth 可能未定（瀏覽器未完成 layout），補幾次
+[120, 400, 900].forEach(ms => setTimeout(applyFit, ms));
+
+// ── 版面自檢（?audit）：每秒掃一次所有場景，任何「離畫面中心太遠」的容器都記下 ──
+// 呢個 bug 類型出現過兩次（quiz 面板、其他場景），所以做成常設工具：
+//   開 ?audit，玩一輪，然後在 console 打 window.__layoutWarn 就見到清單。
+if (location.search.includes('audit')) {
+  window.__layoutWarn = [];
+  setInterval(() => {
+    const g = window.game;
+    if (!g || !g.scene) return;
+    g.scene.getScenes(true).forEach(s => {
       const cam = s.cameras && s.cameras.main;
-      if (!cam) return;
-      if (cam._lsBaseZoom !== undefined) cam.setZoom(cam._lsBaseZoom * DPR);
-      // ★ setGameSize 只會改相機尺寸，不會重設 scroll。舊尺寸的 scroll 會留低，
-      //   世界原點就唔再在畫面左上角，內容整體偏位（偏多少 = 舊值，跟舊視窗大小）。
-      //   跟隨角色的相機（_follow）唔可以重設，否則玩家會被拉走。
-      if (!cam._follow) cam.setScroll(0, 0);
+      if (!cam || !s.children) return;
+      const cx = cam.scrollX + cam.width / 2, cy = cam.scrollY + cam.height / 2;
+      s.children.list.forEach(o => {
+        if (o.type !== 'Container' || !o.visible) return;
+        const b = o.getBounds();
+        if (b.width < 80 || b.height < 80) return;
+        const dx = Math.abs(b.x + b.width / 2 - cx), dy = Math.abs(b.y + b.height / 2 - cy);
+        if (dx > cam.width * 0.12 || dy > cam.height * 0.12) {
+          const msg = `${s.scene.key} dx=${Math.round(dx)} dy=${Math.round(dy)} ${b.width}x${b.height}`;
+          if (window.__layoutWarn.indexOf(msg) < 0) { window.__layoutWarn.push(msg); console.warn('[layout]', msg); }
+        }
+      });
     });
-    // ★ 畫布永遠等於視窗：buffer = innerW×DPR，CSS 拉成 100vw/100vh，
-    //   相機 zoom = DPR → 可見世界 = 100vw/100vh 的 CSS px。跟任何容器、任何瀏覽器縮放無關。
-    if (cv) {
-      cv.style.position = 'fixed';
-      cv.style.left = '0';
-      cv.style.top = '0';
-      cv.style.margin = '0';
-      cv.style.width = '100vw';
-      cv.style.height = '100vh';
-    }
-    // HUD 縮放：以 1280×720 為 1.0，夾在 0.72–1.15 之間
-    const ui = Math.max(0.72, Math.min(1.15,
-      Math.min(window.innerWidth / 1280, window.innerHeight / 720)));
-    document.documentElement.style.setProperty('--ui', ui.toFixed(3));
-  } finally { applying = false; }
-};
-window.game.scale.on('resize', applyDpr);
-window.addEventListener('resize', applyDpr);
-// ★ Scale.NONE 在開機一瞬間把畫布尺寸寫死；之後 window 變大不會自動跟。
-//   瀏覽器啟動、開關 DevTools、手機地址欄收合都可能造成「畫布 < 視窗而冇 resize 事件」。
-//   畫布一旦比視窗小，所有用 innerHeight 置中的場景下半就掉出畫布外。
-//   所以用 ResizeObserver 監 documentElement，尺寸不符就立即重設。
-if (typeof ResizeObserver !== 'undefined') {
-  new ResizeObserver(() => {
-    const sc = window.game.scale;
-    if (Math.round(window.innerWidth * DPR) !== sc.width ||
-        Math.round(window.innerHeight * DPR) !== sc.height) applyDpr();
-  }).observe(document.documentElement);
+  }, 1000);
 }
-applyDpr();
-// ★ 開機那一瞬 innerHeight 未必是最終值（瀏覽器未完成 layout），畫布會寫細，
-//   而畫布細了之後冇任何事件會通知我們。頭 3 秒不斷重試對齃直到尺寸吻合。
-let sync = 0;
-const syncTick = () => {
-  // ★ 無條件重設頭 180 幀：開機那一刻 window.innerWidth/Height 可能還是舊值
-  //   （瀏覽器未完成 layout、字體未排好）。有條件比對的話 sc.width 會回舊值，
-  //   守衛會誤判「已經一樣」而跳過修正——這正是之前一直修不動的原因。
-  applyDpr();
-  if (++sync < 180) requestAnimationFrame(syncTick);
-};
-requestAnimationFrame(syncTick);
-window.addEventListener('load', () => { sync = 150; requestAnimationFrame(syncTick); });
 
 // ── 只準橫向：直立時把主循環停掉，免得學生盯住提示時被怪打死 ──
 // ★ 只限觸控裝置（手機／平板）：電腦把窗口拉成直窄時照樣可以玩。

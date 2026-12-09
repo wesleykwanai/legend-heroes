@@ -191,6 +191,11 @@ export class GameScene extends Phaser.Scene {
     hud.update(this.hudData());
     hud.toast(`撐 ${RUN.duration / 60} 分鐘！用 WASD / 方向鍵移動，攻擊全自動`);
 
+    // 任何彈窗（升級／答題／石室／暫停）都會 pause 本場景 → HUD 收起來，
+    // 否則 HP 條同連擊數字會壓在彈窗上面。resume 時一定還原。
+    this.events.on('pause', () => hud.show(false));
+    this.events.on('resume', () => hud.show(true));
+
     this.events.once('shutdown', () => {
       this.scale.off('resize', this.fitCamera, this);
       this.stick.hide();
@@ -249,7 +254,7 @@ export class GameScene extends Phaser.Scene {
     // 目標視野：1100×620 世界像素。桌面大螢幕可以放大，窄手機必須縮細，
     // 否則 390px 闊的手機只看到 390 個世界像素——怪一出來就已經貼到身。
     // 只走固定級距，不任意取整：像素風在 0.5 / 1 / 2 倍最清，其餘保留中間檔避免大幅跳變。
-    const w = this.scale.width / DPR, h = this.scale.height / DPR;
+    const w = this.scale.width, h = this.scale.height;   // 設計單位（高恆為 720）
     const raw = Math.min(w / 1100, h / 620);
     const LADDER = [0.5, 0.75, 1, 1.5, 2, 3, 4];
     let z = LADDER[0];
@@ -435,7 +440,7 @@ export class GameScene extends Phaser.Scene {
   // 理由：獎勵綁數值 = 數學差的孩子永遠弱 = 學到的無助。
   rewardControl() {
     awardAnswer();                      // 答對 → 累計 3 題換 1 張重擲券
-    this.fissures.onCorrect();          // 答對 → 懈怠 -1 層
+    this.fissures.onCorrect();          // 答對 → 懈怠 -1 層（並由裂隙系統回血）
     this.invulnUntil = this.ms + QUIZ.rewardInvuln;
     for (const k of Object.keys(this.cd)) this.cd[k] = 0;
     this.cameras.main.flash(140, 130, 255, 200);
@@ -1195,7 +1200,10 @@ export class GameScene extends Phaser.Scene {
 
   // ════════════════════════ 升級 / 出題 ════════════════════════
   checkPending() {
-    if (this.paused) return;
+    // ★ 死亡／結算途中不開卡：倒下後 650ms 才彈復活，但這段時間殺怪加經驗
+    //   仍然會觸發升級 → 於是「人已死，卻先彈升級卡」，畫面 paused 會令
+    //   復活計時器停住，玩家就永遠停在 0 HP。
+    if (this.paused || this.dying || this.finished) return;
     if (this.pendingLevels > 0) {
       this.pendingLevels--;
       this.levelsDone++;
@@ -1291,6 +1299,13 @@ export class GameScene extends Phaser.Scene {
   resumeRun() {
     this.paused = false;
     this.running = true;
+    // ★ 黑洞把人吸細、鏡頭拉近之後，若直接跳去石室／商店，返來就會「人變細、鏡頭壞」。
+    //   所有暫停類場景回來都經這裡，一次還原最穩陣。
+    if (this.player) {
+      this.player.setScale(1).setAlpha(1);
+      if (this.player.clearTint) this.player.clearTint();
+    }
+    if (this.cameras.main.zoom !== 1) this.cameras.main.zoomTo(1, 200);
     this.scene.resume();
     this.stick.show();
     this.fissures.refill();

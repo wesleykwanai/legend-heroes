@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -2197,7 +2197,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       preloadFoe(this);
     }
     create() {
-      buildTextures(this);
+      try {
+        buildTextures(this);
+      } catch (e) {
+        window.__bootErr = e && e.stack || String(e);
+        this.time.delayedCall(150, () => this.scene.restart());
+        return;
+      }
       this.makeBg();
       this.scene.start("Title");
     }
@@ -2248,8 +2254,20 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     return r;
   }
   function center(scene, container) {
-    const put = () => container.setPosition(scene.scale.width / 2, scene.scale.height / 2);
+    const put = () => {
+      const cam = scene.cameras.main;
+      const mx = cam.scrollX + cam.width / (2 * cam.zoom);
+      const my = cam.scrollY + cam.height / (2 * cam.zoom);
+      container.setPosition(mx, my);
+      const b = container.getBounds();
+      if (b.width > 0 && b.height > 0) {
+        container.x += mx - (b.x + b.width / 2);
+        container.y += my - (b.y + b.height / 2);
+      }
+    };
     put();
+    scene.time.delayedCall(0, put);
+    scene.time.delayedCall(80, put);
     if (typeof ResizeObserver !== "undefined" && !scene.__ro) {
       scene.__ro = new ResizeObserver(put);
       scene.__ro.observe(document.documentElement);
@@ -2263,7 +2281,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     return container;
   }
   function uiScale(scene, UI = 1280, UIH = 720) {
-    return Math.min(window.innerWidth / UI, window.innerHeight / UIH);
+    const w = scene.scale && scene.scale.width || UI;
+    return Math.min(1, w / UI);
   }
 
   // src/save.js
@@ -2407,8 +2426,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         () => this.scene.start("Shop"),
         { size: "20px", color: 2443839, hover: 3104592, stroke: 7334088 }
       ));
-      const halfW = window.innerWidth / 2 / S2;
-      const halfH = window.innerHeight / 2 / S2;
+      const halfW = this.scale.width / 2 / S2;
+      const halfH = this.scale.height / 2 / S2;
       c.add(btn(this, halfW - 128, -halfH + 54, 210, 56, "\u2605 \u4ECA\u65E5\u6311\u6230", () => {
         const sv = load();
         this.scene.start("Game", {
@@ -7597,6 +7616,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   if (ALL.length) {
     setBank("mat", shuffleOptions(ALL.map((q2) => ({ ...q2, unit: q2.u, why: q2.e || "" }))), null, "edb");
   }
+  if (typeof window !== "undefined") window.__banks = BANKS;
   function getBank(key) {
     return BANKS[key] || BANKS.mat;
   }
@@ -9909,6 +9929,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       hud.setSkills(this.skillList());
       hud.update(this.hudData());
       hud.toast(`\u6490 ${RUN.duration / 60} \u5206\u9418\uFF01\u7528 WASD / \u65B9\u5411\u9375\u79FB\u52D5\uFF0C\u653B\u64CA\u5168\u81EA\u52D5`);
+      this.events.on("pause", () => hud.show(false));
+      this.events.on("resume", () => hud.show(true));
       this.events.once("shutdown", () => {
         this.scale.off("resize", this.fitCamera, this);
         this.stick.hide();
@@ -9950,7 +9972,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       hud.update(this.hudData());
     }
     fitCamera() {
-      const w = this.scale.width / DPR, h = this.scale.height / DPR;
+      const w = this.scale.width, h = this.scale.height;
       const raw = Math.min(w / 1100, h / 620);
       const LADDER = [0.5, 0.75, 1, 1.5, 2, 3, 4];
       let z = LADDER[0];
@@ -10820,7 +10842,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     }
     // ════════════════════════ 升級 / 出題 ════════════════════════
     checkPending() {
-      if (this.paused) return;
+      if (this.paused || this.dying || this.finished) return;
       if (this.pendingLevels > 0) {
         this.pendingLevels--;
         this.levelsDone++;
@@ -10907,6 +10929,11 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     resumeRun() {
       this.paused = false;
       this.running = true;
+      if (this.player) {
+        this.player.setScale(1).setAlpha(1);
+        if (this.player.clearTint) this.player.clearTint();
+      }
+      if (this.cameras.main.zoom !== 1) this.cameras.main.zoomTo(1, 200);
       this.scene.resume();
       this.stick.show();
       this.fissures.refill();
@@ -11203,6 +11230,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const maxLv = SKILLS[ch.key] ? SKILLS[ch.key].max : ch.lv;
       const W = 800, H = 400;
       const wrap = this.add.container(0, 0);
+      const cam0 = this.cameras.main;
+      wrap.setPosition(cam0.scrollX + cam0.width / 2, cam0.scrollY + cam0.height / 2);
       const scrim = this.add.rectangle(0, 0, 4e3, 3e3, 329743, 0.78).setInteractive();
       wrap.add(scrim);
       const g = this.add.graphics();
@@ -11269,7 +11298,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.q = learn.pick(data.units);
       dim(this, 0.82);
       const S0 = uiScale(this);
-      const MW = window.innerWidth, MH = window.innerHeight;
+      const MW = this.scale.width, MH = this.scale.height;
       this.M = S0 < 0.7;
       this.MW = MW;
       this.MH = MH;
@@ -11559,6 +11588,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     // ── 出題 ──
     ask() {
       if (this.done) return;
+      this.locked = false;
       this.q = this.i < TOTAL ? learn.pick() : null;
       if (!this.q) {
         this.finish();
@@ -11593,18 +11623,18 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       });
     }
     answer(i) {
-      if (this.done) return;
-      this.done = true;
+      if (this.done || this.locked) return;
+      this.locked = true;
       const ok = i === this.q.k;
       if (ok) this.right++;
       learn.record(this.q.id, ok);
       this.answers.forEach((b, k) => {
+        b.disableInteractive();
         if (k === this.q.k) b.setAlpha(1);
         else b.setAlpha(0.25);
       });
       hud.toast(ok ? "\u7B54\u5C0D\uFF01" : "\u7B54\u932F\u4E86\u2026", 900);
       this.i++;
-      this.done = false;
       this.time.delayedCall(ok ? 520 : 900, () => this.ask());
     }
     // ── 結算 ──
@@ -12494,29 +12524,22 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   };
   var origCreate = Phaser.Scenes.SceneManager.prototype.create;
   Phaser.Scenes.SceneManager.prototype.create = function(scene) {
-    const r = origCreate.call(this, scene);
-    const cam = scene.cameras && scene.cameras.main;
-    if (cam) {
-      cam._lsBaseZoom = cam.zoom;
-      cam.setZoom(cam.zoom * DPR);
-    }
-    return r;
+    return origCreate.call(this, scene);
   };
   window.game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: "game",
     backgroundColor: "#0a0f1a",
     scale: {
-      // HiDPI 一定要用 NONE：RESIZE 模式會強制 gameSize = parentSize（CSS 尺寸），
-      // buffer 冇得放大。NONE 模式下 gameSize 先至係 buffer 嘅真正大小。
-      mode: Phaser.Scale.NONE,
-      // ★ NO_CENTER：唔要 Phaser 幫我地算邊距。它的邊距係用「父容器寬度 − canvas CSS 寬度」，
-      //   只要 #game 寬度 ≠ window.innerWidth（例如 body 有 padding、scrollbar、縮放），
-      //   整幅遊戲就會被推向左上，而內部內容仍然以 innerWidth 置中——這正是「全部 elements 一致偏左」的成因。
-      //   改為下面 applyDpr() 直接釘死 canvas 為 100vw/100vh，永遠貼齊視窗。
-      autoCenter: Phaser.Scale.NO_CENTER,
-      width: Math.round(window.innerWidth * DPR),
-      height: Math.round(window.innerHeight * DPR)
+      // ★ 由 Phaser 自己揾最適合的解析度：設計高度固定 720，寬度跟視窗比例，
+      //   FIT 會把畫布等比縮放至剛好填滿視窗（寬高縮放比相同，所以冇黑邊、冇拉伸）。
+      mode: Phaser.Scale.FIT,
+      autoCenter: Phaser.Scale.CENTER_BOTH,
+      // expandParent 會令 Phaser 用畫布尺寸去改父容器，再影響下一次計算 → 尺寸會越縮越細。
+      // 父容器 #game 已經是視窗大小，不需要它去動。
+      expandParent: false,
+      width: 1280,
+      height: 720
     },
     physics: {
       default: "arcade",
@@ -12543,57 +12566,59 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     ]
   });
   if (window.game.canvas) window.game.canvas.style.imageRendering = "auto";
-  var applying = false;
-  var applyDpr = () => {
-    if (applying) return;
-    applying = true;
-    try {
-      const sc = window.game.scale;
-      const cv = window.game.canvas;
-      sc.setZoom(1);
-      sc.setGameSize(Math.round(window.innerWidth * DPR), Math.round(window.innerHeight * DPR));
-      window.game.scene.scenes.forEach((s) => {
-        const cam = s.cameras && s.cameras.main;
-        if (!cam) return;
-        if (cam._lsBaseZoom !== void 0) cam.setZoom(cam._lsBaseZoom * DPR);
-        if (!cam._follow) cam.setScroll(0, 0);
-      });
-      if (cv) {
-        cv.style.position = "fixed";
-        cv.style.left = "0";
-        cv.style.top = "0";
-        cv.style.margin = "0";
-        cv.style.width = "100vw";
-        cv.style.height = "100vh";
-      }
-      const ui = Math.max(0.72, Math.min(
-        1.15,
-        Math.min(window.innerWidth / 1280, window.innerHeight / 720)
-      ));
-      document.documentElement.style.setProperty("--ui", ui.toFixed(3));
-    } finally {
-      applying = false;
+  var DESIGN_H = 720;
+  var fitBusy = false;
+  var applyFit = () => {
+    if (fitBusy) return;
+    if (!window.game.isBooted) {
+      window.game.events.once("ready", applyFit);
+      return;
     }
+    const w = Math.max(320, window.innerWidth || 1280);
+    const h = Math.max(320, window.innerHeight || 720);
+    const designW = Math.min(2400, Math.max(320, Math.round(DESIGN_H * w / h)));
+    const sc = window.game.scale;
+    if (sc.width !== designW || sc.height !== DESIGN_H) {
+      fitBusy = true;
+      try {
+        sc.setGameSize(designW, DESIGN_H);
+      } finally {
+        fitBusy = false;
+      }
+    }
+    const ui = Math.max(0.72, Math.min(1.15, Math.min(w / 1280, h / 720)));
+    document.documentElement.style.setProperty("--ui", ui.toFixed(3));
   };
-  window.game.scale.on("resize", applyDpr);
-  window.addEventListener("resize", applyDpr);
-  if (typeof ResizeObserver !== "undefined") {
-    new ResizeObserver(() => {
-      const sc = window.game.scale;
-      if (Math.round(window.innerWidth * DPR) !== sc.width || Math.round(window.innerHeight * DPR) !== sc.height) applyDpr();
-    }).observe(document.documentElement);
+  window.addEventListener("resize", applyFit);
+  window.addEventListener("orientationchange", () => setTimeout(applyFit, 120));
+  applyFit();
+  window.addEventListener("load", applyFit);
+  [120, 400, 900].forEach((ms) => setTimeout(applyFit, ms));
+  if (location.search.includes("audit")) {
+    window.__layoutWarn = [];
+    setInterval(() => {
+      const g = window.game;
+      if (!g || !g.scene) return;
+      g.scene.getScenes(true).forEach((s) => {
+        const cam = s.cameras && s.cameras.main;
+        if (!cam || !s.children) return;
+        const cx = cam.scrollX + cam.width / 2, cy = cam.scrollY + cam.height / 2;
+        s.children.list.forEach((o) => {
+          if (o.type !== "Container" || !o.visible) return;
+          const b = o.getBounds();
+          if (b.width < 80 || b.height < 80) return;
+          const dx = Math.abs(b.x + b.width / 2 - cx), dy = Math.abs(b.y + b.height / 2 - cy);
+          if (dx > cam.width * 0.12 || dy > cam.height * 0.12) {
+            const msg = `${s.scene.key} dx=${Math.round(dx)} dy=${Math.round(dy)} ${b.width}x${b.height}`;
+            if (window.__layoutWarn.indexOf(msg) < 0) {
+              window.__layoutWarn.push(msg);
+              console.warn("[layout]", msg);
+            }
+          }
+        });
+      });
+    }, 1e3);
   }
-  applyDpr();
-  var sync = 0;
-  var syncTick = () => {
-    applyDpr();
-    if (++sync < 180) requestAnimationFrame(syncTick);
-  };
-  requestAnimationFrame(syncTick);
-  window.addEventListener("load", () => {
-    sync = 150;
-    requestAnimationFrame(syncTick);
-  });
   var isTouch = () => window.matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 1 && window.matchMedia("(hover:none)").matches;
   var syncOrientation = () => {
     const portrait = window.innerHeight > window.innerWidth * 1.02;

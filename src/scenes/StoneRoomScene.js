@@ -151,6 +151,7 @@ export class StoneRoomScene extends Phaser.Scene {
   // ── 出題 ──
   ask() {
     if (this.done) return;
+    this.locked = false;
     this.q = this.i < TOTAL ? learn.pick() : null;
 
     if (!this.q) { this.finish(); return; }
@@ -177,21 +178,23 @@ export class StoneRoomScene extends Phaser.Scene {
   }
 
   answer(i) {
-    if (this.done) return;
-    this.done = true;
+    // ★ 鎖住：舊選項在 520/900ms 內仍然存在，唔鎖就會被連點／手快點到，
+    //   變成「同一條題目計兩次」→ 題目被食掉、對錯錯配（2026-xx 修）
+    if (this.done || this.locked) return;
+    this.locked = true;
 
     const ok = i === this.q.k;
     if (ok) this.right++;
     learn.record(this.q.id, ok);
 
     this.answers.forEach((b, k) => {
+      b.disableInteractive();
       if (k === this.q.k) b.setAlpha(1);
       else b.setAlpha(0.25);
     });
     hud.toast(ok ? '答對！' : '答錯了…', 900);
 
     this.i++;
-    this.done = false;
     this.time.delayedCall(ok ? 520 : 900, () => this.ask());
   }
 

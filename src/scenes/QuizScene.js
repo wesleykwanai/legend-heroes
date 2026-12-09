@@ -18,7 +18,7 @@ export class QuizScene extends Phaser.Scene {
     const S0 = uiScale(this);
     // 手機橫向：S0 只有 ~0.5，題目字 34px 縮到 18px。
     // 所以手機不用「縮放設計稿」，直接用真實 CSS 像素排一個大字版（選項改成 2×2）。
-    const MW = window.innerWidth, MH = window.innerHeight;
+    const MW = this.scale.width, MH = this.scale.height;
     this.M = S0 < 0.7;
     this.MW = MW; this.MH = MH;
     const S = this.M ? 1 : S0;

@@ -7,7 +7,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { SKILLS, rollChoices } from '../data/skills.js';
 import { PROMOTE, CLASSES } from '../data/classes.js';
 import { makeRng, seedText } from '../systems/rng.js';
-import { DDA, COMBO, REVIVE } from '../data/config.js';
+import { DDA, COMBO, REVIVE, LEVELUP_HEAL } from '../data/config.js';
 import { Spawner } from '../systems/spawner.js';
 import { Fx } from '../systems/fx.js';
 import { Fissure } from '../systems/fissure.js';
@@ -1218,6 +1218,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   openLevelUp() {
+    // 升級回血 30%：揀卡時遊戲暫停，血低時會「揀完卡即刻死」，所以升一級補血
+    this.hp = Math.min(this.maxHp, this.hp + this.maxHp * LEVELUP_HEAL);
+    hud.update(this.hudData());
     this.paused = true;
     this.running = false;
     this.player.setVelocity(0, 0);

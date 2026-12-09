@@ -65,6 +65,8 @@ export const REVIVE = {
   invuln: 2200,    // 復活後無敵幾耐（毫秒）
 };
 
+export const LEVELUP_HEAL = 0.3;   // 升級回血：補 30% 最大血量（揀卡時遊戲暫停，避免「揀完卡即刻死」）
+
 export const QUIZ = {
   everySeconds: 0,        // 0 = 只用地圖裂隙（建議）；>0 = 每 N 秒強制一題
   rewardInvuln: 3000,     // 答對後無敵幾耐（毫秒）

@@ -168,16 +168,10 @@ window.addEventListener('resize', updateDomScale);
 window.addEventListener('orientationchange', () => setTimeout(updateDomScale, 120));
 window.game.events.once('ready', updateDomScale);
 // 首次尺寸計算要等 Boot 完成、Title 接手之後（見 applyFit 內的 Boot 守衛）
-// ★ 保險：萬一 Boot.create() 內的 scene.start('Title') 冇生效（開機階段被
-//   setGameSize／排程互相干擾，實際發生過——開機停在空畫面、點什麼都冇反應），
-//   這裡直接再推一次。Title 已經跑起來就不會重複 start。
-window.game.events.once('ready', () => {
-  setTimeout(() => {
-    const st = window.game.scene.getScene('Title').sys.settings.status;
-    if (st === 0 || st === 1) window.game.scene.start('Title');
-    window.game.scene.stop('Boot');   // 唔停嘅話它會一直留在活躍清單
-  }, 250);
-});
+// ★ 唔可以在此「補推」Title：BootScene.preload 要上網載怪物圖，慢網絡下 250ms 时
+//   Boot 仍在 LOADING，這段就會提前 start('Title') 兼 stop('Boot')，
+//   結果一整個開機從未建立貼圖 → 整個畫面都是錄色格仔（missing texture）。
+//   BootScene.create() 自己會 scene.start('Title')，不需要備份。
 
 // ── 版面自檢（?audit）：每秒掃一次所有場景，任何「離畫面中心太遠」的容器都記下 ──
 // 呢個 bug 類型出現過兩次（quiz 面板、其他場景），所以做成常設工具：

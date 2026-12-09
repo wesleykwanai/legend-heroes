@@ -12606,13 +12606,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   window.addEventListener("resize", updateDomScale);
   window.addEventListener("orientationchange", () => setTimeout(updateDomScale, 120));
   window.game.events.once("ready", updateDomScale);
-  window.game.events.once("ready", () => {
-    setTimeout(() => {
-      const st = window.game.scene.getScene("Title").sys.settings.status;
-      if (st === 0 || st === 1) window.game.scene.start("Title");
-      window.game.scene.stop("Boot");
-    }, 250);
-  });
   if (location.search.includes("audit")) {
     window.__layoutWarn = [];
     setInterval(() => {

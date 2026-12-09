@@ -45,7 +45,15 @@ export function preloadHero(scene) {
   for (const char of new Set(Object.values(CHARS).map(c => c.char))) {
     for (const a of new Set(Object.values(ANIMS).map(x => x.src))) {
       const inline = (window.__HERO_DATA || {})[texKey(char, a)];
-      scene.load.spritesheet(texKey(char, a), inline || `${PACK}/${char}/side_view/strips/${char}_${a}.png`, {
+      const key = texKey(char, a);
+      // ★ 已經有這個貼圖就不要再排：重開遊戲時 Loader 會因為重複鍵而收唔到
+      //   complete，整個場景永遠停在 LOADING，成個遊戲死掉。
+      if (scene.textures.exists(key)) continue;
+      // ★ 單檔版（file://）沒有服務器：內嵌資料沒有的圖一定 404，而請求一掛起
+      //   Loader 就永遠不會 complete（畫面停在 Loading…、點什麼都沒反應）。
+      //   所以 file:// 下只載入真的內嵌了的圖。
+      if (!inline && location.protocol === 'file:') continue;
+      scene.load.spritesheet(key, inline || `${PACK}/${char}/side_view/strips/${char}_${a}.png`, {
         frameWidth: FRAME,
         frameHeight: FRAME,
       });

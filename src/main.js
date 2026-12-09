@@ -100,11 +100,40 @@ Phaser.Scenes.SceneManager.prototype.create = function (scene) {
     const cam = scene.cameras && scene.cameras.main;
     if (!cam) return;
     if (scene.scene.key === 'Game') { if (scene.fitCamera) scene.fitCamera(); return; }
+    cam.setSize(scene.scale.width, scene.scale.height);
     cam.setZoom(OS);
-    cam.centerOn(DW / 2, DH / 2);
+    cam.setScroll(0, 0);
   });
   return origCreate.call(this, scene);
 };
+
+// ── Loader 保險絲 ─────────────────────────────────────// 症狀：畫面停在「Loading…」、click 任何東西都冇反應。
+// 原因：某個圖載入失敗／被取消，檔案被抽走但冇發 complete 或 error，
+//       Loader 就永遠卡在「loading」状態，場景永遠進不到 create()。
+// 處理：每 0.7 秒檢查一次，如果已經冇任何檔案在排隊或傳輸中，
+//       但總數仍然對不上，就直接補數兼發 complete。寧可少一張圖，不可卡死。
+window.__loaderFuse = 'v57';
+const __stuck = new Map();
+setInterval(() => {
+  const g = window.game;
+  if (!g || !g.isBooted) return;
+  g.scene.getScenes(true).forEach(s => {
+    const l = s.load;
+    if (!l || !l.isLoading()) { __stuck.delete(s.scene.key); return; }
+    // 只有完全冇進展（4 秒多）才動手，正常載入不受影響。
+    const done = (l.totalComplete || 0) + (l.totalFailed || 0);
+    const prev = __stuck.get(s.scene.key);
+    const n = prev && prev.done === done ? prev.n + 1 : 1;
+    __stuck.set(s.scene.key, { done, n });
+    if (n >= 6) {
+      console.warn('[loader] fuse', s.scene.key, done, l.totalToLoad);
+      l.totalComplete = Math.max(0, (l.totalToLoad || 0) - (l.totalFailed || 0));
+      l.state = Phaser.Loader.LOADER_COMPLETE;
+      l.emit(Phaser.Loader.Events.COMPLETE);
+      __stuck.delete(s.scene.key);
+    }
+  });
+}, 700);
 
 // 相機 zoom = OS —— 1 設計單位 → OS 個 buffer 像素，畫面永遠剛好 1280×720 個設計單位。
 setOS(DPR * (Math.min(window.innerWidth / DW, window.innerHeight / DH) || 1));
@@ -158,6 +187,9 @@ const applyFit = () => {
   // ★ 未 boot 完唔可以碰 ScaleManager：會在場景初始化中途改尺寸，令 Boot 的
   //   scene.start('Title') 失效（畫面停在 Boot、黑屏）。等 ready 再算。
   if (!window.game.isBooted) { window.game.events.once('ready', applyFit); return; }
+  // ★ 開機階段（只有 Boot 活躍）絶對不要 resize：setGameSize 會重排場景，
+  //   Boot.create 剛 queue 的 scene.start('Title') 會被清掉 → 卡死在 Boot 黑屏。
+  if (window.game.scene.getScenes(true).every(s => s.scene.key === 'Boot')) return;
   const w = Math.max(320, window.innerWidth || 1280);
   const h = Math.max(320, window.innerHeight || 720);
   // ★ 設計空間永遠係 1280×720 —— 所有場景、HUD、點擊區都係按呢個尺寸寫死座標。
@@ -176,13 +208,16 @@ const applyFit = () => {
     // 唔餵就會停在舊尺寸（「得中間一小格」）。
     sc.setParentSize(w, h);
     sc.refresh();
-    // 相機 zoom 跟着 OS 重算（視窗改變後唔重算，畫面會突然變大到溢出）
+    // ★ 相機 viewport 必須同步成 buffer 尺寸。setGameSize 之後相機有機會停在舊值
+    //   （1040 CSS），於是相机只覆蓋半個畫面，而 center() 又用錯尺寸計中心。
+    //   以後一個來源：相機 viewport = gameSize buffer，zoom = OS。
     window.game.scene.scenes.forEach(s => {
       const c = s.cameras && s.cameras.main;
       if (!c) return;
+      c.setSize(sc.width, sc.height);
       if (s.scene.key === 'Game') { if (s.fitCamera) s.fitCamera(); return; }
       c.setZoom(OS);
-      c.centerOn(DW / 2, DH / 2);
+      c.setScroll(0, 0);
     });
   } finally { fitBusy = false; }
   window.__fit = { w, h, design: [sc.width, sc.height], css: [sc.canvas.style.width, sc.canvas.style.height] };
@@ -192,10 +227,20 @@ const applyFit = () => {
 };
 window.addEventListener('resize', applyFit);
 window.addEventListener('orientationchange', () => setTimeout(applyFit, 120));
-applyFit();
+// 首次尺寸計算要等 Boot 完成、Title 接手之後（見 applyFit 內的 Boot 守衛）
+// ★ 保險：萬一 Boot.create() 內的 scene.start('Title') 冇生效（開機階段被
+//   setGameSize／排程互相干擾，實際發生過——開機停在空畫面、點什麼都冇反應），
+//   這裡直接再推一次。Title 已經跑起來就不會重複 start。
+window.game.events.once('ready', () => {
+  setTimeout(() => {
+    const st = window.game.scene.getScene('Title').sys.settings.status;
+    if (st === 0 || st === 1) window.game.scene.start('Title');
+    window.game.scene.stop('Boot');   // 唔停嘅話它會一直留在活躍清單
+    applyFit();
+  }, 250);
+});
 window.addEventListener('load', applyFit);
-// 開機頭一秒 window.innerWidth 可能未定（瀏覽器未完成 layout），補幾次
-[120, 400, 900].forEach(ms => setTimeout(applyFit, ms));
+[600, 1500, 3000].forEach(ms => setTimeout(applyFit, ms));
 
 // ── 版面自檢（?audit）：每秒掃一次所有場景，任何「離畫面中心太遠」的容器都記下 ──
 // 呢個 bug 類型出現過兩次（quiz 面板、其他場景），所以做成常設工具：

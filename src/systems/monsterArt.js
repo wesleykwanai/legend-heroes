@@ -53,6 +53,7 @@ export function preloadFoe(scene) {
   if (!scene || !scene.load) return;
   for (const variant of new Set(Object.values(FOE_MAP))) {
     const inline = (window.__FOE_DATA || {})[texKey(variant)];
+    if (scene.textures.exists(texKey(variant))) continue;   // 重複鍵會令 Loader 卡死
     scene.load.spritesheet(texKey(variant), inline || `${PACK}/${variant}.png`, {
       frameWidth: FRAME,
       frameHeight: FRAME,

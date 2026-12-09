@@ -2151,6 +2151,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     if (!scene || !scene.load) return;
     for (const variant of new Set(Object.values(FOE_MAP))) {
       const inline = (window.__FOE_DATA || {})[texKey(variant)];
+      if (scene.textures.exists(texKey(variant))) continue;
       scene.load.spritesheet(texKey(variant), inline || `${PACK}/${variant}.png`, {
         frameWidth: FRAME,
         frameHeight: FRAME
@@ -2264,8 +2265,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   function center(scene, container) {
     const put = () => {
       const cam = scene.cameras.main;
-      const mx = cam.scrollX + cam.width / (2 * cam.zoom);
-      const my = cam.scrollY + cam.height / (2 * cam.zoom);
+      cam.setSize(scene.scale.width, scene.scale.height);
+      cam.setZoom(OS);
+      cam.setScroll(0, 0);
+      const mx = DW / 2, my = DH / 2;
       container.setPosition(mx, my);
       const b = container.getBounds();
       if (b.width > 0 && b.height > 0) {
@@ -2274,8 +2277,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       }
     };
     put();
-    scene.time.delayedCall(0, put);
-    scene.time.delayedCall(80, put);
+    [0, 80, 240, 600, 1200].forEach((ms) => scene.time.delayedCall(ms, put));
     if (typeof ResizeObserver !== "undefined" && !scene.__ro) {
       scene.__ro = new ResizeObserver(put);
       scene.__ro.observe(document.documentElement);
@@ -4717,7 +4719,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     for (const char of new Set(Object.values(CHARS).map((c) => c.char))) {
       for (const a of new Set(Object.values(ANIMS).map((x) => x.src))) {
         const inline = (window.__HERO_DATA || {})[texKey2(char, a)];
-        scene.load.spritesheet(texKey2(char, a), inline || `${PACK2}/${char}/side_view/strips/${char}_${a}.png`, {
+        const key = texKey2(char, a);
+        if (scene.textures.exists(key)) continue;
+        if (!inline && location.protocol === "file:") continue;
+        scene.load.spritesheet(key, inline || `${PACK2}/${char}/side_view/strips/${char}_${a}.png`, {
           frameWidth: FRAME2,
           frameHeight: FRAME2
         });
@@ -9823,10 +9828,15 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     constructor() {
       super("Game");
     }
-    init(data) {
-      this.jobKey = data.job || "warrior";
-      this.mapKey = data.map || "mat";
-      this.map = getMap(this.mapKey);
+    init(data = {}) {
+      const sv = load();
+      const fallback = ["warrior", "swordsman"].find((k) => JOBS[k]) || Object.keys(JOBS)[0];
+      const want = data.job || sv.job;
+      this.jobKey = JOBS[want] ? want : fallback;
+      if (want && !JOBS[want]) console.warn("[Game] \u4E0D\u8A8D\u8B58\u7684\u8077\u696D \u2192", want, "\u6539\u7528", this.jobKey);
+      this.mapKey = data.map || sv.map || "mat";
+      this.map = getMap(this.mapKey) || getMap("mat");
+      this.mapKey = this.map.key || this.mapKey;
       setBank2(this.mapKey);
       this.seedIn = Number(data.seed) || 0;
     }
@@ -12539,11 +12549,36 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         if (scene.fitCamera) scene.fitCamera();
         return;
       }
+      cam.setSize(scene.scale.width, scene.scale.height);
       cam.setZoom(OS);
-      cam.centerOn(DW / 2, DH / 2);
+      cam.setScroll(0, 0);
     });
     return origCreate.call(this, scene);
   };
+  window.__loaderFuse = "v57";
+  var __stuck = /* @__PURE__ */ new Map();
+  setInterval(() => {
+    const g = window.game;
+    if (!g || !g.isBooted) return;
+    g.scene.getScenes(true).forEach((s) => {
+      const l = s.load;
+      if (!l || !l.isLoading()) {
+        __stuck.delete(s.scene.key);
+        return;
+      }
+      const done = (l.totalComplete || 0) + (l.totalFailed || 0);
+      const prev = __stuck.get(s.scene.key);
+      const n2 = prev && prev.done === done ? prev.n + 1 : 1;
+      __stuck.set(s.scene.key, { done, n: n2 });
+      if (n2 >= 6) {
+        console.warn("[loader] fuse", s.scene.key, done, l.totalToLoad);
+        l.totalComplete = Math.max(0, (l.totalToLoad || 0) - (l.totalFailed || 0));
+        l.state = Phaser.Loader.LOADER_COMPLETE;
+        l.emit(Phaser.Loader.Events.COMPLETE);
+        __stuck.delete(s.scene.key);
+      }
+    });
+  }, 700);
   setOS(DPR * (Math.min(window.innerWidth / DW, window.innerHeight / DH) || 1));
   window.game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -12592,6 +12627,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       window.game.events.once("ready", applyFit);
       return;
     }
+    if (window.game.scene.getScenes(true).every((s) => s.scene.key === "Boot")) return;
     const w = Math.max(320, window.innerWidth || 1280);
     const h = Math.max(320, window.innerHeight || 720);
     const sc = window.game.scale;
@@ -12605,12 +12641,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       window.game.scene.scenes.forEach((s) => {
         const c = s.cameras && s.cameras.main;
         if (!c) return;
+        c.setSize(sc.width, sc.height);
         if (s.scene.key === "Game") {
           if (s.fitCamera) s.fitCamera();
           return;
         }
         c.setZoom(OS);
-        c.centerOn(DW / 2, DH / 2);
+        c.setScroll(0, 0);
       });
     } finally {
       fitBusy = false;
@@ -12621,9 +12658,16 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   };
   window.addEventListener("resize", applyFit);
   window.addEventListener("orientationchange", () => setTimeout(applyFit, 120));
-  applyFit();
+  window.game.events.once("ready", () => {
+    setTimeout(() => {
+      const st = window.game.scene.getScene("Title").sys.settings.status;
+      if (st === 0 || st === 1) window.game.scene.start("Title");
+      window.game.scene.stop("Boot");
+      applyFit();
+    }, 250);
+  });
   window.addEventListener("load", applyFit);
-  [120, 400, 900].forEach((ms) => setTimeout(applyFit, ms));
+  [600, 1500, 3e3].forEach((ms) => setTimeout(applyFit, ms));
   if (location.search.includes("audit")) {
     window.__layoutWarn = [];
     setInterval(() => {

@@ -1,4 +1,4 @@
-import { DW, DH } from './design.js';
+import { DW, DH, OS } from './design.js';
 // 共用小工具：按鈕、面板、字體。想改按鈕外觀只需改這裡。
 export const FONT = 'system-ui, -apple-system, "Microsoft JhengHei", "PingFang TC", sans-serif';
 
@@ -48,9 +48,20 @@ export function center(scene, container) {
   // ★ 相機 zoom ≥ 1 時，容器座標係「世界單位」。cam.midPoint 只在 preRender 更新，
   //   剛改完 zoom 那一個 tick 讀到的是舊值（會導致整個畫面貼右）；所以直接計。
   const put = () => {
+    // ★ 先把相機鎖死在「世界 = 0..1280 × 0..720」：改 zoom 而不重算 scroll，
+    //   相機會看住世界外面（scrollX = −296），全部內容就向右俰 300 單位。
     const cam = scene.cameras.main;
-    const mx = cam.scrollX + cam.width / (2 * cam.zoom);
-    const my = cam.scrollY + cam.height / (2 * cam.zoom);
+    cam.setSize(scene.scale.width, scene.scale.height);
+    cam.setZoom(OS);
+    // ★ 唔用 centerOn：它會用「嗰一刻」的 zoom 計 scroll，如果 zoom 未應用，
+    //   scroll 就會停在 1× 的值（−296），整個畫面右俰 296 單位。
+    //   世界永遠是 0..1280×0..720，重設 scroll = 0 就一定正確。
+    cam.setScroll(0, 0);
+    // ★ 世界座標永遠剛好 1280×720（相機 zoom = OS、viewport = gameSize）。
+    //   以前用 cam.width/(2*zoom) 計，但 cam.width 有時係 stale 的 CSS 值（1040），
+    //   唔係 buffer 值（1872），結果整塊內容只放到畫面 55% 位置 —— 所有東西
+    //   偏左上的根源。設計空間既然是常數，就直接用常數。
+    const mx = DW / 2, my = DH / 2;
     container.setPosition(mx, my);
     // ★ 容器的「原點」唔一定係內容的視覺中心：LevelUp 由 y = -260 開始排到 +700，
     //   只設原點就等於整塊向上偏。用 local bounds 把視覺中心對齊畫面中心。
@@ -62,9 +73,9 @@ export function center(scene, container) {
   };
   put();
   // ★ 內容通常係喺 center() 之後才逐個 add 入去，所以第一次 put() 量到嘅 bounds 係空嘅。
-  //   延後再量一次，才能把「視覺中心」對齊畫面中心（否則整個區塊會偏埋一邊）。
-  scene.time.delayedCall(0, put);
-  scene.time.delayedCall(80, put);
+  //   延後再量幾次，才能把「視覺中心」對齊畫面中心（否則整個區塊會偏埋一邊）。
+  //   多幾輪係因為有些場景在 create() 後仍然持續 add（標題畫面就是）。
+  [0, 80, 240, 600, 1200].forEach(ms => scene.time.delayedCall(ms, put));
   // resize 事件只在用戶拖窗時觸發；開關 DevTools、轉向、手機地址欄收合都會改變
   // 可視高度卻不一定發 resize。ResizeObserver 籫住得到這些情況。
   if (typeof ResizeObserver !== 'undefined' && !scene.__ro) {

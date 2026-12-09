@@ -41,10 +41,19 @@ function rng(seed) {
 export class GameScene extends Phaser.Scene {
   constructor() { super('Game'); }
 
-  init(data) {
-    this.jobKey = data.job || 'warrior';
-    this.mapKey = data.map || 'mat';
-    this.map = getMap(this.mapKey);
+  init(data = {}) {
+    // ★ 保衛：任何呼叫點（復活、暫停、舊 save、鏈結）都可能沒帶 job，
+    //   或者帶了改名前就的 key。以前直接讀 JOBS[key].hp → create() 拋錯，
+    //   場景停在半途，畫面就是「黑底背景 + 一顆按鈕」的假死機。
+    const sv = load();
+    const fallback = ['warrior', 'swordsman'].find(k => JOBS[k]) || Object.keys(JOBS)[0];
+    const want = data.job || sv.job;
+    this.jobKey = JOBS[want] ? want : fallback;
+    if (want && !JOBS[want]) console.warn('[Game] 不認識的職業 →', want, '改用', this.jobKey);
+
+    this.mapKey = data.map || sv.map || 'mat';
+    this.map = getMap(this.mapKey) || getMap('mat');
+    this.mapKey = this.map.key || this.mapKey;
     setBank(this.mapKey);        // 數學圖就出數學題
     this.seedIn = Number(data.seed) || 0;
   }

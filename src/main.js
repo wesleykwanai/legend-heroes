@@ -133,6 +133,7 @@ if (window.game.canvas) window.game.canvas.style.imageRendering = 'auto';
 //   設計空間固定高 720；寬度 = 720 × 視窗寬高比，所以設計空間比例永遠等於視窗。
 //   Scale.FIT 再把畫布等比縮放到填滿視窗 → 兩軸縮放比相同 → 冇黑邊、冇拉伸、冇偏移。
 //   所有場景／UI／點擊區一律用「設計單位」：1280×720 的版面在任何螢幕都是同一比例。
+const DESIGN_W = 1280;
 const DESIGN_H = 720;
 let fitBusy = false;
 const applyFit = () => {
@@ -142,13 +143,20 @@ const applyFit = () => {
   if (!window.game.isBooted) { window.game.events.once('ready', applyFit); return; }
   const w = Math.max(320, window.innerWidth || 1280);
   const h = Math.max(320, window.innerHeight || 720);
-  // 設計寬度 = 720 × 視窗寬高比（夾 320–2400）：縮放比在兩軸相同，所以永遠不會變形。
-  const designW = Math.min(2400, Math.max(320, Math.round(DESIGN_H * w / h)));
+  // ★ 設計空間永遠係 1280×720 —— 所有場景、HUD、點擊區都係按呢個尺寸寫死座標。
+  //   舊版把設計寬度跟視窗比例變（720 × aspect），結果畫面被拉闊，但場景內的
+  //   座標仍然按 1280 寫死 → 所有東西比例全錯、偏左、底部超界。設計空間一固定，
+  //   比例就永遠等於作者當初畫嘅樣，窄屏／闊屏只係上下或左右留暗邊。
   const sc = window.game.scale;
-  if (sc.width !== designW || sc.height !== DESIGN_H) {
-    fitBusy = true;
-    try { sc.setGameSize(designW, DESIGN_H); } finally { fitBusy = false; }
-  }
+  fitBusy = true;
+  try {
+    if (sc.width !== DESIGN_W || sc.height !== DESIGN_H) sc.setGameSize(DESIGN_W, DESIGN_H);
+    // 餵真實視窗尺寸：updateScale() 係用「上一次」量到嘅 parentSize 計，
+    // 唔餵就會停在舊尺寸（「得中間一小格」）。
+    sc.setParentSize(w, h);
+    sc.refresh();
+  } finally { fitBusy = false; }
+  window.__fit = { w, h, design: [sc.width, sc.height], css: [sc.canvas.style.width, sc.canvas.style.height] };
   // DOM 版 HUD 用 CSS px，所以要自己跟視窗縮放
   const ui = Math.max(0.72, Math.min(1.15, Math.min(w / 1280, h / 720)));
   document.documentElement.style.setProperty('--ui', ui.toFixed(3));

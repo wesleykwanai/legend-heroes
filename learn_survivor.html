@@ -12566,6 +12566,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     ]
   });
   if (window.game.canvas) window.game.canvas.style.imageRendering = "auto";
+  var DESIGN_W = 1280;
   var DESIGN_H = 720;
   var fitBusy = false;
   var applyFit = () => {
@@ -12576,16 +12577,16 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     }
     const w = Math.max(320, window.innerWidth || 1280);
     const h = Math.max(320, window.innerHeight || 720);
-    const designW = Math.min(2400, Math.max(320, Math.round(DESIGN_H * w / h)));
     const sc = window.game.scale;
-    if (sc.width !== designW || sc.height !== DESIGN_H) {
-      fitBusy = true;
-      try {
-        sc.setGameSize(designW, DESIGN_H);
-      } finally {
-        fitBusy = false;
-      }
+    fitBusy = true;
+    try {
+      if (sc.width !== DESIGN_W || sc.height !== DESIGN_H) sc.setGameSize(DESIGN_W, DESIGN_H);
+      sc.setParentSize(w, h);
+      sc.refresh();
+    } finally {
+      fitBusy = false;
     }
+    window.__fit = { w, h, design: [sc.width, sc.height], css: [sc.canvas.style.width, sc.canvas.style.height] };
     const ui = Math.max(0.72, Math.min(1.15, Math.min(w / 1280, h / 720)));
     document.documentElement.style.setProperty("--ui", ui.toFixed(3));
   };

@@ -1,4 +1,4 @@
-import { BootScene } from './scenes/BootScene.js';
+﻿import { BootScene } from './scenes/BootScene.js';
 import { TitleScene } from './scenes/TitleScene.js';
 import { SelectScene } from './scenes/SelectScene.js';
 import { MapScene } from './scenes/MapScene.js';
@@ -135,9 +135,9 @@ setInterval(() => {
   });
 }, 700);
 
-// 相機 zoom = OS —— 1 設計單位 → OS 個 buffer 像素，畫面永遠剛好 1280×720 個設計單位。
-setOS(DPR * (Math.min(window.innerWidth / DW, window.innerHeight / DH) || 1));
-
+// 過取樣倍率只跟顯示密度走，跟視窗尺寸無關（以前乘視窗比例，一改窗就成套錯）。
+// 固定 0.5 級距，像素風不會出現半像素糊邊。
+setOS(Math.max(1, Math.min(2, Math.round(DPR * 2) / 2)));
 window.game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
@@ -177,56 +177,24 @@ window.game = new Phaser.Game({
 // 貼圖是 1:1 繪製，改成 auto 只影響最終 blit，像素圖不會模糊，字則變平滑。
 if (window.game.canvas) window.game.canvas.style.imageRendering = 'auto';
 
-// ── 縮放：由 Phaser 自己計「最適合解析度」 ─────────────────
-//   設計空間固定高 720；寬度 = 720 × 視窗寬高比，所以設計空間比例永遠等於視窗。
-//   Scale.FIT 再把畫布等比縮放到填滿視窗 → 兩軸縮放比相同 → 冇黑邊、冇拉伸、冇偏移。
-//   所有場景／UI／點擊區一律用「設計單位」：1280×720 的版面在任何螢幕都是同一比例。
-let fitBusy = false;
-const applyFit = () => {
-  if (fitBusy) return;
-  // ★ 未 boot 完唔可以碰 ScaleManager：會在場景初始化中途改尺寸，令 Boot 的
-  //   scene.start('Title') 失效（畫面停在 Boot、黑屏）。等 ready 再算。
-  if (!window.game.isBooted) { window.game.events.once('ready', applyFit); return; }
-  // ★ 開機階段（只有 Boot 活躍）絶對不要 resize：setGameSize 會重排場景，
-  //   Boot.create 剛 queue 的 scene.start('Title') 會被清掉 → 卡死在 Boot 黑屏。
-  if (window.game.scene.getScenes(true).every(s => s.scene.key === 'Boot')) return;
-  const w = Math.max(320, window.innerWidth || 1280);
-  const h = Math.max(320, window.innerHeight || 720);
-  // ★ 設計空間永遠係 1280×720 —— 所有場景、HUD、點擊區都係按呢個尺寸寫死座標。
-  //   舊版把設計寬度跟視窗比例變（720 × aspect），結果畫面被拉闊，但場景內的
-  //   座標仍然按 1280 寫死 → 所有東西比例全錯、偏左、底部超界。設計空間一固定，
-  //   比例就永遠等於作者當初畫嘅樣，窄屏／闊屏只係上下或左右留暗邊。
-  const sc = window.game.scale;
-  fitBusy = true;
-  try {
-    // OS（過取樣倍率）= DPR × 最適合縮放比。buffer = 1280×720 × OS，畫面永遠是
-    // 1280×720 個設計單位，但 buffer 像素數等於螢幕物理像素 → 4K 屏也不會糊。
-    setOS(DPR * Math.min(w / DW, h / DH));
-    const gw = Math.round(DW * OS), gh = Math.round(DH * OS);
-    if (sc.width !== gw || sc.height !== gh) sc.setGameSize(gw, gh);
-    // 餵真實視窗尺寸：updateScale() 係用「上一次」量到嘅 parentSize 計，
-    // 唔餵就會停在舊尺寸（「得中間一小格」）。
-    sc.setParentSize(w, h);
-    sc.refresh();
-    // ★ 相機 viewport 必須同步成 buffer 尺寸。setGameSize 之後相機有機會停在舊值
-    //   （1040 CSS），於是相机只覆蓋半個畫面，而 center() 又用錯尺寸計中心。
-    //   以後一個來源：相機 viewport = gameSize buffer，zoom = OS。
-    window.game.scene.scenes.forEach(s => {
-      const c = s.cameras && s.cameras.main;
-      if (!c) return;
-      c.setSize(sc.width, sc.height);
-      if (s.scene.key === 'Game') { if (s.fitCamera) s.fitCamera(); return; }
-      c.setZoom(OS);
-      c.setScroll(0, 0);
-    });
-  } finally { fitBusy = false; }
-  window.__fit = { w, h, design: [sc.width, sc.height], css: [sc.canvas.style.width, sc.canvas.style.height] };
-  // DOM 版 HUD 用 CSS px，所以要自己跟視窗縮放
-  const ui = Math.max(0.72, Math.min(1.15, Math.min(w / 1280, h / 720)));
+// ── 縮放：完全交給 Phaser Scale.FIT ───────────────────────
+// 設計空間永遠 1280×720；FIT 負責等比縮放＋置中，畫布永遠不會超出視窗，
+// 所以「內容擠左邊／右邊被切」在結構上不可能再發生。
+// 舊版自己算 setGameSize + setParentSize + refresh + 逐場景改相機 viewport，
+// 任何一步次序或時機錯（尤其是開機階段）就會被切；整套刪掉。
+const updateDomScale = () => {
+  const w = window.innerWidth || DW, h = window.innerHeight || DH;
+  const ui = Math.max(0.72, Math.min(1.15, Math.min(w / DW, h / DH)));
   document.documentElement.style.setProperty('--ui', ui.toFixed(3));
+  window.__fit = {
+    w, h,
+    design: [window.game.scale.width, window.game.scale.height],
+    css: [window.game.canvas.style.width, window.game.canvas.style.height],
+  };
 };
-window.addEventListener('resize', applyFit);
-window.addEventListener('orientationchange', () => setTimeout(applyFit, 120));
+window.addEventListener('resize', updateDomScale);
+window.addEventListener('orientationchange', () => setTimeout(updateDomScale, 120));
+window.game.events.once('ready', updateDomScale);
 // 首次尺寸計算要等 Boot 完成、Title 接手之後（見 applyFit 內的 Boot 守衛）
 // ★ 保險：萬一 Boot.create() 內的 scene.start('Title') 冇生效（開機階段被
 //   setGameSize／排程互相干擾，實際發生過——開機停在空畫面、點什麼都冇反應），
@@ -236,11 +204,8 @@ window.game.events.once('ready', () => {
     const st = window.game.scene.getScene('Title').sys.settings.status;
     if (st === 0 || st === 1) window.game.scene.start('Title');
     window.game.scene.stop('Boot');   // 唔停嘅話它會一直留在活躍清單
-    applyFit();
   }, 250);
 });
-window.addEventListener('load', applyFit);
-[600, 1500, 3000].forEach(ms => setTimeout(applyFit, ms));
 
 // ── 版面自檢（?audit）：每秒掃一次所有場景，任何「離畫面中心太遠」的容器都記下 ──
 // 呢個 bug 類型出現過兩次（quiz 面板、其他場景），所以做成常設工具：

@@ -12579,7 +12579,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       }
     });
   }, 700);
-  setOS(DPR * (Math.min(window.innerWidth / DW, window.innerHeight / DH) || 1));
+  setOS(Math.max(1, Math.min(2, Math.round(DPR * 2) / 2)));
   window.game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: "game",
@@ -12620,54 +12620,27 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     ]
   });
   if (window.game.canvas) window.game.canvas.style.imageRendering = "auto";
-  var fitBusy = false;
-  var applyFit = () => {
-    if (fitBusy) return;
-    if (!window.game.isBooted) {
-      window.game.events.once("ready", applyFit);
-      return;
-    }
-    if (window.game.scene.getScenes(true).every((s) => s.scene.key === "Boot")) return;
-    const w = Math.max(320, window.innerWidth || 1280);
-    const h = Math.max(320, window.innerHeight || 720);
-    const sc = window.game.scale;
-    fitBusy = true;
-    try {
-      setOS(DPR * Math.min(w / DW, h / DH));
-      const gw = Math.round(DW * OS), gh = Math.round(DH * OS);
-      if (sc.width !== gw || sc.height !== gh) sc.setGameSize(gw, gh);
-      sc.setParentSize(w, h);
-      sc.refresh();
-      window.game.scene.scenes.forEach((s) => {
-        const c = s.cameras && s.cameras.main;
-        if (!c) return;
-        c.setSize(sc.width, sc.height);
-        if (s.scene.key === "Game") {
-          if (s.fitCamera) s.fitCamera();
-          return;
-        }
-        c.setZoom(OS);
-        c.setScroll(0, 0);
-      });
-    } finally {
-      fitBusy = false;
-    }
-    window.__fit = { w, h, design: [sc.width, sc.height], css: [sc.canvas.style.width, sc.canvas.style.height] };
-    const ui = Math.max(0.72, Math.min(1.15, Math.min(w / 1280, h / 720)));
+  var updateDomScale = () => {
+    const w = window.innerWidth || DW, h = window.innerHeight || DH;
+    const ui = Math.max(0.72, Math.min(1.15, Math.min(w / DW, h / DH)));
     document.documentElement.style.setProperty("--ui", ui.toFixed(3));
+    window.__fit = {
+      w,
+      h,
+      design: [window.game.scale.width, window.game.scale.height],
+      css: [window.game.canvas.style.width, window.game.canvas.style.height]
+    };
   };
-  window.addEventListener("resize", applyFit);
-  window.addEventListener("orientationchange", () => setTimeout(applyFit, 120));
+  window.addEventListener("resize", updateDomScale);
+  window.addEventListener("orientationchange", () => setTimeout(updateDomScale, 120));
+  window.game.events.once("ready", updateDomScale);
   window.game.events.once("ready", () => {
     setTimeout(() => {
       const st = window.game.scene.getScene("Title").sys.settings.status;
       if (st === 0 || st === 1) window.game.scene.start("Title");
       window.game.scene.stop("Boot");
-      applyFit();
     }, 250);
   });
-  window.addEventListener("load", applyFit);
-  [600, 1500, 3e3].forEach((ms) => setTimeout(applyFit, ms));
   if (location.search.includes("audit")) {
     window.__layoutWarn = [];
     setInterval(() => {

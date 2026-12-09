@@ -114,7 +114,7 @@ export class ResultScene extends Phaser.Scene {
         }).setOrigin(0.5));
       }
     } else if (rq) {
-      c.add(this.add.text(0, 182, '本局未答題（倒下時可挑戰復活題）', {
+      c.add(this.add.text(0, 182, '本局未答題　—　地圖上的 ◇ 裂隙可以自選挑戰', {
         fontFamily: FONT, fontSize: '18px', color: '#8fa3c8',
       }).setOrigin(0.5));
     }

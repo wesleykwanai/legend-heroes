@@ -16,7 +16,11 @@ import { getBank } from './bank.js';
 let bankKey = 'mat';
 export function setBank(key) { if (key) bankKey = key; }
 export function currentBank() { return getBank(bankKey); }
-function B() { return getBank(bankKey); }
+function B() {
+  const b = getBank(bankKey);
+  // 該科目題庫空了（或其他科目的地圖）→ 用數學題庫頂住，絕不出空白畫面
+  return b && b.list && b.list.length ? b : getBank('mat');
+}
 
 const KEY = 'learn_survivor_progress_v1';
 const GAP = [2, 3, 6, 12, 24];   // box 0..4：相隔幾多次出題機會就再抽

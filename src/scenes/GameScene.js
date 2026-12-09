@@ -10,6 +10,7 @@ import { makeRng, seedText } from '../systems/rng.js';
 import { DDA, COMBO, REVIVE } from '../data/config.js';
 import { Spawner } from '../systems/spawner.js';
 import { Fx } from '../systems/fx.js';
+import { Fissure } from '../systems/fissure.js';
 import { clears } from '../systems/board.js';
 import { Crates } from '../systems/crates.js';
 import { BlackHole } from '../systems/blackhole.js';
@@ -183,6 +184,7 @@ export class GameScene extends Phaser.Scene {
     });
     this.stick = new Stick();
     this.stick.show();
+    this.fissures = new Fissure(this);
     this.crates = new Crates(this);
     this.blackhole = new BlackHole(this);
     this.input.keyboard.on('keydown-ESC', () => this.togglePause());
@@ -222,6 +224,7 @@ export class GameScene extends Phaser.Scene {
     this.elapsed += dt;
 
     this.ms += delta;
+    this.fissures.update();
     this.crates.update();
     this.blackhole.update();
 
@@ -442,6 +445,7 @@ export class GameScene extends Phaser.Scene {
   // 理由：獎勵綁數值 = 數學差的孩子永遠弱 = 學到的無助。
   rewardControl() {
     awardAnswer();                      // 答對 → 累計 3 題換 1 張重擲券
+    this.fissures.onCorrect();          // 答對 → 懈怠 -1 層（並由裂隙系統回血）
     this.invulnUntil = this.ms + 3000;
     for (const k of Object.keys(this.cd)) this.cd[k] = 0;
     this.cameras.main.flash(140, 130, 255, 200);
@@ -1154,6 +1158,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   gainXp(n) {
+    n = n * (1 - this.fissures.xpPenalty());   // 懈怠疊層：經驗變慢（軟推力）
     this.xp += n;
     let need = this.xpNeedFor();
     while (this.xp >= need) {
@@ -1295,6 +1300,7 @@ export class GameScene extends Phaser.Scene {
     if (this.cameras.main.zoom !== OS) this.cameras.main.zoomTo(OS, 200);
     this.scene.resume();
     this.stick.show();
+    this.fissures.refill();
     this.checkPending();
   }
 

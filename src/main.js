@@ -107,34 +107,7 @@ Phaser.Scenes.SceneManager.prototype.create = function (scene) {
   return origCreate.call(this, scene);
 };
 
-// ── Loader 保險絲 ─────────────────────────────────────// 症狀：畫面停在「Loading…」、click 任何東西都冇反應。
-// 原因：某個圖載入失敗／被取消，檔案被抽走但冇發 complete 或 error，
-//       Loader 就永遠卡在「loading」状態，場景永遠進不到 create()。
-// 處理：每 0.7 秒檢查一次，如果已經冇任何檔案在排隊或傳輸中，
-//       但總數仍然對不上，就直接補數兼發 complete。寧可少一張圖，不可卡死。
-window.__loaderFuse = 'v57';
-const __stuck = new Map();
-setInterval(() => {
-  const g = window.game;
-  if (!g || !g.isBooted) return;
-  g.scene.getScenes(true).forEach(s => {
-    const l = s.load;
-    if (!l || !l.isLoading()) { __stuck.delete(s.scene.key); return; }
-    // 只有完全冇進展（4 秒多）才動手，正常載入不受影響。
-    const done = (l.totalComplete || 0) + (l.totalFailed || 0);
-    const prev = __stuck.get(s.scene.key);
-    const n = prev && prev.done === done ? prev.n + 1 : 1;
-    __stuck.set(s.scene.key, { done, n });
-    if (n >= 6) {
-      console.warn('[loader] fuse', s.scene.key, done, l.totalToLoad);
-      l.totalComplete = Math.max(0, (l.totalToLoad || 0) - (l.totalFailed || 0));
-      l.state = Phaser.Loader.LOADER_COMPLETE;
-      l.emit(Phaser.Loader.Events.COMPLETE);
-      __stuck.delete(s.scene.key);
-    }
-  });
-}, 700);
-
+// 保險絲已移除：它會在慢網絡下提早 emit complete，令所有貼圖變成綠色格仔。
 // 過取樣倍率只跟顯示密度走，跟視窗尺寸無關（以前乘視窗比例，一改窗就成套錯）。
 // 固定 0.5 級距，像素風不會出現半像素糊邊。
 setOS(Math.max(1, Math.min(2, Math.round(DPR * 2) / 2)));

@@ -12555,30 +12555,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     });
     return origCreate.call(this, scene);
   };
-  window.__loaderFuse = "v57";
-  var __stuck = /* @__PURE__ */ new Map();
-  setInterval(() => {
-    const g = window.game;
-    if (!g || !g.isBooted) return;
-    g.scene.getScenes(true).forEach((s) => {
-      const l = s.load;
-      if (!l || !l.isLoading()) {
-        __stuck.delete(s.scene.key);
-        return;
-      }
-      const done = (l.totalComplete || 0) + (l.totalFailed || 0);
-      const prev = __stuck.get(s.scene.key);
-      const n2 = prev && prev.done === done ? prev.n + 1 : 1;
-      __stuck.set(s.scene.key, { done, n: n2 });
-      if (n2 >= 6) {
-        console.warn("[loader] fuse", s.scene.key, done, l.totalToLoad);
-        l.totalComplete = Math.max(0, (l.totalToLoad || 0) - (l.totalFailed || 0));
-        l.state = Phaser.Loader.LOADER_COMPLETE;
-        l.emit(Phaser.Loader.Events.COMPLETE);
-        __stuck.delete(s.scene.key);
-      }
-    });
-  }, 700);
   setOS(Math.max(1, Math.min(2, Math.round(DPR * 2) / 2)));
   window.game = new Phaser.Game({
     type: Phaser.AUTO,

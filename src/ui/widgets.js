@@ -53,10 +53,9 @@ export function center(scene, container) {
     const cam = scene.cameras.main;
     cam.setSize(scene.scale.width, scene.scale.height);
     cam.setZoom(OS);
-    // ★ 唔用 centerOn：它會用「嗰一刻」的 zoom 計 scroll，如果 zoom 未應用，
-    //   scroll 就會停在 1× 的值（−296），整個畫面右俰 296 單位。
-    //   世界永遠是 0..1280×0..720，重設 scroll = 0 就一定正確。
-    cam.setScroll(0, 0);
+    // ★ 世界 0..1280 要對齊視窗左上：Phaser 的 worldView.x = scrollX + (w − w/zoom)/2，
+    //   所以 scrollX = −(w − w/zoom)/2；設 0 就會看到 296..1576（全部內容偏右）。
+    cam.setScroll(-(cam.width - cam.width / cam.zoom) / 2, -(cam.height - cam.height / cam.zoom) / 2);
     // ★ 世界座標永遠剛好 1280×720（相機 zoom = OS、viewport = gameSize）。
     //   以前用 cam.width/(2*zoom) 計，但 cam.width 有時係 stale 的 CSS 值（1040），
     //   唔係 buffer 值（1872），結果整塊內容只放到畫面 55% 位置 —— 所有東西

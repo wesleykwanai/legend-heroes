@@ -103,7 +103,11 @@ Phaser.Scenes.SceneManager.prototype.create = function (scene) {
     if (scene.scene.key === 'Game') { if (scene.fitCamera) scene.fitCamera(); return; }
     cam.setSize(scene.scale.width, scene.scale.height);
     cam.setZoom(OS);
-    cam.setScroll(0, 0);
+    // ★ 世界 0..1280 要對齊視窗左上角：Phaser 的 worldView.x = scrollX + (w − w/zoom)/2，
+    //   所以 scrollX 必須是 −(w − w/zoom)/2，唔係 0（設 0 就會看到 296..1576）。
+    const ix = -(cam.width - cam.width / cam.zoom) / 2;
+    const iy = -(cam.height - cam.height / cam.zoom) / 2;
+    cam.setScroll(ix, iy);
   });
   return origCreate.call(this, scene);
 };

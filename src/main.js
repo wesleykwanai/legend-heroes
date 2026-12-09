@@ -65,7 +65,8 @@ const importedProgress = applyFromHash();
 class CrispText extends Phaser.GameObjects.Text {
   constructor(scene, x, y, text, style) {
     super(scene, x, y, text, style);
-    this.setResolution(DPR);
+    // OS 倍過取樣之下，字要再乘 OS 才不會被相機放大時糊掉。
+    this.setResolution(DPR * OS);
   }
   updateText(runPostMerge) {
     super.updateText(runPostMerge);
@@ -107,9 +108,9 @@ Phaser.Scenes.SceneManager.prototype.create = function (scene) {
   return origCreate.call(this, scene);
 };
 
-// buffer 永遠 = 設計尺寸（1280×720），唔再乘 DPR／過取樣倍率。
-// 教訓：OS≠1 時 gameSize 變 2560×1440，但場景、相機、scale.width 三處對不上，
-// 結果畫面只顯示其中一角（「內容擠一邊／被切一半」）。1 設計單位 = 1 buffer 像素最穩。
+// buffer = 設計尺寸 × OS（OS 見 ui/design.js，1 或 2）。
+// 世界永遠 1280×720：相機 zoom = OS、viewport = buffer，所以 worldView = buffer/OS = 1280×720。
+// 以前 OS 對不上是因為只改了 gameSize 沒有同步相機 zoom；現在兩邊都只由 OS 決定。
 window.game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
@@ -122,8 +123,8 @@ window.game = new Phaser.Game({
     // expandParent 會令 Phaser 用畫布尺寸去改父容器，再影響下一次計算 → 尺寸會越縮越細。
     // 父容器 #game 已經是視窗大小，不需要它去動。
     expandParent: false,
-    width: DW,
-    height: DH,
+    width: Math.round(DW * OS),
+    height: Math.round(DH * OS),
   },
   physics: {
     default: 'arcade',

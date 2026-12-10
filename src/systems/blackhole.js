@@ -50,8 +50,9 @@ export class BlackHole {
     makeTexture(scene);
 
     // 引路箭頭：黑洞離好遠（最高 620px），小朋友根本看不到
-    this.arrow = scene.add.triangle(0, 0, 0, -13, 24, 0, 0, 13, 0x9d6bff, 1)
+    this.arrow = scene.add.triangle(0, 0, 0, -16, 30, 0, 0, 16, 0xd9b3ff, 1)
       .setDepth(999997).setVisible(false);
+    this.arrow.setStrokeStyle(1.5, 0xffffff, 0.8);   // 白色邊：貼在角色旁邊也看得清
   }
 
   update() {
@@ -80,8 +81,11 @@ export class BlackHole {
     if (s.running) {
       const d = Phaser.Math.Distance.Between(this.cur.spr.x, this.cur.spr.y, s.player.x, s.player.y);
       const ang = Phaser.Math.Angle.Between(s.player.x, s.player.y, this.cur.spr.x, this.cur.spr.y);
-      this.arrow.setPosition(s.player.x + Math.cos(ang) * 170, s.player.y + Math.sin(ang) * 170)
-        .setRotation(ang).setVisible(d > SUCK_R);
+      // 提示吸附在角色頭上，跟住角色行（唔係寫死在畫面某個位）
+      this.arrow.setPosition(s.player.x, s.player.y - 104)
+        .setRotation(ang)
+        .setScale(1 + 0.12 * Math.sin(s.time.now / 150))
+        .setVisible(d > SUCK_R);
       if (d < SUCK_R) this.suck();
     }
   }

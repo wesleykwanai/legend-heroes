@@ -178,6 +178,59 @@ window.game.events.once('ready', updateDomScale);
 //   結果一整個開機從未建立貼圖 → 整個畫面都是錄色格仔（missing texture）。
 //   BootScene.create() 自己會 scene.start('Title')，不需要備份。
 
+// ── QA 用：?manual 手動推 frame（headless／背景分頁 RAF 唔跑，但 game.step 仍然會渲染）──
+if (location.search.includes('manual')) {
+  const t0 = performance.now();
+  let n = 0;
+  setInterval(() => { const gg = window.game; if (gg) gg.step(t0 + (n++) * 16.7, 16.7); }, 3);
+}
+
+// ── QA 用：?demo=fissure 自動跳到裂隙答題的「答對回饋」並停住（截圖驗版面） ──
+if (location.search.includes('demo=fissure')) {
+  let stage = 0, answered = false;
+  setInterval(() => {
+    const g = window.game;
+    if (!g || !g.scene) return;
+    const s = g.scene.getScene('Game');
+    if (stage === 0) {
+      if (g.scene.isActive('Title')) g.scene.start('Game', { job: 'swordsman', map: 'mat', seed: 606 });
+      if (s) s.openLevelUp = () => {};                  // 停升級，直接去裂隙
+      if (g.scene.isActive('LevelUp')) { g.scene.stop('LevelUp'); g.scene.resume('Game'); }
+      if (s && s.scene.isActive()) stage = 2;           // Game 跑起就等答題
+      return;
+    }
+    if (stage === 1) { stage = 2; return; }
+    if (stage === 2) {
+      const q = g.scene.getScene('Quiz');
+      if (!answered && g.scene.isActive('Quiz') && q && q.q) {
+        answered = true; q.close = () => {}; q.answer(q.q.k); return;
+      }
+      const r = g.scene.getScene('Revive');
+      if (!answered && g.scene.isActive('Revive') && r && r.qs) { answered = true; r.answer(r.qs[r.idx].k); return; }
+      if (!answered && s && g.scene.isActive('Game')) { try { g.scene.launch('Quiz', { game: s }); } catch (e) {} }
+    }
+  }, 60);
+}
+
+// ── QA 用：?demo=quiz 只開答題面板並停在「答對回饋」畫面（截圖驗版面） ──
+if (location.search.includes('demo=quiz')) {
+  let answered = false;
+  setInterval(() => {
+    const g = window.game;
+    if (!g || !g.scene) return;
+    const q = g.scene.getScene('Quiz');
+    if (!g.scene.isActive('Quiz')) {
+      if (g.scene.isActive('Title')) { try { g.scene.start('Quiz', { game: null }); } catch (e) {} }
+      return;
+    }
+    if (!answered && q && q.q) {
+      answered = true;
+      q.close = () => {};
+      q.answer(q.q.k);
+    }
+  }, 60);
+}
+
 // ── 版面自檢（?audit）：每秒掃一次所有場景，任何「離畫面中心太遠」的容器都記下 ──
 // 呢個 bug 類型出現過兩次（quiz 面板、其他場景），所以做成常設工具：
 //   開 ?audit，玩一輪，然後在 console 打 window.__layoutWarn 就見到清單。

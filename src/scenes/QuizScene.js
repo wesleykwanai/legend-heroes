@@ -125,9 +125,8 @@ export class QuizScene extends Phaser.Scene {
     const panel = this.add.container(0, 0).setScale(S);
     center(this, panel);
 
-    const py = this.M ? -this.MH / 2 + 44 : 120;
-    const gap1 = this.M ? 44 : 46;
-    const gap2 = this.M ? 88 : 100;
+    // 排版一律「由上往下累加實測高度」，不再用寫死 py/gap ——
+    // 寫死偏移遇上多行（例如標題要換行）就會重疊。
     const wrapW = this.M ? this.MW - 80 : 860;
     // C3 熟練度可見化：接在同一行尾，**不可以用 \n** ——
     // 面板內座標是寫死的，多一行會把下面「正確答案」擠出邊框。
@@ -136,26 +135,34 @@ export class QuizScene extends Phaser.Scene {
       ? `✅ 答對！${rec.streak > 1 ? `連對 ${rec.streak} 次　` : ''}減傷 25%（4 秒）+ 攻擊 +30%（6 秒）`
         + (uc ? `　·　「${this.q.unit}」${uc} 題` : '')
       : (i === -1 ? '⏰ 時間到' : '❌ 答錯了');
-    panel.add(this.add.text(0, py, head, {
+    const headT = this.add.text(0, 0, head, {
       fontFamily: FONT, fontSize: this.M ? '20px' : '27px',
       color: right ? '#8bffd0' : '#ffb0b0', fontStyle: 'bold',
-      wordWrap: { width: this.M ? this.MW - 60 : 0 }, align: 'center',
-    }).setOrigin(0.5));
+      wordWrap: { width: this.M ? this.MW - 60 : 840 }, align: 'center',
+    }).setOrigin(0.5);
+    panel.add(headT);
 
-    panel.add(this.add.text(0, py + gap1, '正確答案：' + this.q.a[this.q.k], {
+    const ansT = this.add.text(0, 0, '正確答案：' + this.q.a[this.q.k], {
       fontFamily: FONT, fontSize: this.M ? '18px' : '23px', color: '#ffd24d',
-      wordWrap: { width: this.M ? this.MW - 60 : 0 }, align: 'center',
-    }).setOrigin(0.5));
+      wordWrap: { width: this.M ? this.MW - 60 : 840 }, align: 'center',
+    }).setOrigin(0.5);
+    panel.add(ansT);
 
+    let whyT = null;
     if (this.q.why || (!right && this.q.w)) {
       // 答錯時先講「你選的那個」為什麼錯（迷思診斷），再講正確算法。
       const myth = (!right && this.q.w && i >= 0 && this.q.w[i]) ? this.q.w[i] : '';
       const body = (myth ? `你選的「${this.q.a[i]}」→ ${myth}\n` : '') + (this.q.why || '');
-      panel.add(this.add.text(0, py + gap2, body, {
+      whyT = this.add.text(0, 0, body, {
         fontFamily: FONT, fontSize: this.M ? '16px' : '20px', color: myth ? '#ffcf9a' : '#b9c8e6',
         wordWrap: { width: wrapW }, align: 'center', lineSpacing: 6,
-      }).setOrigin(0.5));
+      }).setOrigin(0.5);
+      panel.add(whyT);
     }
+
+    headT.y = headT.displayHeight / 2;
+    ansT.y = headT.y + headT.displayHeight / 2 + (this.M ? 16 : 14) + ansT.displayHeight / 2;
+    if (whyT) whyT.y = ansT.y + ansT.displayHeight / 2 + (this.M ? 16 : 16) + whyT.displayHeight / 2;
 
     // 背景框改成「依內容高度自動量度」：
     // 以前寫死 290 高、固定位移，文字一多就跑到框外，框底留一大片空白。
@@ -172,6 +179,12 @@ export class QuizScene extends Phaser.Scene {
       this.M ? this.MW - 30 : 900, (bot - top) + padY * 2, 0x0b1020, 0.94)
       .setStrokeStyle(2, right ? 0x3fbf9a : 0x8a4a5a), 0);
     panel.sort('depth');   // Container 預設唔會自動排序，明排序就唔會再蓋住文字
+
+    // ★ 垂直置中：panel 原點在畫面中心，但文字用 120/166/220 這種絕對偏移，
+    //   所以內容中心會比畫面中心低 ~170px（答完面板「跌到下面」的根源）。
+    //   直接按實測 top/bot 把整個 panel 移正，唔靠寫死高度。
+    const cy = this.cameras.main.worldView.centerY;
+    panel.y = cy - ((top + bot) / 2) * S;
 
     if (right && this.game_) {
       this.game_.rewardControl();

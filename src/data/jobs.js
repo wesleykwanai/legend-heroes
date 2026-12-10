@@ -65,7 +65,7 @@ export const JOBS = {
     hero: 'All Might', cn: '歐爾麥特', name: '和平的象徵', en: 'Symbol of Peace',
     color: 0xf2c53d, hat: 'halo', weapon: 'smash',
     blurb: '遊戲管理員專用，不要告訴學生',
-    hp: 4500, atk: 280, speed: 400, range: 250, cd: 80, regen: 50,
+    hp: 4500, atk: 280, speed: 400, range: 250, cd: 250, regen: 50,
     start: 'slam', pool: ['whirl', 'titan', 'shieldwall'],
   },
 };

@@ -166,9 +166,11 @@ export class QuizScene extends Phaser.Scene {
       bot = Math.max(bot, k.y + k.displayHeight / 2);
     });
     const padY = this.M ? 22 : 26;
-    panel.add(this.add.rectangle(0, (top + bot) / 2,
+    // ★ 必須 addAt(…, 0)：Container 係按「加入顺序」繪製，唔理 depth。
+    //   以前用 add() 加在最後 → 背景框畫在文字上面，蓋成一個綠色空框。
+    panel.addAt(this.add.rectangle(0, (top + bot) / 2,
       this.M ? this.MW - 30 : 900, (bot - top) + padY * 2, 0x0b1020, 0.94)
-      .setStrokeStyle(2, right ? 0x3fbf9a : 0x8a4a5a).setDepth(-1));
+      .setStrokeStyle(2, right ? 0x3fbf9a : 0x8a4a5a), 0);
 
     if (right && this.game_) {
       this.game_.rewardControl();

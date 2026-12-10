@@ -232,6 +232,16 @@ if (location.search.includes('demo=quiz')) {
   }, 60);
 }
 
+// ── QA 用：?demo=select 直開選角頁（截圖驗版面）──
+if (location.search.includes('demo=select')) {
+  const tick = setInterval(() => {
+    const g = window.game;
+    if (!g || !g.scene || !g.scene.isActive('Title')) return;
+    clearInterval(tick);
+    g.scene.start('Select', { mapKey: 'mat' });
+  }, 120);
+}
+
 // ── QA 用：?demo=hole 開局即生一個黑洞，驗證引路箭頭 ──
 if (location.search.includes('demo=hole')) {
   let done = false;

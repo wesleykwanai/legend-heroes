@@ -70,14 +70,16 @@ export class SelectScene extends Phaser.Scene {
       { size: '18px', color: 0x22304f }));
 
     // 七個職業：4 欄 × 2 列（卡片區從 y=-275 開始，不碰標題列）
-    const W = 250, H = 286;
+    const W = 250, H = 272;
     const COLS = 4;
     const table = buildStars();
     JOB_ORDER.forEach((key, i) => {
       const job = JOBS[key];
       const col = i % COLS, row = (i / COLS) | 0;
-      const x = (col - (COLS - 1) / 2) * 262;
-      const y = -120 + row * 296;
+      // 每列各自置中：7 個職業 = 上 4 下 3，下面三個要居中，唔可以靠左
+      const rowCount = Math.min(COLS, JOB_ORDER.length - row * COLS);
+      const x = (col - (rowCount - 1) / 2) * 262;
+      const y = -134 + row * 288;   // 行距收緊：底行唔可以壓住底部提示
 
       const g = this.add.graphics();
       const paint = hi => {
@@ -109,7 +111,7 @@ export class SelectScene extends Phaser.Scene {
       // 四項能力，用 ★ / ☆ 表示（五星滿分）
       const bars = [];
       METRICS.forEach((m, r) => {
-        const yy = 66 + r * 18;
+        const yy = 58 + r * 17;
         const n = starsFor(job[m.key] || 0, table[m.key]);
         bars.push(this.add.text(-W / 2 + 16, yy, m.label, {
           fontFamily: FONT, fontSize: '13px', color: '#7e93bb',
@@ -119,7 +121,7 @@ export class SelectScene extends Phaser.Scene {
         }).setOrigin(1, 0.5));
       });
 
-      const start = this.add.text(0, 132, '起始技能：' + SKILLS[job.start].name, {
+      const start = this.add.text(0, 121, '起始技能：' + SKILLS[job.start].name, {
         fontFamily: FONT, fontSize: '13px', color: '#f0c96a',
       }).setOrigin(0.5);
 

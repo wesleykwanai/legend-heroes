@@ -4,7 +4,7 @@
 
 const PACK = 'assets/characters';
 
-// 職業 → 素材角色。healer 與 wizard 共用 arcane_mage（動畫 key 仍按職業分開，不會衝突）
+// 職業 → 素材角色。素材包只有 7 個角色，7 個職業刚好用盡，冇多余可以再加
 const CHARS = {
   // 每個職業一個獨立素材，不再靠 tint 區分（重複皮膚會被看成同一個角色）
   swordsman: { char: 'holy_knight',       tint: null },

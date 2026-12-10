@@ -10,7 +10,7 @@ import { music } from './music.js';
 import { DW, DH } from '../ui/design.js';
 
 const TEX = 'bh_void';
-const LIFE = 6000;                  // 存在 6 秒後消失
+const LIFE = 25000;                 // 存在 25 秒後消失（用戶要求 20–30 秒，留足夠時間走過去）
 const SUCK_R = 66;                  // 吸入半徑
 const RARE_MS = [24000, 40000];     // 出現間隔（低機率）
 const MIN_DIST = 220;               // 不在玩家腳下生成

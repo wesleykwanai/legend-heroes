@@ -533,8 +533,8 @@ export class GameScene extends Phaser.Scene {
     if (k.right.isDown || k.d.isDown) vx += 1;
     if (k.up.isDown || k.w.isDown) vy -= 1;
     if (k.down.isDown || k.s.isDown) vy += 1;
-    vx += this.stick.vec.x;
-    vy += this.stick.vec.y;
+    // 只在手指真正壓住螢幕時才用搖桿，避免殘留向量讓角色自己走
+    if (this.stick.active) { vx += this.stick.vec.x; vy += this.stick.vec.y; }
 
     const len = Math.hypot(vx, vy);
     if (len > 1) { vx /= len; vy /= len; }

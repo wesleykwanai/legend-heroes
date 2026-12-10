@@ -182,7 +182,7 @@ window.game.events.once('ready', updateDomScale);
 if (location.search.includes('manual')) {
   const t0 = performance.now();
   let n = 0;
-  setInterval(() => { const gg = window.game; if (gg) gg.step(t0 + (n++) * 16.7, 16.7); }, 3);
+  setInterval(() => { const gg = window.game; if (gg && !window.__stepOff) gg.step(t0 + (n++) * 16.7, 16.7); }, 3);
 }
 
 // ── QA 用：?demo=fissure 自動跳到裂隙答題的「答對回饋」並停住（截圖驗版面） ──
@@ -227,6 +227,25 @@ if (location.search.includes('demo=quiz')) {
       answered = true;
       q.close = () => {};
       q.answer(q.q.k);
+    }
+  }, 60);
+}
+
+// ── QA 用：?demo=hole 開局即生一個黑洞，驗證引路箭頭 ──
+if (location.search.includes('demo=hole')) {
+  let done = false;
+  setInterval(() => {
+    const g = window.game;
+    if (!g || !g.scene) return;
+    const s = g.scene.getScene('Game');
+    if (g.scene.isActive('Title')) g.scene.start('Game', { job: 'swordsman', map: 'mat', seed: 606 });
+    if (done || !s || !s.scene.isActive()) return;
+    s.openLevelUp = () => {};
+    if (g.scene.isActive('LevelUp')) { g.scene.stop('LevelUp'); g.scene.resume('Game'); }
+    if (s.blackhole && s.player && s.time.now > 300) {
+      s.blackhole.spawn();
+      done = true;
+      setTimeout(() => { window.__stepOff = true; }, 700);   // 生出來就凍住畫面
     }
   }, 60);
 }

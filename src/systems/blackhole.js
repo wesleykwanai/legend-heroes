@@ -48,6 +48,10 @@ export class BlackHole {
     this.busy = false;        // 吸入過程中，唔好再生成／再吸
     this.next = Phaser.Math.Between(RARE_MS[0], RARE_MS[1]);
     makeTexture(scene);
+
+    // 引路箭頭：黑洞離好遠（最高 620px），小朋友根本看不到
+    this.arrow = scene.add.triangle(0, 0, 0, -13, 24, 0, 0, 13, 0x9d6bff, 1)
+      .setDepth(999997).setVisible(false);
   }
 
   update() {
@@ -75,6 +79,9 @@ export class BlackHole {
 
     if (s.running) {
       const d = Phaser.Math.Distance.Between(this.cur.spr.x, this.cur.spr.y, s.player.x, s.player.y);
+      const ang = Phaser.Math.Angle.Between(s.player.x, s.player.y, this.cur.spr.x, this.cur.spr.y);
+      this.arrow.setPosition(s.player.x + Math.cos(ang) * 170, s.player.y + Math.sin(ang) * 170)
+        .setRotation(ang).setVisible(d > SUCK_R);
       if (d < SUCK_R) this.suck();
     }
   }
@@ -90,13 +97,14 @@ export class BlackHole {
     s.tweens.add({ targets: spr, alpha: 1, scale: 1, duration: 520, ease: 'Back.out' });
     s.tweens.add({ targets: spr, angle: 360, duration: 6000, repeat: -1 });
     this.cur = { spr, born: s.time.now };
-    hud.toast('出現了一個黑洞…', 1400);
+    hud.toast('黑洞出現了！跟著紫色箭頭走過去', 2200);
   }
 
   vanish() {
     const s = this.s;
     const spr = this.cur.spr;
     this.cur = null;
+    this.arrow.setVisible(false);
     s.tweens.add({ targets: spr, alpha: 0, scale: 0.1, duration: 300, onComplete: () => spr.destroy() });
   }
 

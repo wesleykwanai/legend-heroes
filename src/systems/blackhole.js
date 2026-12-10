@@ -49,10 +49,20 @@ export class BlackHole {
     this.next = Phaser.Math.Between(RARE_MS[0], RARE_MS[1]);
     makeTexture(scene);
 
-    // 引路箭頭：黑洞離好遠（最高 620px），小朋友根本看不到
-    this.arrow = scene.add.triangle(0, 0, 0, -16, 30, 0, 0, 16, 0xd9b3ff, 1)
-      .setDepth(999997).setVisible(false);
-    this.arrow.setStrokeStyle(1.5, 0xffffff, 0.8);   // 白色邊：貼在角色旁邊也看得清
+    // 引路標記：小圓牌 «黑洞» + 外圍一個指向黑洞的箭頭（文字方向固定，只有箭頭轉）
+    const badge = scene.add.container(0, 0).setDepth(999997).setVisible(false);
+    const disc = scene.add.circle(0, 0, 15, 0x0b1020, 0.92).setStrokeStyle(2, 0xd9b3ff, 0.95);
+    const label = scene.add.text(0, 0, '黑洞', {
+      fontFamily: 'system-ui, "Microsoft JhengHei", sans-serif',
+      fontSize: '13px', color: '#e8d6ff', fontStyle: 'bold',
+    }).setOrigin(0.5);
+    const chev = scene.add.graphics();
+    chev.lineStyle(4, 0xd9b3ff, 0.95);
+    chev.beginPath(); chev.moveTo(-5, -7); chev.lineTo(5, 0); chev.lineTo(-5, 7); chev.strokePath();
+    chev.setPosition(26, 0);
+    badge.add([disc, label, chev]);
+    this.arrow = badge;
+    this.chev = chev;
   }
 
   update() {
@@ -81,11 +91,10 @@ export class BlackHole {
     if (s.running) {
       const d = Phaser.Math.Distance.Between(this.cur.spr.x, this.cur.spr.y, s.player.x, s.player.y);
       const ang = Phaser.Math.Angle.Between(s.player.x, s.player.y, this.cur.spr.x, this.cur.spr.y);
-      // 提示吸附在角色頭上，跟住角色行（唔係寫死在畫面某個位）
-      this.arrow.setPosition(s.player.x, s.player.y - 104)
-        .setRotation(ang)
-        .setScale(1 + 0.12 * Math.sin(s.time.now / 150))
-        .setVisible(d > SUCK_R);
+      // 標記黏在角色頭上跟住走；只有外圍箭頭會轉向黑洞
+      this.arrow.setPosition(s.player.x, s.player.y - 104).setVisible(d > SUCK_R);
+      this.chev.setRotation(ang);
+      this.arrow.setScale(1 + 0.08 * Math.sin(s.time.now / 150));
       if (d < SUCK_R) this.suck();
     }
   }

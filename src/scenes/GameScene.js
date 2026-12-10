@@ -16,6 +16,7 @@ import { Crates } from '../systems/crates.js';
 import { BlackHole } from '../systems/blackhole.js';
 import { Q, sampleFrame } from '../systems/perf.js';
 import { attachHero, tickHero, heroAttack, heroHurt, heroDie, heroIdleKey, preloadHero } from '../systems/heroArt.js';
+import { buildHeroTextures } from '../systems/art.js';
 import { attachFoe } from '../systems/monsterArt.js';
 import { sfx } from '../systems/sfx.js';
 import { music } from '../systems/music.js';
@@ -74,6 +75,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    buildHeroTextures(this);   // 保証：萬一跳過選角頁（測試/分享連結）也不會缺圖
 
     // 保險：任何路徑進入遊戲，都先關掉選單場景。
     // 否則 Title 會繼續渲染，佢嘅文字（學習報告 / 碎片商店 / WASD 提示）

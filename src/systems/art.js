@@ -21,11 +21,17 @@ export const SPRITE_FILES = {
   // 'p_swordsman': 'assets/sprites/swordsman.png',
 };
 
-export function buildTextures(scene) {
-  // ── 六個職業 ──
+export function buildHeroTextures(scene) {
   for (const [key, job] of Object.entries(JOBS)) {
+    if (scene.textures.exists('p_' + key)) continue;      // 重複建會蓋掉已載入的圖
     makeHero(scene, 'p_' + key, { color: job.color, hat: job.hat, weapon: job.weapon });
   }
+}
+
+export function buildTextures(scene, opt = {}) {
+  // ── 六個職業 ──
+  // 選角頁才需要；Boot 傳 {heroes:false} 把它推遲（省約 100ms 開機）
+  if (opt.heroes !== false) buildHeroTextures(scene);
 
   // ── 怪物（含王）──
   for (const [id, e] of Object.entries(ENEMIES)) {

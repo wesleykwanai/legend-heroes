@@ -1,4 +1,5 @@
-﻿import { BootScene } from './scenes/BootScene.js';
+﻿window.__t0 = performance.now();
+import { BootScene } from './scenes/BootScene.js';
 import { TitleScene } from './scenes/TitleScene.js';
 import { SelectScene } from './scenes/SelectScene.js';
 import { MapScene } from './scenes/MapScene.js';

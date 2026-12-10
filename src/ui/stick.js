@@ -16,9 +16,10 @@ export class Stick {
     this.enabled = true;
 
     this.el.addEventListener('pointerdown', e => {
-      if (e.clientX > window.innerWidth * 0.5 && !this.active) return; // 右半邊留給按鈕
+      // 全螢幕都可以做搖桿（HUD 按鈕 z-index 更高，按下按鈕時不會傳到這裡）
       this.pid = e.pointerId;
       this.active = true;
+      this.moved = 0;
       this.start = { x: e.clientX, y: e.clientY };
       this.ring.style.left = e.clientX + 'px';
       this.ring.style.top = e.clientY + 'px';
@@ -30,6 +31,15 @@ export class Stick {
     });
     const end = e => {
       if (e.pointerId !== this.pid) return;
+      // 幾乎冇移動 = 點擊：轉交給 canvas，令裂隙／道具照樣點得到
+      if ((this.moved || 0) < 12) {
+        const cv = document.querySelector('canvas');
+        if (cv) {
+          const opt = { clientX: e.clientX, clientY: e.clientY, bubbles: true, pointerId: 1, pointerType: 'touch', isPrimary: true };
+          cv.dispatchEvent(new PointerEvent('pointerdown', opt));
+          cv.dispatchEvent(new PointerEvent('pointerup', opt));
+        }
+      }
       this.active = false;
       this.pid = null;
       this.vec.x = this.vec.y = 0;
@@ -57,6 +67,7 @@ export class Stick {
     this.knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
     this.vec.x = (dx / this.max);
     this.vec.y = (dy / this.max);
+    this.moved = Math.hypot(e.clientX - this.start.x, e.clientY - this.start.y);
     if (m < 0.15) { this.vec.x = 0; this.vec.y = 0; }   // 死區
   }
 }

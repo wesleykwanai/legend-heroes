@@ -6,6 +6,12 @@ export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
 
   preload() {
+    // 真實百分比：唔要只轉圈，讓用戶知道正在動
+    const el = document.getElementById('boot');
+    this.load.on('progress', p => {
+      if (el) el.innerHTML = '<i></i>載入 ' + Math.round(p * 100) + '%';
+    });
+    this.load.on('complete', () => { if (el) el.innerHTML = '<i></i>整理素材…'; });
     // 只有你在 art.js 的 SPRITE_FILES 填了東西才會有檔案要載入
     for (const [key, path] of Object.entries(SPRITE_FILES)) this.load.image(key, path);
     // 角色圖改在選角頁才載（少 35 條 strip，約 1.4 MB）
@@ -13,8 +19,12 @@ export class BootScene extends Phaser.Scene {
   }
 
   create() {
+    let bt = 0;
     try {
-      buildTextures(this);
+      const b0 = performance.now();
+      buildTextures(this, { heroes: false });   // 角色圖改在選角頁建
+      bt = Math.round(performance.now() - b0);
+      window.__bt = bt;
     } catch (e) {
       // 首次 create 可能太早（貼圖／字體尚未就緒）而抛錯，整個遊戲就卡在 Boot 黑屏。
       // 記下原因並延後重試一次，唔好白白浪費一次開機。
@@ -23,6 +33,7 @@ export class BootScene extends Phaser.Scene {
       return;
     }
     this.makeBg();
+    window.__bootMs = Math.round(performance.now() - (window.__t0 || 0));
 
     // 題庫全部內建，無需等任何網絡請求就可以開場。
     this.scene.start('Title');

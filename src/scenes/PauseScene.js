@@ -24,10 +24,9 @@ export class PauseScene extends Phaser.Scene {
     }, { size: '26px' }));
 
     c.add(btn(this, 0, 40, 320, 70, '重新開始', () => {
-      const job = this.game_.jobKey;
       this.scene.stop('Game');
       this.scene.stop();
-      this.scene.start('Game', { job });
+      this.scene.start('Map');       // 同上：唔好直接開局，否則跳過選地圖
     }, { size: '26px' }));
 
     c.add(btn(this, 0, 130, 320, 70, '返回主選單', () => {

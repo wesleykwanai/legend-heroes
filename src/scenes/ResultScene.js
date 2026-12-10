@@ -160,7 +160,8 @@ export class ResultScene extends Phaser.Scene {
     c.add(btn(this, -170, 300, 300, 62, '再玩一次', () => {
       this.scene.stop('Game');
       this.scene.stop();
-      this.scene.start('Game', { job: data.job });
+      // 一定要經地圖頁：直接開局會跳過選地圖，玩家會覺得「被自動跳過」
+      this.scene.start('Map');
     }, { size: '24px' }));
 
     c.add(btn(this, 170, 300, 300, 62, '換職業 / 主選單', () => {

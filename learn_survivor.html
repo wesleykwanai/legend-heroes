@@ -11912,10 +11912,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         this.game_.resumeRun();
       }, { size: "26px" }));
       c.add(btn(this, 0, 40, 320, 70, "\u91CD\u65B0\u958B\u59CB", () => {
-        const job = this.game_.jobKey;
         this.scene.stop("Game");
         this.scene.stop();
-        this.scene.start("Game", { job });
+        this.scene.start("Map");
       }, { size: "26px" }));
       c.add(btn(this, 0, 130, 320, 70, "\u8FD4\u56DE\u4E3B\u9078\u55AE", () => {
         this.scene.stop("Game");
@@ -12177,7 +12176,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       c.add(btn(this, -170, 300, 300, 62, "\u518D\u73A9\u4E00\u6B21", () => {
         this.scene.stop("Game");
         this.scene.stop();
-        this.scene.start("Game", { job: data.job });
+        this.scene.start("Map");
       }, { size: "24px" }));
       c.add(btn(this, 170, 300, 300, 62, "\u63DB\u8077\u696D / \u4E3B\u9078\u55AE", () => {
         this.scene.stop("Game");

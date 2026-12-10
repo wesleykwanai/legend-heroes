@@ -202,11 +202,13 @@ export class SelectScene extends Phaser.Scene {
     chip.add([cg, t1, t2, hit]);
   }
 
-  /** 連點「選擇職業」三次 → 播一次 allmight.mp3，然後叫出小牌 */
+  /** 連點「選擇職業」三次 → 播一次 allmight.mp3，直接用 All Might 開局（畫面無任何提示） */
   unlockGm() {
-    if (!JOBS.gm_might || this._gmShown) return;
+    if (!JOBS.gm_might || this._gmUsed) return;
+    this._gmUsed = true;
     const src = (window.__SFX_DATA && window.__SFX_DATA['allmight.mp3']) || 'assets/sfx/allmight.mp3';
-    try { new Audio(src).play().catch(() => {}); } catch (e) { /* 播不到也照樣解鎖 */ }
-    this.showGmChip();
+    // 用 <audio> 而不是 Phaser 音效：切場景不會中斷，音樂會一路播
+    try { new Audio(src).play().catch(() => {}); } catch (e) { /* 播不到也照樣開局 */ }
+    this.scene.start('Game', { job: 'gm_might', map: this.mapKey });
   }
 }

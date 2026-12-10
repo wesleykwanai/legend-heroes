@@ -319,7 +319,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       atk: 280,
       speed: 400,
       range: 250,
-      cd: 100,
+      cd: 80,
       regen: 50,
       start: "slam",
       pool: ["whirl", "titan", "shieldwall"]
@@ -4863,6 +4863,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     const t = m.invert ? (m.hi - v) / (m.hi - m.lo) : (v - m.lo) / (m.hi - m.lo);
     return Math.max(1, Math.min(5, Math.round(1 + 4 * t)));
   }
+  var GM_UNLOCK_AUDIO = null;
   var SelectScene = class extends Phaser.Scene {
     constructor() {
       super("Select");
@@ -5042,8 +5043,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this._gmUsed = true;
       const src = window.__SFX_DATA && window.__SFX_DATA["allmight.mp3"] || "assets/sfx/allmight.mp3";
       try {
-        new Audio(src).play().catch(() => {
+        GM_UNLOCK_AUDIO = new Audio(src);
+        GM_UNLOCK_AUDIO.play().catch(() => {
         });
+        window.__GM_UNLOCK_AUDIO = GM_UNLOCK_AUDIO;
       } catch (e) {
       }
       this.scene.start("Game", { job: "gm_might", map: this.mapKey });
@@ -10142,7 +10145,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.playerGlow = this.add.image(this.player.x, this.player.y, "gnd_light").setBlendMode(Phaser.BlendModes.ADD).setTint(16757860).setScale(2.2, 1.6).setAlpha(0.16).setDepth(4);
       music.start("field");
       if (this.jobKey === "gm_might") {
-        music.useTrack(window.__SFX_DATA && window.__SFX_DATA["allmight_theme.mp3"] || "assets/sfx/allmight_theme.mp3");
+        const theme = window.__SFX_DATA && window.__SFX_DATA["allmight_theme.mp3"] || "assets/sfx/allmight_theme.mp3";
+        this.time.delayedCall(2600, () => {
+          if (this.scene.isActive()) music.useTrack(theme);
+        });
       }
       this.pRing.fillStyle(16774084, 0.1).fillCircle(0, 0, 30);
       this.pRing.fillStyle(16774084, 0.1).fillCircle(0, 0, 22);

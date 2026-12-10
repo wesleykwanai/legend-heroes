@@ -157,8 +157,10 @@ export class GameScene extends Phaser.Scene {
     music.start('field');
     // All Might 專屬主題曲：只有這個角色會換走程序生成配樂
     if (this.jobKey === 'gm_might') {
-      music.useTrack((window.__SFX_DATA && window.__SFX_DATA['allmight_theme.mp3'])
-        || 'assets/sfx/allmight_theme.mp3');
+      // 等 2.5 秒的解鎖語音播完，主題曲才入 —— 兩條一齊播會把語音蓋掉
+      const theme = (window.__SFX_DATA && window.__SFX_DATA['allmight_theme.mp3'])
+        || 'assets/sfx/allmight_theme.mp3';
+      this.time.delayedCall(2600, () => { if (this.scene.isActive()) music.useTrack(theme); });
     }
     this.pRing.fillStyle(0xfff3c4, 0.10).fillCircle(0, 0, 30);
     this.pRing.fillStyle(0xfff3c4, 0.10).fillCircle(0, 0, 22);

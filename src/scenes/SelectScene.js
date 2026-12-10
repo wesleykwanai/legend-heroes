@@ -33,6 +33,8 @@ function starsFor(v, m) {
   return Math.max(1, Math.min(5, Math.round(1 + 4 * t)));
 }
 
+let GM_UNLOCK_AUDIO = null;   // 保留參考，唔會被 GC 回收
+
 export class SelectScene extends Phaser.Scene {
   constructor() { super('Select'); }
 
@@ -185,8 +187,13 @@ export class SelectScene extends Phaser.Scene {
     if (!JOBS.gm_might || this._gmUsed) return;
     this._gmUsed = true;
     const src = (window.__SFX_DATA && window.__SFX_DATA['allmight.mp3']) || 'assets/sfx/allmight.mp3';
-    // 用 <audio> 而不是 Phaser 音效：切場景不會中斷，音樂會一路播
-    try { new Audio(src).play().catch(() => {}); } catch (e) { /* 播不到也照樣開局 */ }
+    // 用 <audio> 而不是 Phaser 音效：切場景不會中斷，音樂會一路播。
+    // ★ 一定要留一個長期參考：`new Audio(x).play()` 沒有變數接住會被 GC 回收，播到一半斷聲
+    try {
+      GM_UNLOCK_AUDIO = new Audio(src);
+      GM_UNLOCK_AUDIO.play().catch(() => {});
+      window.__GM_UNLOCK_AUDIO = GM_UNLOCK_AUDIO;   // 驗證用
+    } catch (e) { /* 播不到也照樣開局 */ }
     this.scene.start('Game', { job: 'gm_might', map: this.mapKey });
   }
 }

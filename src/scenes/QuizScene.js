@@ -171,6 +171,7 @@ export class QuizScene extends Phaser.Scene {
     panel.addAt(this.add.rectangle(0, (top + bot) / 2,
       this.M ? this.MW - 30 : 900, (bot - top) + padY * 2, 0x0b1020, 0.94)
       .setStrokeStyle(2, right ? 0x3fbf9a : 0x8a4a5a), 0);
+    panel.sort('depth');   // Container 預設唔會自動排序，明排序就唔會再蓋住文字
 
     if (right && this.game_) {
       this.game_.rewardControl();

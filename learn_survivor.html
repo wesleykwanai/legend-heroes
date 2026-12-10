@@ -9853,6 +9853,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       });
       const flash = s.add.rectangle(DW / 2, DH / 2, DW * 3, DH * 3, 16777215, 0).setScrollFactor(0).setDepth(9999999);
       s.tweens.add({ targets: flash, alpha: 1, duration: 260, delay: 520 });
+      setTimeout(() => {
+        if (!this.busy) return;
+        this.busy = false;
+        if (s.scene.isPaused()) s.resumeRun();
+        else this.resume();
+      }, 3500);
       s.time.delayedCall(880, () => {
         hole.spr.destroy();
         this.cur = null;
@@ -12680,6 +12686,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   var origCreate = Phaser.Scenes.SceneManager.prototype.create;
   Phaser.Scenes.SceneManager.prototype.create = function(scene) {
     scene.sys.events.once("create", () => {
+      if (scene.input) {
+        scene.input.enabled = false;
+        setTimeout(() => {
+          if (scene.input) scene.input.enabled = true;
+        }, 200);
+      }
       const cam = scene.cameras && scene.cameras.main;
       if (!cam) return;
       if (scene.scene.key === "Game") {

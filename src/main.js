@@ -99,6 +99,12 @@ Phaser.GameObjects.GameObjectCreator.prototype.text = function (config) {
 const origCreate = Phaser.Scenes.SceneManager.prototype.create;
 Phaser.Scenes.SceneManager.prototype.create = function (scene) {
   scene.sys.events.once('create', () => {
+    // ★ 新場景頭 200ms 關閉輸入：上一個場景的同一下 click 會落到新場景的按鈕上，
+    //   造成「選地圖一按就直入遊戲」、「答題一開就自動選咗答案」。
+    if (scene.input) {
+      scene.input.enabled = false;
+      setTimeout(() => { if (scene.input) scene.input.enabled = true; }, 200);
+    }
     const cam = scene.cameras && scene.cameras.main;
     if (!cam) return;
     if (scene.scene.key === 'Game') { if (scene.fitCamera) scene.fitCamera(); return; }

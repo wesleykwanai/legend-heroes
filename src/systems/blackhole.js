@@ -155,6 +155,16 @@ export class BlackHole {
       .setScrollFactor(0).setDepth(9999999);
     s.tweens.add({ targets: flash, alpha: 1, duration: 260, delay: 520 });
 
+    // ★ 死線：scene.time 會隨暫停一起停，所以用 wall clock 做保險。
+    //   3.5 秒後如果還是 busy（過場斷了、石室開唔起、答題冇回來），強制還原，
+    //   否則玩家會「卡住唔能行」。
+    setTimeout(() => {
+      if (!this.busy) return;
+      this.busy = false;
+      if (s.scene.isPaused()) s.resumeRun();
+      else this.resume();
+    }, 3500);
+
     // 5) 過場完結 → 二選一
     s.time.delayedCall(880, () => {
       hole.spr.destroy();

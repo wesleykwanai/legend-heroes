@@ -33,6 +33,11 @@ export const FRAME = 64;
 export const FOOT_ROW = 60;          // 腳底(59) 下一行，作為 originY
 export const SCALE = 0.9;            // 64 * 0.9 ≈ 58px 高，跟原本角色大小相若
 
+// 原生素材每套動作的幀數。實測 All Might 只有 3 幀攻擊（原生 6 幀），
+// 同一個 frameRate 之下他的動作時間只有一半 → 看起來「跳」得快。
+// 所以播放速度按「原生幀數 ÷ 實際幀數」補償，時長就一致。
+const NATIVE_FRAMES = { idle: 4, run: 6, atk1: 6, atk2: 6, atk3: 6, hit: 3, death: 5 };
+
 const texKey = (char, anim) => `fr_${char}_${anim}`;
 const animKey = (job, state) => `hg_${job}_${state}`;
 
@@ -74,10 +79,12 @@ export function attachHero(scene, player, job) {
     const key = animKey(job, state);
     const src = texKey(char, cfg.src);
     if (!scene.anims.exists(key) && scene.textures.exists(src)) {
+      const total = scene.textures.get(src).frameTotal - 1;      // frameTotal 含 __BASE
+      const rate = cfg.rate * total / Math.max(1, (NATIVE_FRAMES[state] || total));   // 幀少 → 播慢，總時長同原生一致
       scene.anims.create({
         key,
-        frames: scene.anims.generateFrameNumbers(src, { start: 0, end: scene.textures.get(src).frameTotal - 2 }),
-        frameRate: cfg.rate,
+        frames: scene.anims.generateFrameNumbers(src, { start: 0, end: total - 1 }),
+        frameRate: rate,
         repeat: cfg.repeat,
       });
     }

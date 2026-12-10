@@ -4761,6 +4761,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   var FRAME2 = 64;
   var FOOT_ROW = 60;
   var SCALE2 = 0.9;
+  var NATIVE_FRAMES = { idle: 4, run: 6, atk1: 6, atk2: 6, atk3: 6, hit: 3, death: 5 };
   var texKey2 = (char, anim) => `fr_${char}_${anim}`;
   var animKey2 = (job, state) => `hg_${job}_${state}`;
   function heroIdleKey(job) {
@@ -4790,10 +4791,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const key = animKey2(job, state);
       const src = texKey2(char, cfg.src);
       if (!scene.anims.exists(key) && scene.textures.exists(src)) {
+        const total = scene.textures.get(src).frameTotal - 1;
+        const rate = cfg.rate * total / Math.max(1, NATIVE_FRAMES[state] || total);
         scene.anims.create({
           key,
-          frames: scene.anims.generateFrameNumbers(src, { start: 0, end: scene.textures.get(src).frameTotal - 2 }),
-          frameRate: cfg.rate,
+          frames: scene.anims.generateFrameNumbers(src, { start: 0, end: total - 1 }),
+          frameRate: rate,
           repeat: cfg.repeat
         });
       }
@@ -7874,29 +7877,29 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         paint(false);
         const emblem = this.add.graphics();
         drawEmblem(emblem, m.id, 0, -H / 2 + 42);
-        const subject = this.add.text(0, -H / 2 + 88, m.tag, {
+        const subject = this.add.text(0, -H / 2 + 80, m.tag, {
           fontFamily: FONT,
           fontSize: "21px",
           color: hex3(m.accent),
           letterSpacing: 2
         }).setOrigin(0.5);
-        const name = this.add.text(0, -H / 2 + 120, m.name, {
+        const name = this.add.text(0, -H / 2 + 116, m.name, {
           fontFamily: FONT,
           fontSize: tight ? "44px" : "34px",
           color: "#eaf1ff",
           fontStyle: "bold"
         }).setOrigin(0.5);
-        const blurb = tight ? null : this.add.text(0, -H / 2 + 148, m.blurb, {
+        const blurb = tight ? null : this.add.text(0, -H / 2 + 154, m.blurb, {
           fontFamily: FONT,
           fontSize: "18px",
           color: "#a9bcdd",
           align: "center"
         }).setOrigin(0.5);
-        const count = tight ? null : this.add.text(0, H / 2 - 13, getBank(m.id).list.length + " \u984C", {
+        const count = tight ? null : this.add.text(W / 2 - 18, -H / 2 + 22, getBank(m.id).list.length + " \u984C", {
           fontFamily: FONT,
           fontSize: "16px",
           color: "#6d80a8"
-        }).setOrigin(0.5);
+        }).setOrigin(1, 0.5);
         const zone = this.add.rectangle(0, 0, W, H, 16777215, 0).setInteractive({ useHandCursor: true }).on("pointerover", () => paint(true)).on("pointerout", () => paint(false)).on("pointerdown", () => {
           if (this.time.now < this.inputLockUntil) return;
           this.scene.start("Select", { map: m.id });
@@ -10585,6 +10588,18 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           this.striking = false;
         }
       });
+      const ax = this.player.x + Math.cos(this.facing) * 26;
+      const ay = this.player.y + Math.sin(this.facing) * 26;
+      const arc = this.add.ellipse(ax, ay, 32, 15, 16777215, 0.5).setRotation(this.facing).setDepth(this.player.depth + 1);
+      this.tweens.add({
+        targets: arc,
+        alpha: 0,
+        scaleX: 1.7,
+        scaleY: 1.2,
+        duration: 130,
+        ease: "Quad.easeOut",
+        onComplete: () => arc.destroy()
+      });
     }
     skillCd(def) {
       const base = this.startKey && def === SKILLS[this.startKey] && this.base.cd ? this.base.cd : def.cd;
@@ -10886,6 +10901,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const crit = Math.random() < (this.mods.crit || 0);
       if (crit) dmg *= 2;
       e.hp -= dmg;
+      if (e.hp > 0) this.hitstop(18);
       this.dmgNumber(e.x, e.y - e.displayHeight * 0.35, Math.round(dmg), crit);
       if (crit) this.cameras.main.shake(70, 35e-4);
       e.setTintFill(16777215);
@@ -12018,6 +12034,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   }
 
   // src/scenes/ResultScene.js
+  var DW2 = 1280;
   var ResultScene = class extends Phaser.Scene {
     constructor() {
       super("Result");
@@ -12027,9 +12044,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       dim(this, 0.82);
       const S2 = uiScale(this);
       const c = this.add.container(0, 0).setScale(S2);
-      center(this, c);
       const job = JOBS[data.job];
-      c.add(this.add.text(0, -230, data.win ? "\u5B58\u6D3B\u6210\u529F\uFF01" : "\u904A\u6232\u7D50\u675F", {
+      c.add(this.add.text(0, -238, data.win ? "\u5B58\u6D3B\u6210\u529F\uFF01" : "\u904A\u6232\u7D50\u675F", {
         fontFamily: FONT,
         fontSize: "64px",
         color: data.win ? "#ffd24d" : "#ff7a8a",
@@ -12080,7 +12096,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         ["\u5E7D\u9748", prevGhost > 0 ? data.kills > prevGhost ? `\u820A\u7D00\u9304 ${prevGhost} \u64CA\u6BBA \u2192 \u7834\u7D00\u9304\uFF01` : `\u7D00\u9304 ${prevGhost} \u64CA\u6BBA\uFF08\u5DEE ${prevGhost - data.kills}\uFF09` : "\u9996\u6B21\u6311\u6230\u9019\u500B\u7A2E\u5B50"]
       ];
       rows.forEach(([k, v], i) => {
-        const y = -160 + i * 42;
+        const y = -146 + i * 38;
         c.add(this.add.text(-160, y, k, {
           fontFamily: FONT,
           fontSize: "24px",
@@ -12097,7 +12113,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const killed = Object.keys(kb).filter((id) => kb[id] > 0 && FOE_MAP[id]).sort((a, b) => kb[b] - kb[a]).slice(0, 6);
       if (killed.length) {
         const parts = killed.map((id) => "\xD7" + kb[id]);
-        c.add(this.add.text(0, 348, "\u64CA\u6BBA\u602A\u7269 " + Object.keys(kb).length + " \u7A2E\u3000" + parts.join("\u3000"), {
+        c.add(this.add.text(0, 264, "\u64CA\u6BBA\u602A\u7269 " + Object.keys(kb).length + " \u7A2E\u3000" + parts.join("\u3000"), {
           fontFamily: FONT,
           fontSize: "17px",
           color: "#8fa3c8"
@@ -12105,28 +12121,28 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       }
       const rq = data.quiz;
       if (rq && rq.tried > 0) {
-        c.add(this.add.text(0, 168, "\u672C\u5C40\u7B54\u984C " + rq.ok + " / " + rq.tried, {
+        c.add(this.add.text(0, 160, "\u672C\u5C40\u7B54\u984C " + rq.ok + " / " + rq.tried, {
           fontFamily: FONT,
           fontSize: "22px",
           fontStyle: "bold",
           color: rq.ok === rq.tried ? "#8bffd0" : "#ffd24d"
         }).setOrigin(0.5));
         rq.wrong.slice(0, 2).forEach((w, i) => {
-          c.add(this.add.text(0, 196 + i * 28, "\u2717 " + w.q + "\u3000\u4F60\u7B54 " + w.given + "\uFF0C\u6B63\u78BA " + w.right, {
+          c.add(this.add.text(0, 186 + i * 28, "\u2717 " + w.q + "\u3000\u4F60\u7B54 " + w.given + "\uFF0C\u6B63\u78BA " + w.right, {
             fontFamily: FONT,
             fontSize: "19px",
             color: "#ffb0b0"
           }).setOrigin(0.5));
         });
         if (rq.wrong.length > 2) {
-          c.add(this.add.text(0, 252, "\u2026\u53E6\u6709 " + (rq.wrong.length - 2) + " \u984C\uFF0C\u5DF2\u5165\u932F\u984C\u7C3F", {
+          c.add(this.add.text(0, 240, "\u2026\u53E6\u6709 " + (rq.wrong.length - 2) + " \u984C\uFF0C\u5DF2\u5165\u932F\u984C\u7C3F", {
             fontFamily: FONT,
             fontSize: "17px",
             color: "#8fa3c8"
           }).setOrigin(0.5));
         }
       } else if (rq) {
-        c.add(this.add.text(0, 182, "\u672C\u5C40\u672A\u7B54\u984C\u3000\u2014\u3000\u5730\u5716\u4E0A\u7684 \u25C7 \u88C2\u9699\u53EF\u4EE5\u81EA\u9078\u6311\u6230", {
+        c.add(this.add.text(0, 174, "\u672C\u5C40\u672A\u7B54\u984C\u3000\u2014\u3000\u5730\u5716\u4E0A\u7684 \u25C7 \u88C2\u9699\u53EF\u4EE5\u81EA\u9078\u6311\u6230", {
           fontFamily: FONT,
           fontSize: "18px",
           color: "#8fa3c8"
@@ -12134,7 +12150,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       }
       c.add(this.add.text(
         0,
-        -196,
+        -184,
         "\u{1F3C6} \u672C\u6A5F\u7B2C " + this.rank + " \u540D\uFF08\u540C\u5730\u5716\u5171 " + this.totalRuns + " \u5C40\uFF09",
         {
           fontFamily: FONT,
@@ -12145,7 +12161,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       ).setOrigin(0.5));
       this.board = top(5, data.map);
       if (this.board.length) {
-        c.add(this.add.text(-500, -120, "\u672C\u6A5F\u6392\u884C\u699C", {
+        const lb = this.add.container(40, 250).setScale(S2);
+        lb.add(this.add.text(0, 0, "\u672C\u6A5F\u6392\u884C\u699C", {
           fontFamily: FONT,
           fontSize: "17px",
           color: "#6fe8c8",
@@ -12153,9 +12170,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         }).setOrigin(0, 0.5));
         this.board.forEach((e, i) => {
           const mine = e.id === this.myId;
-          c.add(this.add.text(
-            -500,
-            -88 + i * 29,
+          lb.add(this.add.text(
+            0,
+            28 + i * 29,
             `${i + 1}. ${e.jobName || ""}\u3000${e.timeText}`,
             {
               fontFamily: FONT,
@@ -12165,7 +12182,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           ).setOrigin(0, 0.5));
         });
       }
-      c.add(btn(this, 500, -290, 230, 54, "\u{1F4F7} \u6210\u7E3E\u5361", () => {
+      const topRight = this.add.container(DW2 - 132, 52).setScale(S2);
+      topRight.add(btn(this, 0, 0, 230, 54, "\u{1F4F7} \u6210\u7E3E\u5361", () => {
         sfx.ui();
         downloadResultCard({
           win: data.win,
@@ -12179,16 +12197,17 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           board: this.board
         }, `survivor-${mm}m${String(ss).padStart(2, "0")}s.png`);
       }, { size: "19px", color: 2443839, hover: 3104592, stroke: 7334088 }));
-      c.add(btn(this, -170, 300, 300, 62, "\u518D\u73A9\u4E00\u6B21", () => {
+      c.add(btn(this, -170, 320, 300, 62, "\u518D\u73A9\u4E00\u6B21", () => {
         this.scene.stop("Game");
         this.scene.stop();
         this.scene.start("Map");
       }, { size: "24px" }));
-      c.add(btn(this, 170, 300, 300, 62, "\u63DB\u8077\u696D / \u4E3B\u9078\u55AE", () => {
+      c.add(btn(this, 170, 320, 300, 62, "\u63DB\u8077\u696D / \u4E3B\u9078\u55AE", () => {
         this.scene.stop("Game");
         this.scene.stop();
         this.scene.start("Title");
       }, { size: "22px", color: 2240591 }));
+      center(this, c);
     }
   };
 

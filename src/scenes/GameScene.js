@@ -658,6 +658,19 @@ export class GameScene extends Phaser.Scene {
       duration: 70, yoyo: true, ease: 'Quad.easeOut',
       onComplete: () => { this.striking = false; },
     });
+
+    // 拳風：出手方向一道快速拉長淡出的光弧。
+    // 像素素材只有 3 格攻擊時，這一格光弧就是「中間那幾格」的代替品。
+    const ax = this.player.x + Math.cos(this.facing) * 26;
+    const ay = this.player.y + Math.sin(this.facing) * 26;
+    const arc = this.add.ellipse(ax, ay, 32, 15, 0xffffff, 0.5)
+      .setRotation(this.facing)
+      .setDepth(this.player.depth + 1);
+    this.tweens.add({
+      targets: arc, alpha: 0, scaleX: 1.7, scaleY: 1.2,
+      duration: 130, ease: 'Quad.easeOut',
+      onComplete: () => arc.destroy(),
+    });
   }
 
   skillCd(def) {
@@ -985,6 +998,9 @@ export class GameScene extends Phaser.Scene {
     const crit = Math.random() < (this.mods.crit || 0);
     if (crit) dmg *= 2;
     e.hp -= dmg;
+    // 命中微凍 18ms：連續命中會重疊，hitstop 內部已擋（不會累加），
+    // 效果是每一擊都「咬得住」，但不會拖慢整局節奏。
+    if (e.hp > 0) this.hitstop(18);
     this.dmgNumber(e.x, e.y - e.displayHeight * 0.35, Math.round(dmg), crit);
     if (crit) this.cameras.main.shake(70, 0.0035);
     e.setTintFill(0xffffff);

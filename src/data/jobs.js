@@ -59,6 +59,15 @@ export const JOBS = {
     hp: 320, atk: 22, speed: 218, range: 86, cd: 330,
     start: 'backstab', pool: ['shadowstep', 'swift', 'armor'],
   },
+  // ★ 隱藏職業（遊戲管理員用）：?gm=1 才在選角頁出現。
+  //   不加入 JOB_ORDER，所以學生永远看不到。股價數字故意偏強。
+  gm_might: {
+    hero: 'All Might', cn: '歐爾麥特', name: '和平的象徵', en: 'Symbol of Peace',
+    color: 0xf2c53d, hat: 'halo', weapon: 'smash',
+    blurb: '遊戲管理員專用，不要告訴學生',
+    hp: 900, atk: 40, speed: 200, range: 110, cd: 560,
+    start: 'slam', pool: ['whirl', 'titan', 'shieldwall'],
+  },
 };
 
 // 所有職業共用的被動升級

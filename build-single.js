@@ -25,7 +25,7 @@ const safe = s => s.replace(/<\/script/gi, '<\\/script');
 
 // ── 把 42 張角色 PNG 內嵌成 data URL，才真正做到「一個檔案」──
 console.log('[2/4] 內嵌角色圖 + 怪物圖 ...');
-const HERO_PACK = 'ref/FantasyRPG/fantasy_rpg_characters_free_pack';
+const HERO_PACK = 'assets/characters';
 const HERO_ANIMS = ['idle', 'walk', 'attack', 'hurt', 'death'];
 const FOE_PACK = 'ref/MonsterAnim/monster-anim-pack/sheets';
 

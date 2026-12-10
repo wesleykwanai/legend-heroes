@@ -159,6 +159,25 @@ export class SelectScene extends Phaser.Scene {
       c.add(this.add.container(x, y, [g, spr, name, cn, blurb, ...bars, start, zone]));
     });
 
+    // ★ 隱藏角色（只限自己用）：?gm=1 時左下角多一個小牌，不影響 8 卡版面
+    if (location.search.includes('gm=1') && JOBS.gm_might) {
+      const chip = this.add.container(270, 688);   // 螢幕座標
+      const cg = this.add.graphics();
+      cg.fillStyle(0x2a2140, 0.97).fillRoundedRect(-130, -25, 260, 50, 12);
+      cg.lineStyle(3, 0xf2c53d, 0.9).strokeRoundedRect(-130, -25, 260, 50, 12);
+      const t1 = this.add.text(-112, -17, '★ GM　All Might', {
+        fontFamily: FONT, fontSize: '18px', color: '#f2c53d', fontStyle: 'bold',
+      });
+      const t2 = this.add.text(-112, 4, '和平的象徵・唔好話俾學生聽', {
+        fontFamily: FONT, fontSize: '11px', color: '#c9b9ff',
+      });
+      const hit = this.add.rectangle(0, 0, 260, 50, 0xffffff, 0)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => this.scene.start('Game', { job: 'gm_might', map: this.mapKey }));
+      chip.add([cg, t1, t2, hit]);
+      this.add.existing(chip);
+    }
+
     c.add(this.add.text(0, 330,
       '攻擊係全自動的，你只需要專心走位同答題', {
         fontFamily: FONT, fontSize: '17px', color: '#55658a',

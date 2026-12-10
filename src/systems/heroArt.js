@@ -14,6 +14,9 @@ const CHARS = {
   wizard:    { char: 'arcane_mage',       tint: null },
   healer:    { char: 'dark_lord',         tint: null },
   assassin:  { char: 'dagger_assassin',   tint: null },
+  // ★ 隱藏角色（遊戲管理員專用）：Vital Bracelet 的 All Might 費素材，
+  //   只有 ?gm=1 時選角頁才會出現，不加入 JOB_ORDER。
+  gm_might:  { char: 'gm_allmight',      tint: null },
 };
 
 const ANIMS = {

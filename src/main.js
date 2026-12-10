@@ -14,7 +14,7 @@ import { ReviveScene } from './scenes/ReviveScene.js';
 import { BestiaryScene } from './scenes/BestiaryScene.js';
 import { ShopScene } from './scenes/ShopScene.js';
 import { DPR } from './ui/dpr.js';
-import { DW, DH, OS, setOS } from './ui/design.js';
+import { DW, DH, OS } from './ui/design.js';
 import { applyFromHash, shareUrl } from './systems/savecode.js';
 import { startQuality } from './systems/perf.js';
 import { unlockAudio, loadMute, setMuted, isMuted } from './systems/sfx.js';
@@ -239,6 +239,27 @@ if (location.search.includes('demo=select')) {
     if (!g || !g.scene || !g.scene.isActive('Title')) return;
     clearInterval(tick);
     g.scene.start('Select', { mapKey: 'mat' });
+  }, 120);
+}
+
+// ── QA 用：?demo=hero&job=gm_might 直接讓指定職業入場（驗角色圖）──
+if (location.search.includes('demo=hero')) {
+  const jk = (location.search.match(/job=([a-z_]+)/) || [])[1] || 'swordsman';
+  const tick = setInterval(() => {
+    const g = window.game;
+    if (!g || !g.scene || !g.scene.isActive('Title')) return;
+    clearInterval(tick);
+    g.scene.start('Game', { job: jk, map: 'mat' });
+    // 睇角色圖的截圖不需要升級彈窗擋住畫面
+    const gi = setInterval(() => {
+      const s = g.scene.getScene('Game');
+      if (!s || !s.scene.isActive()) return;
+      clearInterval(gi);
+      s.openLevelUp = () => {};
+      s.pendingLevels = 0;
+      // QA 截圖不需要「倒下→復活挑戰」擋住角色
+      s.openRevive = () => { s.hp = s.maxHp; };
+    }, 120);
   }, 120);
 }
 

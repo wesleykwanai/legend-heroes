@@ -153,6 +153,11 @@ export class GameScene extends Phaser.Scene {
 
     // 程序生成配樂（零版權）：開局平靜，血量低就轉緊張
     music.start('field');
+    // All Might 專屬主題曲：只有這個角色會換走程序生成配樂
+    if (this.jobKey === 'gm_might') {
+      music.useTrack((window.__SFX_DATA && window.__SFX_DATA['allmight_theme.mp3'])
+        || 'assets/sfx/allmight_theme.mp3');
+    }
     this.pRing.fillStyle(0xfff3c4, 0.10).fillCircle(0, 0, 30);
     this.pRing.fillStyle(0xfff3c4, 0.10).fillCircle(0, 0, 22);
     this.pRing.lineStyle(2, 0xffe9a8, 0.42).strokeCircle(0, 0, 26);
@@ -559,7 +564,9 @@ export class GameScene extends Phaser.Scene {
     }
     music.setMood(this.hp / this.maxHp < 0.3 ? 'tense' : 'field');
     if (len > 0.2) this.facing = Math.atan2(vy, vx);
-    if (Math.abs(vx) > 0.15) this.player.setFlipX(vx < 0);
+    // 真像素角色（heroJob）由 heroArt.tickHero 負責翻轉 —— All Might 原畫面左，
+    // 要反過來做，所以唔可以在這裡無條件覆蓋。
+    if (Math.abs(vx) > 0.15 && !this.player.getData('heroJob')) this.player.setFlipX(vx < 0);
   }
 
   // ════════════════════════ 技能 ════════════════════════

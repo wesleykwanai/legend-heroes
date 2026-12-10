@@ -181,6 +181,8 @@ function schedule() {
   }
 }
 
+let ext = null;   // 外部音軌（All Might 主題曲）；有它就唔用程序生成
+
 export const music = {
   start(m) {
     if (m) mood = m;
@@ -197,6 +199,18 @@ export const music = {
   stop() {
     running = false;
     if (timer) { clearInterval(timer); timer = null; }
+    if (ext) { ext.pause(); ext.currentTime = 0; ext = null; }
+  },
+
+  // 換成外部音軌（單曲循環）。src = null → 回到程序生成。
+  useTrack(src) {
+    this.stop();
+    if (!src) return;
+    ext = new Audio(src);
+    ext.loop = true;
+    ext.volume = 0.5;
+    ext.muted = isMuted();
+    ext.play().catch(() => {});   // 未解鎖自動播放就靜靜失敗，唔影響遊戲
   },
 
   setMood(m) { if (MOODS[m] && m !== mood) mood = m; },
@@ -210,5 +224,8 @@ export const music = {
     master.gain.setTargetAtTime(on ? 0.16 : 0.42, ctx.currentTime, 0.12);
   },
 
-  sync() { if (running && isMuted()) this.stop(); },
+  sync() {
+    if (ext) { if (isMuted()) ext.pause(); else ext.play().catch(() => {}); }
+    if (running && isMuted()) this.stop();
+  },
 };

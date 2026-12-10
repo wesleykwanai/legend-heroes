@@ -88,6 +88,7 @@ export function attachHero(scene, player, job) {
   player.setScale(SCALE);
   if (spec.tint) player.setTint(spec.tint);
   player.setData('heroAnimBase', `hg_${job}`);
+  player.setData('heroJob', job);   // ★ setWalk / 翻轉邏輯靠這個旗標認出「真像素角色」
   player.setData('heroFlipInv', !!spec.flipInv);
   player.play(animKey(job, 'idle'));
 

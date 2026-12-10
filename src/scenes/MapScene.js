@@ -104,21 +104,21 @@ export class MapScene extends Phaser.Scene {
       const emblem = this.add.graphics();
       drawEmblem(emblem, m.id, 0, -H / 2 + 42);
 
-      const subject = this.add.text(0, -H / 2 + 88, m.tag, {
+      const subject = this.add.text(0, -H / 2 + 80, m.tag, {
         fontFamily: FONT, fontSize: '21px', color: hex(m.accent), letterSpacing: 2,
       }).setOrigin(0.5);
 
-      const name = this.add.text(0, -H / 2 + 120, m.name, {
+      const name = this.add.text(0, -H / 2 + 116, m.name, {
         fontFamily: FONT, fontSize: tight ? '44px' : '34px', color: '#eaf1ff', fontStyle: 'bold',
       }).setOrigin(0.5);
 
-      const blurb = tight ? null : this.add.text(0, -H / 2 + 148, m.blurb, {
+      const blurb = tight ? null : this.add.text(0, -H / 2 + 154, m.blurb, {
         fontFamily: FONT, fontSize: '18px', color: '#a9bcdd', align: 'center',
       }).setOrigin(0.5);
 
-      const count = tight ? null : this.add.text(0, H / 2 - 13, getBank(m.id).list.length + ' 題', {
+      const count = tight ? null : this.add.text(W / 2 - 18, -H / 2 + 22, getBank(m.id).list.length + ' 題', {
         fontFamily: FONT, fontSize: '16px', color: '#6d80a8',
-      }).setOrigin(0.5);
+      }).setOrigin(1, 0.5);   // 貼卡片右上角（色帶內），唔再擠在第 4 行
 
       const zone = this.add.rectangle(0, 0, W, H, 0xffffff, 0)
         .setInteractive({ useHandCursor: true })

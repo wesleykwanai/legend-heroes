@@ -14,9 +14,9 @@ const CHARS = {
   wizard:    { char: 'arcane_mage',       tint: null },
   healer:    { char: 'dark_lord',         tint: null },
   assassin:  { char: 'dagger_assassin',   tint: null },
-  // ★ 隱藏角色（遊戲管理員專用）：Vital Bracelet 的 All Might 費素材，
-  //   只有 ?gm=1 時選角頁才會出現，不加入 JOB_ORDER。
-  gm_might:  { char: 'gm_allmight',      tint: null },
+  // ★ 隱藏角色（遊戲管理員專用）：Vital Bracelet 的 All Might。
+  //   flipInv：這套原畫面向左邊，所以左右翻轉要反過來做。
+  gm_might:  { char: 'gm_allmight', tint: null, flipInv: true },
 };
 
 const ANIMS = {
@@ -88,6 +88,7 @@ export function attachHero(scene, player, job) {
   player.setScale(SCALE);
   if (spec.tint) player.setTint(spec.tint);
   player.setData('heroAnimBase', `hg_${job}`);
+  player.setData('heroFlipInv', !!spec.flipInv);
   player.play(animKey(job, 'idle'));
 
   // 供除錯／截圖檢查
@@ -105,7 +106,8 @@ export function tickHero(sprite, vx, vy) {
     const key = `${sprite.getData('heroAnimBase')}_${want}`;
     if (sprite.scene.anims.exists(key)) sprite.play(key, true);
   }
-  if (Math.abs(vx) > 4) sprite.setFlipX(vx < 0);
+  // 素材預設面向右 → 向左行就翻轉；flipInv（原畫面左）則反過來
+  if (Math.abs(vx) > 4) sprite.setFlipX(sprite.getData('heroFlipInv') ? vx > 0 : vx < 0);
 }
 
 /** 一次性動作：攻擊／受傷／死亡 */

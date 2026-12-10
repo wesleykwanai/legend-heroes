@@ -59,9 +59,23 @@ export class SelectScene extends Phaser.Scene {
     center(this, c);
 
     const map = getMap(this.mapKey);
-    c.add(this.add.text(-560, -318, '選擇職業', {
+    const title = this.add.text(-560, -318, '選擇職業', {
       fontFamily: FONT, fontSize: '42px', color: '#eaf1ff', fontStyle: 'bold',
-    }).setOrigin(0, 0.5));
+    }).setOrigin(0, 0.5);
+    c.add(title);
+
+    // ★ 秘密入口：連點「選擇職業」四個字三次（1.5 秒內）→ 解鎖 All Might。
+    //   熱區正好等於文字大小、完全透明，學生看不到也按不到（除非知道位置）。
+    const hot = this.add.rectangle(-560 + title.width / 2, -318, title.width, title.height, 0xffffff, 0)
+      .setInteractive();
+    let taps = 0, until = 0;
+    hot.on('pointerdown', () => {
+      const now = this.time.now;
+      if (now > until) taps = 0;
+      taps++; until = now + 1500;
+      if (taps >= 3) { taps = 0; this.unlockGm(); }
+    });
+    c.add(hot);
 
     c.add(this.add.text(400, -318, `${map.tag} · ${map.name}`, {
       fontFamily: FONT, fontSize: '18px', color: hex(map.accent), letterSpacing: 2,
@@ -159,28 +173,40 @@ export class SelectScene extends Phaser.Scene {
       c.add(this.add.container(x, y, [g, spr, name, cn, blurb, ...bars, start, zone]));
     });
 
-    // ★ 隱藏角色（只限自己用）：?gm=1 時左下角多一個小牌，不影響 8 卡版面
-    if (location.search.includes('gm=1') && JOBS.gm_might) {
-      const chip = this.add.container(270, 688);   // 螢幕座標
-      const cg = this.add.graphics();
-      cg.fillStyle(0x2a2140, 0.97).fillRoundedRect(-130, -25, 260, 50, 12);
-      cg.lineStyle(3, 0xf2c53d, 0.9).strokeRoundedRect(-130, -25, 260, 50, 12);
-      const t1 = this.add.text(-112, -17, '★ GM　All Might', {
-        fontFamily: FONT, fontSize: '18px', color: '#f2c53d', fontStyle: 'bold',
-      });
-      const t2 = this.add.text(-112, 4, '和平的象徵・唔好話俾學生聽', {
-        fontFamily: FONT, fontSize: '11px', color: '#c9b9ff',
-      });
-      const hit = this.add.rectangle(0, 0, 260, 50, 0xffffff, 0)
-        .setInteractive({ useHandCursor: true })
-        .on('pointerdown', () => this.scene.start('Game', { job: 'gm_might', map: this.mapKey }));
-      chip.add([cg, t1, t2, hit]);
-      this.add.existing(chip);
-    }
+    // ★ 隱藏入口：網址 ?gm=1（開發用）；正式入口是連點「選擇職業」三次
+    if (location.search.includes('gm=1')) this.showGmChip();
 
     c.add(this.add.text(0, 330,
       '攻擊係全自動的，你只需要專心走位同答題', {
         fontFamily: FONT, fontSize: '17px', color: '#55658a',
       }).setOrigin(0.5));
+  }
+
+  /** 左下角的小牌：按了就直接用 All Might 開局 */
+  showGmChip() {
+    if (this._gmShown || !JOBS.gm_might) return;
+    this._gmShown = true;
+    const chip = this.add.container(270, 688);   // 螢幕座標
+    const cg = this.add.graphics();
+    cg.fillStyle(0x2a2140, 0.97).fillRoundedRect(-130, -25, 260, 50, 12);
+    cg.lineStyle(3, 0xf2c53d, 0.9).strokeRoundedRect(-130, -25, 260, 50, 12);
+    const t1 = this.add.text(-112, -17, '★ GM　All Might', {
+      fontFamily: FONT, fontSize: '18px', color: '#f2c53d', fontStyle: 'bold',
+    });
+    const t2 = this.add.text(-112, 4, '和平的象徵・ALL MIGHT', {
+      fontFamily: FONT, fontSize: '11px', color: '#c9b9ff',
+    });
+    const hit = this.add.rectangle(0, 0, 260, 50, 0xffffff, 0)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.scene.start('Game', { job: 'gm_might', map: this.mapKey }));
+    chip.add([cg, t1, t2, hit]);
+  }
+
+  /** 連點「選擇職業」三次 → 播一次 allmight.mp3，然後叫出小牌 */
+  unlockGm() {
+    if (!JOBS.gm_might || this._gmShown) return;
+    const src = (window.__SFX_DATA && window.__SFX_DATA['allmight.mp3']) || 'assets/sfx/allmight.mp3';
+    try { new Audio(src).play().catch(() => {}); } catch (e) { /* 播不到也照樣解鎖 */ }
+    this.showGmChip();
   }
 }

@@ -158,7 +158,7 @@ export class BlackHole {
     // ★ 死線：scene.time 會隨暫停一起停，所以用 wall clock 做保險。
     //   3.5 秒後如果還是 busy（過場斷了、石室開唔起、答題冇回來），強制還原，
     //   否則玩家會「卡住唔能行」。
-    setTimeout(() => {
+    this.deadline = setTimeout(() => {
       if (!this.busy) return;
       this.busy = false;
       if (s.scene.isPaused()) s.resumeRun();
@@ -202,9 +202,10 @@ export class BlackHole {
   // ── B：石室 ──
   goStoneRoom() {
     const s = this.s;
-    if (s.reportDeath) {
-      // 萬一石室途中死亡，起碼要還原
-    }
+    // ★ 一定要取消 3.5 秒保險線：石室係一個真房間，玩家可能行 10 秒以上。
+    //   唔取消嘅話保險線會 resume 遊戲 → 石室開住但敵人照打（用戶報的 bug）。
+    clearTimeout(this.deadline);
+    this.busy = false;
     s.scene.pause();
     s.scene.launch('StoneRoom', { game: s });
   }

@@ -4,11 +4,11 @@
 //  答對 ≥3 = 及格 → 全部已擁有技能 +1 級
 //  不及格        → 隨機 1 個技能 -1 級
 // ══════════════════════════════════════════════════════════════
-import { FONT, center, btn, uiScale } from '../ui/widgets.js';
+import { FONT, btn, uiScale } from '../ui/widgets.js';
 import { learn, currentBank } from '../systems/learning.js';
 import { SKILLS } from '../data/skills.js';
 import { hud } from '../ui/hud.js';
-import { DW, DH } from '../ui/design.js';
+import { DW, DH, OS } from '../ui/design.js';
 
 const TOTAL = 5;
 const PASS = 3;
@@ -30,9 +30,21 @@ export class StoneRoomScene extends Phaser.Scene {
       .setScrollFactor(0).setDepth(-20);
 
     const S = uiScale(this);
-    const c = this.add.container(0, 0).setScale(S);
-    center(this, c);
+    const c = this.add.container(DW / 2, DH / 2).setScale(S);
     this.box = c;
+
+    // ★ 唔用 center()：石室係對稱設計（房間以 (0,0) 為中心），而且 center() 靠
+    //   getBounds() 對齊視覺中心，但容器 transform 有一幀延遲，連續呼叫會累積偏移
+    //   ——實測容器被推到 x=910（應該 640），房間右半邊跌出畫面。
+    this.fitRoom = () => {
+      const cam = this.cameras.main;
+      cam.setSize(this.scale.width, this.scale.height);
+      cam.setZoom(OS);
+      cam.centerOn(DW / 2, DH / 2);
+      this.box.setPosition(DW / 2, DH / 2);
+    };
+    this.fitRoom();
+    this.scale.on('resize', this.fitRoom);
 
     this.drawRoom(c);
 
@@ -51,11 +63,79 @@ export class StoneRoomScene extends Phaser.Scene {
 
     this.chest = this.drawChest(c, 0, -150);
 
-    // 走近寶箱的錯覺：寶箱浮一下，然後開題
+    // 寶箱浮一下（唔再自動開題，要行過去）
     this.tweens.add({ targets: this.chest, y: -170, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-    this.ask();
+    this.armRoom();
   }
+
+  // ── 真·石室：玩家要自己行去寶箱，E 或點擊先開箱 ──
+  armRoom() {
+    const s = this.game_;
+    const cur = s && s.player && s.player.anims.currentAnim;
+    const idleKey = cur ? cur.key : null;
+    const runKey = idleKey ? idleKey.replace(/_[a-z0-9]+$/, '_run') : null;
+
+    this.hero = this.add.sprite(0, 210, s.player.texture.key).setOrigin(0.5, 0.86);
+    if (idleKey) this.hero.play(idleKey);
+    this.box.add(this.hero);
+    this.heroIdle = idleKey;
+    this.heroRun = runKey && this.anims.exists(runKey) ? runKey : idleKey;
+
+    this.prompt = this.add.text(0, -76, '行近寶箱', {
+      fontFamily: FONT, fontSize: '20px', color: '#ffe9a8',
+    }).setOrigin(0.5).setAlpha(0);
+    this.box.add(this.prompt);
+
+    const zone = this.add.rectangle(0, -150, 200, 150, 0xffffff, 0)
+      .setInteractive({ useHandCursor: true });
+    this.box.add(zone);
+    zone.on('pointerdown', () => this.tryOpen());
+
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,E,UP,DOWN,LEFT,RIGHT');
+    this.near = false;
+    this.opened = false;
+  }
+
+  update(time, delta) {
+    if (!this.hero || this.opened) return;
+    const k = this.keys;
+    const v = 300 * delta / 1000;
+    let dx = 0, dy = 0;
+    if (k.LEFT.isDown || k.A.isDown) dx -= v;
+    if (k.RIGHT.isDown || k.D.isDown) dx += v;
+    if (k.UP.isDown || k.W.isDown) dy -= v;
+    if (k.DOWN.isDown || k.S.isDown) dy += v;
+
+    if (dx || dy) {
+      this.hero.x = Phaser.Math.Clamp(this.hero.x + dx, -470, 470);
+      this.hero.y = Phaser.Math.Clamp(this.hero.y + dy, 30, 250);
+      if (dx) this.hero.setFlipX(dx < 0);
+      if (this.heroRun && this.hero.anims.currentAnim?.key !== this.heroRun) this.hero.play(this.heroRun);
+    } else if (this.heroIdle && this.hero.anims.currentAnim?.key !== this.heroIdle) {
+      this.hero.play(this.heroIdle);
+    }
+
+    this.near = Phaser.Math.Distance.Between(this.hero.x, this.hero.y - 40, 0, -150) < 160;
+    this.prompt.setAlpha(this.near ? 1 : 0).setText('按 E 或點寶箱');
+    if (Phaser.Input.Keyboard.JustDown(k.E)) this.tryOpen();
+  }
+
+  tryOpen() {
+    if (this.opened) return;
+    if (!this.near) { hud.toast('要行近寶箱先開到', 1100); return; }
+    this.opened = true;
+    this.prompt.setText('開啟中…').setAlpha(1);
+    this.tweens.add({ targets: this.chest, scaleX: 1.1, scaleY: 0.9, duration: 120, yoyo: true, repeat: 1 });
+    this.cameras.main.flash(180, 255, 235, 180);
+    this.time.delayedCall(340, () => {
+      this.prompt.destroy();
+      this.tweens.add({ targets: this.hero, alpha: 0.3, duration: 200 });   // 答題時唔遮住題目
+      this.ask();
+    });
+  }
+
+  shutdown() { this.scale.off('resize', this.fitRoom); }
 
   dots() {
     let s = '';
@@ -70,7 +150,8 @@ export class StoneRoomScene extends Phaser.Scene {
     // 牆
     g.fillStyle(0x3a3f4a, 1); g.fillRect(-W / 2, -H / 2, W, H);
     // 地磚（棋盤石）
-    for (let y = 0; y < 10; y++) {
+    const rows = Math.floor((H / 2 - 40) / 56);      // 只畫到牆腳，唔好畫穿房間
+    for (let y = 0; y < rows; y++) {
       for (let x = 0; x < 14; x++) {
         const bx = -W / 2 + x * (W / 14), by = -40 + y * 56;
         const even = (x + y) % 2 === 0;
@@ -78,6 +159,8 @@ export class StoneRoomScene extends Phaser.Scene {
         g.fillRect(bx + 1, by + 1, W / 14 - 2, 54);
       }
     }
+    // 最後一行剩餘高度（避免留白）
+    g.fillStyle(0x565d6b, 1); g.fillRect(-W / 2, -40 + rows * 56, W, H / 2 - (-40 + rows * 56));
     // 牆腳線
     g.fillStyle(0x2a2f38, 1); g.fillRect(-W / 2, -46, W, 8);
     // 上方牆磚
@@ -160,18 +243,18 @@ export class StoneRoomScene extends Phaser.Scene {
     this.progress.setText(this.dots());
 
     if (this.qBox) this.qBox.destroy();
-    this.qBox = this.add.container(0, 118);
+    this.qBox = this.add.container(0, 40);   // 石室要留位放 4 個選項，唔可以太低
     this.box.add(this.qBox);
 
     // 學生不需要見到單元名
-    this.qBox.add(this.add.text(0, 34, this.q.q, {
-      fontFamily: FONT, fontSize: '28px', color: '#eaf1ff',
+    this.qBox.add(this.add.text(0, 20, this.q.q, {
+      fontFamily: FONT, fontSize: '26px', color: '#eaf1ff',
       wordWrap: { width: 900 }, align: 'center', lineSpacing: 6,
     }).setOrigin(0.5));
 
     this.answers = [];
     this.q.a.forEach((text, i) => {
-      const b = btn(this, 0, 108 + i * 62, 820, 52, `${'甲乙丙丁'[i]}.  ${text}`,
+      const b = btn(this, 0, 96 + i * 56, 820, 50, `${'甲乙丙丁'[i]}.  ${text}`,
         () => this.answer(i), { size: '21px', color: 0x1b2a49, hover: 0x2c4066 });
       this.qBox.add(b);
       this.answers.push(b);

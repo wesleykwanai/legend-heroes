@@ -298,6 +298,32 @@ if (location.search.includes('demo=hole')) {
   }, 60);
 }
 
+// ── QA 用：?demo=stone 直接跳入石室（驗「行去寶箱 → 開箱 → 答題」）──
+if (location.search.includes('demo=stone')) {
+  let done = false;
+  setInterval(() => {
+    const g = window.game;
+    if (!g || !g.scene) return;
+    if (g.scene.isActive('Title')) g.scene.start('Game', { job: 'swordsman', map: 'mat', seed: 606 });
+    const s = g.scene.getScene('Game');
+    if (done || !s || !s.scene.isActive() || !s.player) return;
+    s.openLevelUp = () => {};
+    if (g.scene.isActive('LevelUp')) { g.scene.stop('LevelUp'); g.scene.resume('Game'); }
+    s.scene.pause();
+    s.scene.launch('StoneRoom', { game: s });
+    done = true;
+    setTimeout(() => {
+      const st = g.scene.getScene('StoneRoom'); const cam = st.cameras.main;
+      const pre = document.createElement('pre'); pre.id = 'dbg';
+      pre.textContent = JSON.stringify({ box: [st.box.x, st.box.y, st.box.scaleX],
+        cam: [cam.zoom, cam.width, cam.height, cam.scrollX, cam.scrollY],
+        wv: [cam.worldView.x, cam.worldView.width], gs: [g.scale.width, g.scale.height] });
+      document.body.appendChild(pre);
+      if (location.search.includes('open=1')) { st.hero.y = 40; st.near = true; st.tryOpen(); }
+    }, 1200);
+  }, 60);
+}
+
 // ── 版面自檢（?audit）：每秒掃一次所有場景，任何「離畫面中心太遠」的容器都記下 ──
 // 呢個 bug 類型出現過兩次（quiz 面板、其他場景），所以做成常設工具：
 //   開 ?audit，玩一輪，然後在 console 打 window.__layoutWarn 就見到清單。

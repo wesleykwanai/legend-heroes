@@ -9856,7 +9856,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       });
       const flash = s.add.rectangle(DW / 2, DH / 2, DW * 3, DH * 3, 16777215, 0).setScrollFactor(0).setDepth(9999999);
       s.tweens.add({ targets: flash, alpha: 1, duration: 260, delay: 520 });
-      setTimeout(() => {
+      this.deadline = setTimeout(() => {
         if (!this.busy) return;
         this.busy = false;
         if (s.scene.isPaused()) s.resumeRun();
@@ -9892,8 +9892,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     // ── B：石室 ──
     goStoneRoom() {
       const s = this.s;
-      if (s.reportDeath) {
-      }
+      clearTimeout(this.deadline);
+      this.busy = false;
       s.scene.pause();
       s.scene.launch("StoneRoom", { game: s });
     }
@@ -11697,9 +11697,17 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         1
       ).setScrollFactor(0).setDepth(-20);
       const S2 = uiScale(this);
-      const c = this.add.container(0, 0).setScale(S2);
-      center(this, c);
+      const c = this.add.container(DW / 2, DH / 2).setScale(S2);
       this.box = c;
+      this.fitRoom = () => {
+        const cam = this.cameras.main;
+        cam.setSize(this.scale.width, this.scale.height);
+        cam.setZoom(OS);
+        cam.centerOn(DW / 2, DH / 2);
+        this.box.setPosition(DW / 2, DH / 2);
+      };
+      this.fitRoom();
+      this.scale.on("resize", this.fitRoom);
       this.drawRoom(c);
       const veil = this.add.rectangle(0, 0, 4e3, 4e3, 0, 1).setDepth(-1);
       this.tweens.add({ targets: veil, alpha: 0, duration: 620, onComplete: () => veil.destroy() });
@@ -11717,7 +11725,71 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       c.add(this.progress);
       this.chest = this.drawChest(c, 0, -150);
       this.tweens.add({ targets: this.chest, y: -170, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-      this.ask();
+      this.armRoom();
+    }
+    // ── 真·石室：玩家要自己行去寶箱，E 或點擊先開箱 ──
+    armRoom() {
+      const s = this.game_;
+      const cur = s && s.player && s.player.anims.currentAnim;
+      const idleKey = cur ? cur.key : null;
+      const runKey = idleKey ? idleKey.replace(/_[a-z0-9]+$/, "_run") : null;
+      this.hero = this.add.sprite(0, 210, s.player.texture.key).setOrigin(0.5, 0.86);
+      if (idleKey) this.hero.play(idleKey);
+      this.box.add(this.hero);
+      this.heroIdle = idleKey;
+      this.heroRun = runKey && this.anims.exists(runKey) ? runKey : idleKey;
+      this.prompt = this.add.text(0, -76, "\u884C\u8FD1\u5BF6\u7BB1", {
+        fontFamily: FONT,
+        fontSize: "20px",
+        color: "#ffe9a8"
+      }).setOrigin(0.5).setAlpha(0);
+      this.box.add(this.prompt);
+      const zone = this.add.rectangle(0, -150, 200, 150, 16777215, 0).setInteractive({ useHandCursor: true });
+      this.box.add(zone);
+      zone.on("pointerdown", () => this.tryOpen());
+      this.keys = this.input.keyboard.addKeys("W,A,S,D,E,UP,DOWN,LEFT,RIGHT");
+      this.near = false;
+      this.opened = false;
+    }
+    update(time, delta) {
+      if (!this.hero || this.opened) return;
+      const k = this.keys;
+      const v = 300 * delta / 1e3;
+      let dx = 0, dy = 0;
+      if (k.LEFT.isDown || k.A.isDown) dx -= v;
+      if (k.RIGHT.isDown || k.D.isDown) dx += v;
+      if (k.UP.isDown || k.W.isDown) dy -= v;
+      if (k.DOWN.isDown || k.S.isDown) dy += v;
+      if (dx || dy) {
+        this.hero.x = Phaser.Math.Clamp(this.hero.x + dx, -470, 470);
+        this.hero.y = Phaser.Math.Clamp(this.hero.y + dy, 30, 250);
+        if (dx) this.hero.setFlipX(dx < 0);
+        if (this.heroRun && this.hero.anims.currentAnim?.key !== this.heroRun) this.hero.play(this.heroRun);
+      } else if (this.heroIdle && this.hero.anims.currentAnim?.key !== this.heroIdle) {
+        this.hero.play(this.heroIdle);
+      }
+      this.near = Phaser.Math.Distance.Between(this.hero.x, this.hero.y - 40, 0, -150) < 160;
+      this.prompt.setAlpha(this.near ? 1 : 0).setText("\u6309 E \u6216\u9EDE\u5BF6\u7BB1");
+      if (Phaser.Input.Keyboard.JustDown(k.E)) this.tryOpen();
+    }
+    tryOpen() {
+      if (this.opened) return;
+      if (!this.near) {
+        hud.toast("\u8981\u884C\u8FD1\u5BF6\u7BB1\u5148\u958B\u5230", 1100);
+        return;
+      }
+      this.opened = true;
+      this.prompt.setText("\u958B\u555F\u4E2D\u2026").setAlpha(1);
+      this.tweens.add({ targets: this.chest, scaleX: 1.1, scaleY: 0.9, duration: 120, yoyo: true, repeat: 1 });
+      this.cameras.main.flash(180, 255, 235, 180);
+      this.time.delayedCall(340, () => {
+        this.prompt.destroy();
+        this.tweens.add({ targets: this.hero, alpha: 0.3, duration: 200 });
+        this.ask();
+      });
+    }
+    shutdown() {
+      this.scale.off("resize", this.fitRoom);
     }
     dots() {
       let s = "";
@@ -11730,7 +11802,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const g = this.add.graphics();
       g.fillStyle(3817290, 1);
       g.fillRect(-W / 2, -H / 2, W, H);
-      for (let y = 0; y < 10; y++) {
+      const rows = Math.floor((H / 2 - 40) / 56);
+      for (let y = 0; y < rows; y++) {
         for (let x = 0; x < 14; x++) {
           const bx = -W / 2 + x * (W / 14), by = -40 + y * 56;
           const even = (x + y) % 2 === 0;
@@ -11738,6 +11811,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           g.fillRect(bx + 1, by + 1, W / 14 - 2, 54);
         }
       }
+      g.fillStyle(5660011, 1);
+      g.fillRect(-W / 2, -40 + rows * 56, W, H / 2 - (-40 + rows * 56));
       g.fillStyle(2764600, 1);
       g.fillRect(-W / 2, -46, W, 8);
       for (let y = 0; y < 3; y++) {
@@ -11806,11 +11881,11 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       }
       this.progress.setText(this.dots());
       if (this.qBox) this.qBox.destroy();
-      this.qBox = this.add.container(0, 118);
+      this.qBox = this.add.container(0, 40);
       this.box.add(this.qBox);
-      this.qBox.add(this.add.text(0, 34, this.q.q, {
+      this.qBox.add(this.add.text(0, 20, this.q.q, {
         fontFamily: FONT,
-        fontSize: "28px",
+        fontSize: "26px",
         color: "#eaf1ff",
         wordWrap: { width: 900 },
         align: "center",
@@ -11821,9 +11896,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         const b = btn(
           this,
           0,
-          108 + i * 62,
+          96 + i * 56,
           820,
-          52,
+          50,
           `${"\u7532\u4E59\u4E19\u4E01"[i]}.  ${text}`,
           () => this.answer(i),
           { size: "21px", color: 1780297, hover: 2900070 }
@@ -12912,6 +12987,43 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           window.__stepOff = true;
         }, 700);
       }
+    }, 60);
+  }
+  if (location.search.includes("demo=stone")) {
+    let done = false;
+    setInterval(() => {
+      const g = window.game;
+      if (!g || !g.scene) return;
+      if (g.scene.isActive("Title")) g.scene.start("Game", { job: "swordsman", map: "mat", seed: 606 });
+      const s = g.scene.getScene("Game");
+      if (done || !s || !s.scene.isActive() || !s.player) return;
+      s.openLevelUp = () => {
+      };
+      if (g.scene.isActive("LevelUp")) {
+        g.scene.stop("LevelUp");
+        g.scene.resume("Game");
+      }
+      s.scene.pause();
+      s.scene.launch("StoneRoom", { game: s });
+      done = true;
+      setTimeout(() => {
+        const st = g.scene.getScene("StoneRoom");
+        const cam = st.cameras.main;
+        const pre = document.createElement("pre");
+        pre.id = "dbg";
+        pre.textContent = JSON.stringify({
+          box: [st.box.x, st.box.y, st.box.scaleX],
+          cam: [cam.zoom, cam.width, cam.height, cam.scrollX, cam.scrollY],
+          wv: [cam.worldView.x, cam.worldView.width],
+          gs: [g.scale.width, g.scale.height]
+        });
+        document.body.appendChild(pre);
+        if (location.search.includes("open=1")) {
+          st.hero.y = 40;
+          st.near = true;
+          st.tryOpen();
+        }
+      }, 1200);
     }, 60);
   }
   if (location.search.includes("audit")) {

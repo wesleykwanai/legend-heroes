@@ -117,7 +117,8 @@ export class QuizScene extends Phaser.Scene {
       else if (i >= 0) rq.wrong.push({ q: this.q.q, right: this.q.a[this.q.k], given: this.q.a[i] });
     }
 
-    this.answers.forEach((b, idx) => { if (idx !== this.q.k) b.setAlpha(0.22); });
+    // 答完就收起所有選項（以前只降到 alpha 0.22，看起來就是一塊「空的」灰框）
+    this.answers.forEach(b => b.setVisible(false));
 
     // ── 回饋面板（蓋在選項之上）──
     const S = this.M ? 1 : uiScale(this);
@@ -156,8 +157,17 @@ export class QuizScene extends Phaser.Scene {
       }).setOrigin(0.5));
     }
 
-    panel.add(this.add.rectangle(0, this.M ? 0 : py - 96,
-      this.M ? this.MW - 30 : 900, this.M ? this.MH - 30 : 290, 0x0b1020, 0.92)
+    // 背景框改成「依內容高度自動量度」：
+    // 以前寫死 290 高、固定位移，文字一多就跑到框外，框底留一大片空白。
+    let top = 1e9, bot = -1e9;
+    panel.list.forEach(k => {
+      if (k.type !== 'Text') return;
+      top = Math.min(top, k.y - k.displayHeight / 2);
+      bot = Math.max(bot, k.y + k.displayHeight / 2);
+    });
+    const padY = this.M ? 22 : 26;
+    panel.add(this.add.rectangle(0, (top + bot) / 2,
+      this.M ? this.MW - 30 : 900, (bot - top) + padY * 2, 0x0b1020, 0.94)
       .setStrokeStyle(2, right ? 0x3fbf9a : 0x8a4a5a).setDepth(-1));
 
     if (right && this.game_) {

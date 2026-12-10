@@ -7,7 +7,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { SKILLS, rollChoices } from '../data/skills.js';
 import { PROMOTE, CLASSES } from '../data/classes.js';
 import { makeRng, seedText } from '../systems/rng.js';
-import { DDA, COMBO, REVIVE, LEVELUP_HEAL } from '../data/config.js';
+import { DDA, COMBO, REVIVE, LEVELUP_HEAL, RANDOM_BONUS } from '../data/config.js';
 import { Spawner } from '../systems/spawner.js';
 import { Fx } from '../systems/fx.js';
 import { Fissure } from '../systems/fissure.js';
@@ -58,6 +58,7 @@ export class GameScene extends Phaser.Scene {
     this.mapKey = this.map.key || this.mapKey;
     setBank(this.mapKey);        // 數學圖就出數學題
     this.seedIn = Number(data.seed) || 0;
+    this.bonusRandom = data.bonus === 'random';   // 選了「隨機」卡：抽到誰不確定，所以有褡償
   }
 
   preload() {
@@ -109,9 +110,9 @@ export class GameScene extends Phaser.Scene {
     this.combo = 0;
     this.comboUntil = 0;
     this.bestCombo = 0;
-    this.level = 1;
+    this.level = this.bonusRandom ? RANDOM_BONUS.startLevel : 1;
     this.xp = 0;
-    this.pendingLevels = 0;
+    this.pendingLevels = this.level - 1;   // 每升一級給一次三選一，所以 2 級 = 開局先選一次
     this.levelsDone = 0;
     // 本局答題紀錄（只剩復活挑戰在用；結算時做「錯題回顧」）
     this.runQuiz = { tried: 0, ok: 0, wrong: [] };
@@ -202,6 +203,10 @@ export class GameScene extends Phaser.Scene {
     hud.setSkills(this.skillList());
     hud.update(this.hudData());
     hud.toast(`撐 ${RUN.duration / 60} 分鐘！用 WASD / 方向鍵移動，攻擊全自動`);
+    if (this.bonusRandom) {
+      this.time.delayedCall(1200, () => hud.toast(
+        `命運加成：起始 ${RANDOM_BONUS.startLevel} 級 · 經驗 +${Math.round((RANDOM_BONUS.xpMul - 1) * 100)}%`, 3000));
+    }
 
     // 任何彈窗（升級／答題／石室／暫停）都會 pause 本場景 → HUD 收起來，
     // 否則 HP 條同連擊數字會壓在彈窗上面。resume 時一定還原。
@@ -1161,7 +1166,7 @@ export class GameScene extends Phaser.Scene {
 
   gainXp(n) {
     n = n * (1 - this.fissures.xpPenalty());   // 懈怠疊層：經驗變慢（軟推力）
-    this.xp += n;
+    this.xp += this.bonusRandom ? Math.round(n * RANDOM_BONUS.xpMul) : n;
     let need = this.xpNeedFor();
     while (this.xp >= need) {
       this.xp -= need;

@@ -65,7 +65,13 @@ export const REVIVE = {
   invuln: 2200,    // 復活後無敵幾耐（毫秒）
 };
 
-export const LEVELUP_HEAL = 0.3;   // 升級回血：補 30% 最大血量（揀卡時遊戲暫停，避免「揀完卡即刻死」）
+export const LEVELUP_HEAL = 0.3;
+
+// 「隨機」卡（選角頁第 8 格）：抽到哪個職業不確定，所以給明確補償
+export const RANDOM_BONUS = {
+  startLevel: 2,   // 開局 2 級，等於開場先抽一次三選一
+  xpMul: 1.25,     // 本局經驗 +25%
+};   // 升級回血：補 30% 最大血量（揀卡時遊戲暫停，避免「揀完卡即刻死」）
 
 export const QUIZ = {
   everySeconds: 0,        // 0 = 只用地圖裂隙（建議）；>0 = 每 N 秒強制一題

@@ -242,6 +242,16 @@ if (location.search.includes('demo=select')) {
   }, 120);
 }
 
+// ── QA 用：?demo=random 驗證「隨機卡」的命運加成 ──
+if (location.search.includes('demo=random')) {
+  const tick = setInterval(() => {
+    const g = window.game;
+    if (!g || !g.scene || !g.scene.isActive('Title')) return;
+    clearInterval(tick);
+    g.scene.start('Game', { job: 'swordsman', map: 'mat', bonus: 'random' });
+  }, 120);
+}
+
 // ── QA 用：?demo=hole 開局即生一個黑洞，驗證引路箭頭 ──
 if (location.search.includes('demo=hole')) {
   let done = false;

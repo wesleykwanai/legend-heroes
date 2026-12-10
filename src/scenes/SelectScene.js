@@ -5,6 +5,7 @@ import { SKILLS } from '../data/skills.js';
 import { heroIdleKey, preloadHero } from '../systems/heroArt.js';
 import { getMap } from '../data/maps.js';
 import { DW, DH } from '../ui/design.js';
+import { RANDOM_BONUS } from '../data/config.js';
 
 const UI = 1280, UIH = 720;
 const hex = n => '#' + n.toString(16).padStart(6, '0');
@@ -69,15 +70,17 @@ export class SelectScene extends Phaser.Scene {
     c.add(btn(this, 530, -318, 130, 48, '返回', () => this.scene.start('Map'),
       { size: '18px', color: 0x22304f }));
 
-    // 七個職業：4 欄 × 2 列（卡片區從 y=-275 開始，不碰標題列）
+    // 八張卡：七個職業 + 隨機（4 欄 × 2 列）
     const W = 250, H = 272;
     const COLS = 4;
+    const KEYS = [...JOB_ORDER, 'random'];
     const table = buildStars();
-    JOB_ORDER.forEach((key, i) => {
-      const job = JOBS[key];
+    KEYS.forEach((key, i) => {
+      const isRnd = key === 'random';
+      const job = isRnd ? null : JOBS[key];
+      const accent = isRnd ? 0xff5b6e : job.color;
       const col = i % COLS, row = (i / COLS) | 0;
-      // 每列各自置中：7 個職業 = 上 4 下 3，下面三個要居中，唔可以靠左
-      const rowCount = Math.min(COLS, JOB_ORDER.length - row * COLS);
+      const rowCount = Math.min(COLS, KEYS.length - row * COLS);
       const x = (col - (rowCount - 1) / 2) * 262;
       const y = -134 + row * 288;   // 行距收緊：底行唔可以壓住底部提示
 
@@ -85,51 +88,73 @@ export class SelectScene extends Phaser.Scene {
       const paint = hi => {
         g.clear();
         g.fillStyle(hi ? 0x1f2e52 : 0x16203a, 0.97).fillRoundedRect(-W / 2, -H / 2, W, H, 18);
-        g.lineStyle(hi ? 4 : 2, job.color, hi ? 1 : 0.55).strokeRoundedRect(-W / 2, -H / 2, W, H, 18);
+        g.lineStyle(hi ? 4 : 2, accent, hi ? 1 : 0.55).strokeRoundedRect(-W / 2, -H / 2, W, H, 18);
       };
       paint(false);
 
-      // 真的角色圖：素材 strip 第 0 帧就是 idle 站姿
-      const artKey = heroIdleKey(key);
-      const spr = (artKey && this.textures.exists(artKey))
-        ? this.add.image(0, -88, artKey, 0).setScale(1.8)
-        : this.add.image(0, -88, 'p_' + key).setScale(1.4);
+      // 真的角色圖：素材 strip 第 0 帧就是 idle 站姿；隨機卡用紅問號
+      const artKey = isRnd ? null : heroIdleKey(key);
+      const spr = isRnd
+        ? this.add.text(0, -88, '?', {
+            fontFamily: FONT, fontSize: '104px', color: '#ff5b6e', fontStyle: 'bold',
+          }).setOrigin(0.5)
+        : (artKey && this.textures.exists(artKey))
+          ? this.add.image(0, -88, artKey, 0).setScale(1.8)
+          : this.add.image(0, -88, 'p_' + key).setScale(1.4);
 
       // 西式名（大字）+ 中文譯名（小字）
-      const name = this.add.text(0, -2, job.hero, {
-        fontFamily: FONT, fontSize: '26px', color: '#eaf1ff', fontStyle: 'bold',
+      const name = this.add.text(0, -2, isRnd ? '? ? ?' : job.hero, {
+        fontFamily: FONT, fontSize: '26px', color: isRnd ? '#ff5b6e' : '#eaf1ff', fontStyle: 'bold',
       }).setOrigin(0.5);
-      const cn = this.add.text(0, 22, `${job.cn}　${job.name} · ${job.en}`, {
+      const cn = this.add.text(0, 22, isRnd ? '隨機　Random' : `${job.cn}　${job.name} · ${job.en}`, {
         fontFamily: FONT, fontSize: '13px', color: '#7f93bb', letterSpacing: 1,
       }).setOrigin(0.5);
 
-      const blurb = this.add.text(0, 44, job.blurb, {
+      const blurb = this.add.text(0, 44, isRnd ? '由天決定，抽到邊個就用邊個' : job.blurb, {
         fontFamily: FONT, fontSize: '12px', color: '#9fb3d8',
         wordWrap: { width: W - 34 }, align: 'center',
       }).setOrigin(0.5);
 
-      // 四項能力，用 ★ / ☆ 表示（五星滿分）
+      // 職業卡：四項能力用 ★ / ☆（五星滿分）；隨機卡：列出補償
       const bars = [];
-      METRICS.forEach((m, r) => {
-        const yy = 58 + r * 17;
-        const n = starsFor(job[m.key] || 0, table[m.key]);
-        bars.push(this.add.text(-W / 2 + 16, yy, m.label, {
-          fontFamily: FONT, fontSize: '13px', color: '#7e93bb',
-        }).setOrigin(0, 0.5));
-        bars.push(this.add.text(W / 2 - 16, yy, '★'.repeat(n) + '☆'.repeat(5 - n), {
-          fontFamily: FONT, fontSize: '15px', color: '#f0c96a',
-        }).setOrigin(1, 0.5));
-      });
+      if (isRnd) {
+        [['起始等級', RANDOM_BONUS.startLevel + ' 級'],
+         ['經驗加成', '+' + Math.round((RANDOM_BONUS.xpMul - 1) * 100) + '%']].forEach(([k, v], r) => {
+          const yy = 66 + r * 18;
+          bars.push(this.add.text(-W / 2 + 16, yy, k, {
+            fontFamily: FONT, fontSize: '13px', color: '#7e93bb',
+          }).setOrigin(0, 0.5));
+          bars.push(this.add.text(W / 2 - 16, yy, v, {
+            fontFamily: FONT, fontSize: '15px', color: '#ff8f9e', fontStyle: 'bold',
+          }).setOrigin(1, 0.5));
+        });
+      } else {
+        METRICS.forEach((m, r) => {
+          const yy = 58 + r * 17;
+          const n = starsFor(job[m.key] || 0, table[m.key]);
+          bars.push(this.add.text(-W / 2 + 16, yy, m.label, {
+            fontFamily: FONT, fontSize: '13px', color: '#7e93bb',
+          }).setOrigin(0, 0.5));
+          bars.push(this.add.text(W / 2 - 16, yy, '★'.repeat(n) + '☆'.repeat(5 - n), {
+            fontFamily: FONT, fontSize: '15px', color: '#f0c96a',
+          }).setOrigin(1, 0.5));
+        });
+      }
 
-      const start = this.add.text(0, 121, '起始技能：' + SKILLS[job.start].name, {
-        fontFamily: FONT, fontSize: '13px', color: '#f0c96a',
-      }).setOrigin(0.5);
+      const start = this.add.text(0, 121,
+        isRnd ? '未知的技能' : '起始技能：' + SKILLS[job.start].name, {
+          fontFamily: FONT, fontSize: '13px', color: isRnd ? '#ff8f9e' : '#f0c96a',
+        }).setOrigin(0.5);
 
       const zone = this.add.rectangle(0, 0, W, H, 0xffffff, 0)
         .setInteractive({ useHandCursor: true })
         .on('pointerover', () => paint(true))
         .on('pointerout', () => paint(false))
-        .on('pointerdown', () => this.scene.start('Game', { job: key, map: this.mapKey }));
+        .on('pointerdown', () => {
+          if (!isRnd) { this.scene.start('Game', { job: key, map: this.mapKey }); return; }
+          const pick = JOB_ORDER[(Math.random() * JOB_ORDER.length) | 0];
+          this.scene.start('Game', { job: pick, map: this.mapKey, bonus: 'random' });
+        });
 
       c.add(this.add.container(x, y, [g, spr, name, cn, blurb, ...bars, start, zone]));
     });

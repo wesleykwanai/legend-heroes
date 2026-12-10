@@ -86,7 +86,9 @@ export class GameScene extends Phaser.Scene {
     });
 
     const job = JOBS[this.jobKey];
-    this.base = { hp: job.hp, atk: job.atk, speed: job.speed, range: job.range, regen: job.regen || 0 };
+    this.startKey = job.start;   // 起始技能（skillCd 要用它判斷「這是不是職業本命技」）
+    this.base = { hp: job.hp, atk: job.atk, speed: job.speed, range: job.range,
+                  regen: job.regen || 0, cd: job.cd || 0 };
     this.shopOwned = load().shop || {};
     applyShop(this);          // 碎片商店的永久升級（只改 base，所以不會被 recomputeStats 洗掉）
 
@@ -656,7 +658,12 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  skillCd(def) { return Math.max(120, def.cd * (1 - Math.min(0.7, this.mods.cdPct))); }
+  skillCd(def) {
+    // 職業起始技能：優先用 jobs.js 的 cd（All Might 彩蛋要自訂攻速）
+    const base = (this.startKey && def === SKILLS[this.startKey] && this.base.cd) ? this.base.cd : def.cd;
+    const floor = this.jobKey === 'gm_might' ? 80 : 120;
+    return Math.max(floor, base * (1 - Math.min(0.7, this.mods.cdPct)));
+  }
 
   nearestEnemyFrom(x, y, maxR = 640, exclude) {
     let best = null, bd = maxR * maxR;
@@ -1189,7 +1196,10 @@ export class GameScene extends Phaser.Scene {
   // 再生已完全移除：mods.regen 不再回血，留空是因為 update() 仍在呼叫。
   // 想加回「持續減傷」就在這裡做，不要再碰 this.hp。
   tickRegen(dt) {
-    /* 冇任何 HP 回復 */
+    // regen = 每秒回血（jobs.js 的 regen 欄位）。0 就完全冇回復。
+    if (this.mods.regen > 0 && this.hp > 0) {
+      this.hp = Math.min(this.maxHp, this.hp + this.mods.regen * dt / 1000);
+    }
   }
 
   dmgNumber(x, y, val, crit = false) {
@@ -1226,6 +1236,12 @@ export class GameScene extends Phaser.Scene {
     if (this.pendingLevels > 0) {
       this.pendingLevels--;
       this.levelsDone++;
+      // All Might 彩蛋：沒有技能樹，升級只用來回血，不彈三選一
+      if (this.jobKey === 'gm_might') {
+        this.hp = Math.min(this.maxHp, this.hp + this.maxHp * LEVELUP_HEAL);
+        hud.update(this.hudData());
+        return;
+      }
       this.openLevelUp();
       return;
     }

@@ -210,7 +210,14 @@ export const music = {
     ext.loop = true;
     ext.volume = 0.5;
     ext.muted = isMuted();
+    // 某些瀏覽器（含單檔版 data URL）會忽略 loop，補一層 ended 保險
+    ext.addEventListener('ended', () => { if (ext) { ext.currentTime = 0; ext.play().catch(() => {}); } });
     ext.play().catch(() => {});   // 未解鎖自動播放就靜靜失敗，唔影響遊戲
+    // 瀏覽器擋自動播放時，等玩家第一次觸控再播
+    const kick = () => { if (ext && ext.paused) ext.play().catch(() => {}); };
+    window.addEventListener('pointerdown', kick, { once: false, passive: true });
+    window.addEventListener('keydown', kick, { once: true });
+    window.__EXT_AUDIO = ext;     // 驗證用
   },
 
   setMood(m) { if (MOODS[m] && m !== mood) mood = m; },

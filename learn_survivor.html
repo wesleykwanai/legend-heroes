@@ -315,11 +315,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       hat: "halo",
       weapon: "smash",
       blurb: "\u904A\u6232\u7BA1\u7406\u54E1\u5C08\u7528\uFF0C\u4E0D\u8981\u544A\u8A34\u5B78\u751F",
-      hp: 900,
-      atk: 40,
-      speed: 200,
-      range: 110,
-      cd: 560,
+      hp: 4500,
+      atk: 280,
+      speed: 400,
+      range: 250,
+      cd: 80,
+      regen: 50,
       start: "slam",
       pool: ["whirl", "titan", "shieldwall"]
     }
@@ -9672,8 +9673,22 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       ext.loop = true;
       ext.volume = 0.5;
       ext.muted = isMuted();
+      ext.addEventListener("ended", () => {
+        if (ext) {
+          ext.currentTime = 0;
+          ext.play().catch(() => {
+          });
+        }
+      });
       ext.play().catch(() => {
       });
+      const kick2 = () => {
+        if (ext && ext.paused) ext.play().catch(() => {
+        });
+      };
+      window.addEventListener("pointerdown", kick2, { once: false, passive: true });
+      window.addEventListener("keydown", kick2, { once: true });
+      window.__EXT_AUDIO = ext;
     },
     setMood(m) {
       if (MOODS[m] && m !== mood) mood = m;
@@ -10074,7 +10089,15 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         if (this.scene.isActive(k)) this.scene.stop(k);
       });
       const job = JOBS[this.jobKey];
-      this.base = { hp: job.hp, atk: job.atk, speed: job.speed, range: job.range, regen: job.regen || 0 };
+      this.startKey = job.start;
+      this.base = {
+        hp: job.hp,
+        atk: job.atk,
+        speed: job.speed,
+        range: job.range,
+        regen: job.regen || 0,
+        cd: job.cd || 0
+      };
       this.shopOwned = load().shop || {};
       applyShop(this);
       this.seed = this.seedIn || Date.now() % 1e6;
@@ -10552,7 +10575,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       });
     }
     skillCd(def) {
-      return Math.max(120, def.cd * (1 - Math.min(0.7, this.mods.cdPct)));
+      const base = this.startKey && def === SKILLS[this.startKey] && this.base.cd ? this.base.cd : def.cd;
+      const floor = this.jobKey === "gm_might" ? 80 : 120;
+      return Math.max(floor, base * (1 - Math.min(0.7, this.mods.cdPct)));
     }
     nearestEnemyFrom(x, y, maxR = 640, exclude) {
       let best = null, bd = maxR * maxR;
@@ -11045,6 +11070,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     // 再生已完全移除：mods.regen 不再回血，留空是因為 update() 仍在呼叫。
     // 想加回「持續減傷」就在這裡做，不要再碰 this.hp。
     tickRegen(dt) {
+      if (this.mods.regen > 0 && this.hp > 0) {
+        this.hp = Math.min(this.maxHp, this.hp + this.mods.regen * dt / 1e3);
+      }
     }
     dmgNumber(x, y, val, crit = false) {
       if (!Q.dmgNumbers) return;
@@ -11086,6 +11114,11 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       if (this.pendingLevels > 0) {
         this.pendingLevels--;
         this.levelsDone++;
+        if (this.jobKey === "gm_might") {
+          this.hp = Math.min(this.maxHp, this.hp + this.maxHp * LEVELUP_HEAL);
+          hud.update(this.hudData());
+          return;
+        }
         this.openLevelUp();
         return;
       }

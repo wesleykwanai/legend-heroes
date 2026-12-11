@@ -413,6 +413,72 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       xp: 240,
       r: 54,
       color: 15231034
+    },
+    ghostking: {
+      name: "\u738B \xB7 \u93A7\u7532\u5E7D\u9748",
+      boss: true,
+      shape: "crown",
+      hp: 2e3,
+      atk: 30,
+      speed: 60,
+      xp: 80,
+      r: 44,
+      color: 9076688
+    },
+    mummy: {
+      name: "\u738B \xB7 \u6728\u4E43\u4F0A",
+      boss: true,
+      shape: "crown",
+      hp: 2600,
+      atk: 28,
+      speed: 48,
+      xp: 90,
+      r: 45,
+      color: 14206090
+    },
+    beholder: {
+      name: "\u738B \xB7 \u773C\u9B54",
+      boss: true,
+      shape: "crown",
+      hp: 3400,
+      atk: 36,
+      speed: 44,
+      xp: 130,
+      r: 46,
+      color: 11553488
+    },
+    toyking: {
+      name: "\u738B \xB7 \u73A9\u5177\u738B",
+      boss: true,
+      shape: "crown",
+      hp: 1800,
+      atk: 24,
+      speed: 70,
+      xp: 70,
+      r: 42,
+      color: 15243858
+    },
+    gargoyle: {
+      name: "\u738B \xB7 \u77F3\u50CF\u9B3C",
+      boss: true,
+      shape: "crown",
+      hp: 3e3,
+      atk: 32,
+      speed: 52,
+      xp: 110,
+      r: 46,
+      color: 9079446
+    },
+    chaos: {
+      name: "\u738B \xB7 \u6DF7\u6CE5\u4E4B\u5F71",
+      boss: true,
+      shape: "crown",
+      hp: 7e3,
+      atk: 48,
+      speed: 64,
+      xp: 280,
+      r: 56,
+      color: 16734920
     }
   };
 
@@ -555,7 +621,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       foeTint: 15788287,
       propTint: 11049672,
       mobs: ["paper", "ink", "ghost", "pot"],
-      boss: "queen",
+      boss: "ghostking",
       theme: { bg: 1709856, ground: 3946056, groundAlt: 3354174, mat: "stone" }
     },
     {
@@ -594,7 +660,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       foeTint: 16643293,
       propTint: 14207130,
       mobs: ["pirate", "zombie", "bottle", "tesla"],
-      boss: "demon",
+      boss: "mummy",
       theme: { bg: 2367256, ground: 7233605, groundAlt: 6444605, mat: "sand" }
     },
     {
@@ -607,7 +673,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       foeTint: 15398911,
       propTint: 10343144,
       mobs: ["blob", "bat", "spider", "wisp"],
-      boss: "king",
+      boss: "beholder",
       theme: { bg: 1186338, ground: 3361368, groundAlt: 2900044, mat: "crystal" }
     },
     // ── 三個年級帶：不屬於任何一科，只代表學習階段 ──
@@ -621,7 +687,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       foeTint: 15925224,
       propTint: 13166760,
       mobs: ["toy", "slime", "pot", "sprout"],
-      boss: "king",
+      boss: "toyking",
       theme: { bg: 1845788, ground: 4877116, groundAlt: 4086834, mat: "grass" }
     },
     {
@@ -634,7 +700,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       foeTint: 15789311,
       propTint: 11051224,
       mobs: ["dusk", "feather", "ghost", "spike"],
-      boss: "queen",
+      boss: "gargoyle",
       theme: { bg: 1709616, ground: 4867184, groundAlt: 4077664, mat: "crystal" }
     },
     {
@@ -647,7 +713,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       foeTint: 16774368,
       propTint: 14205088,
       mobs: ["bog", "beetle", "wisp", "terracotta"],
-      boss: "demon",
+      boss: "chaos",
       theme: { bg: 2366484, ground: 6508602, groundAlt: 5522480, mat: "sand" }
     }
   ];
@@ -10000,12 +10066,123 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     px(g, 36, 16, 4, 4, 16765066);
     g.lineStyle(2, 1314836, 1).strokeRect(10, 26, 52, 40);
   }
-  var DRAW = { moss, frost, core };
-  var BY_ID2 = { king: "moss", queen: "frost", core: "core" };
+  function ghostking(g) {
+    px(g, 16, 26, 40, 30, 3091013);
+    px(g, 20, 30, 32, 22, 4011872);
+    px(g, 22, 12, 28, 16, 4866672);
+    px(g, 26, 18, 20, 8, 1315106);
+    px(g, 28, 20, 5, 5, 9433343);
+    px(g, 39, 20, 5, 5, 9433343);
+    crown(g, 36, 2, 14206042);
+    px(g, 10, 22, 8, 14, 5590144);
+    px(g, 54, 22, 8, 14, 5590144);
+    for (let i = 0; i < 5; i++) {
+      px(g, 16 + i * 8, 56, 8, 6 + i % 3 * 4, 9076688, 0.55 - i * 0.06);
+    }
+    px(g, 22, 44, 28, 4, 13153370);
+    g.lineStyle(2, 1709608, 1).strokeRect(16, 26, 40, 30);
+  }
+  function mummy(g) {
+    px(g, 18, 22, 36, 42, 4864546);
+    for (let y = 24; y < 64; y += 7) {
+      px(g, 18 + y / 7 % 2 * 2, y, 36, 4, 14206090);
+    }
+    px(g, 24, 22, 24, 10, 15259816, 0.9);
+    px(g, 20, 10, 32, 14, 2775690);
+    px(g, 20, 10, 32, 4, 14201941);
+    px(g, 16, 14, 6, 16, 2775690);
+    px(g, 50, 14, 6, 16, 2775690);
+    px(g, 26, 20, 6, 5, 724242);
+    px(g, 38, 20, 6, 5, 724242);
+    px(g, 27, 21, 3, 3, 7336112);
+    px(g, 39, 21, 3, 3, 7336112);
+    px(g, 54, 34, 12, 6, 14206090);
+    g.lineStyle(2, 2760720, 1).strokeRect(18, 22, 36, 42);
+  }
+  function beholder(g) {
+    px(g, 14, 24, 44, 34, 5906288);
+    px(g, 18, 26, 36, 26, 8007574);
+    px(g, 22, 32, 28, 16, 15786232);
+    px(g, 32, 36, 10, 10, 2101288);
+    px(g, 34, 37, 4, 4, 16730778);
+    px(g, 24, 56, 24, 8, 2755120);
+    for (let i = 0; i < 5; i++) px(g, 25 + i * 5, 56, 3, 5, 15786232);
+    for (const [x, y] of [[10, 18], [26, 10], [44, 14], [58, 28]]) {
+      px(g, x, y, 8, 8, 5906288);
+      px(g, x + 2, y + 2, 4, 4, 16747208);
+    }
+    g.lineStyle(2, 2755120, 1).strokeRect(14, 24, 44, 34);
+  }
+  function toyking(g) {
+    px(g, 20, 24, 32, 34, 13137466);
+    px(g, 22, 26, 28, 30, 15243858);
+    px(g, 24, 10, 24, 16, 14196826);
+    px(g, 26, 16, 6, 6, 2103312);
+    px(g, 40, 16, 6, 6, 2103312);
+    px(g, 28, 22, 16, 3, 2103312);
+    crown(g, 36, 0, 7325951);
+    px(g, 14, 30, 6, 20, 13137466);
+    px(g, 52, 30, 6, 20, 13137466);
+    px(g, 56, 34, 10, 4, 11053232);
+    px(g, 62, 30, 4, 12, 11053232);
+    px(g, 24, 58, 8, 8, 13137466);
+    px(g, 40, 58, 8, 8, 13137466);
+    g.lineStyle(2, 5911576, 1).strokeRect(20, 24, 32, 34);
+  }
+  function gargoyle(g) {
+    px(g, 20, 26, 32, 36, 4868690);
+    px(g, 24, 28, 24, 30, 6052966);
+    px(g, 24, 12, 24, 16, 4868690);
+    px(g, 20, 6, 6, 12, 3816002);
+    px(g, 46, 6, 6, 12, 3816002);
+    px(g, 28, 18, 6, 5, 16751164);
+    px(g, 38, 18, 6, 5, 16751164);
+    px(g, 30, 26, 12, 4, 2763312);
+    px(g, 2, 20, 18, 30, 3816002);
+    px(g, 52, 20, 18, 30, 3816002);
+    for (let i = 0; i < 3; i++) {
+      px(g, 4 + i * 5, 24, 4, 22, 4868690);
+      px(g, 56 + i * 5, 24, 4, 22, 4868690);
+    }
+    px(g, 22, 62, 10, 8, 3816002);
+    px(g, 40, 62, 10, 8, 3816002);
+    g.lineStyle(2, 2236970, 1).strokeRect(20, 26, 32, 36);
+  }
+  function chaos(g) {
+    px(g, 16, 18, 40, 44, 1706534);
+    px(g, 20, 22, 32, 36, 2756410);
+    for (const [x, y, r] of [[24, 26, 6], [36, 24, 7], [44, 34, 5]]) {
+      px(g, x, y, r * 2, r * 2, 16734920);
+      px(g, x + 3, y + 3, r * 2 - 6, r * 2 - 6, 1706534);
+    }
+    px(g, 26, 48, 20, 4, 16751328);
+    for (let i = 0; i < 4; i++) {
+      px(g, 12 + i * 14, 60 + i % 2 * 4, 6, 10, 4856422, 0.85);
+    }
+    for (const [x, y] of [[8, 30], [58, 22], [50, 54]]) px(g, x, y, 7, 7, 16734920, 0.7);
+    g.lineStyle(2, 656400, 1).strokeRect(16, 18, 40, 44);
+  }
+  var DRAW = { moss, frost, core, ghostking, mummy, beholder, toyking, gargoyle, chaos };
+  var BY_ID2 = {
+    king: "moss",
+    queen: "frost",
+    demon: "core",
+    ghostking: "ghostking",
+    mummy: "mummy",
+    beholder: "beholder",
+    toyking: "toyking",
+    gargoyle: "gargoyle",
+    chaos: "chaos"
+  };
   function bossTex(scene, id, name = "") {
     let k = BY_ID2[id];
     if (!k) {
-      if (/菌|王/.test(name) && !/霜|熔/.test(name)) k = "moss";
+      if (/幽靈|鬼|鎧/.test(name)) k = "ghostking";
+      else if (/乃伊|沙|木亡/.test(name)) k = "mummy";
+      else if (/眼|魔眼/.test(name)) k = "beholder";
+      else if (/玩|玩具/.test(name)) k = "toyking";
+      else if (/像|石/.test(name)) k = "gargoyle";
+      else if (/混沌|虛空|影/.test(name)) k = "chaos";
       else if (/霜|冰/.test(name)) k = "frost";
       else if (/熔|火/.test(name)) k = "core";
       else k = "moss";
@@ -12763,7 +12940,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   };
 
   // src/scenes/BestiaryScene.js
-  var ORDER = ["blob", "bat", "sprout", "beetle", "wisp", "crab", "ghost", "slime", "king", "queen", "demon"];
+  var ORDER = ["blob", "bat", "sprout", "beetle", "wisp", "crab", "ghost", "slime", "king", "queen", "demon", "ghostking", "mummy", "beholder", "toyking", "gargoyle", "chaos"];
   var BestiaryScene = class extends Phaser.Scene {
     constructor() {
       super("Bestiary");

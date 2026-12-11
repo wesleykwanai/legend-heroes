@@ -3,7 +3,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { BESTIARY } from '../data/bestiary.js';
 import { load } from '../save.js';
 
-const ORDER = ['blob', 'bat', 'sprout', 'beetle', 'wisp', 'crab', 'ghost', 'slime', 'king', 'queen', 'demon'];
+const ORDER = ['blob', 'bat', 'sprout', 'beetle', 'wisp', 'crab', 'ghost', 'slime', 'king', 'queen', 'demon', 'ghostking', 'mummy', 'beholder', 'toyking', 'gargoyle', 'chaos'];
 
 export class BestiaryScene extends Phaser.Scene {
   constructor() { super('Bestiary'); }

@@ -67,4 +67,22 @@ export const ENEMIES = {
   demon: {
     name: '王 · 熔核', boss: true, shape: 'crown', hp: 6000, atk: 44, speed: 72, xp: 240, r: 54, color: 0xe8683a,
   },
+  ghostking: {
+    name: '王 · 鎧甲幽靈', boss: true, shape: 'crown', hp: 2000, atk: 30, speed: 60, xp: 80, r: 44, color: 0x8a7fd0,
+  },
+  mummy: {
+    name: '王 · 木乃伊', boss: true, shape: 'crown', hp: 2600, atk: 28, speed: 48, xp: 90, r: 45, color: 0xd8c48a,
+  },
+  beholder: {
+    name: '王 · 眼魔', boss: true, shape: 'crown', hp: 3400, atk: 36, speed: 44, xp: 130, r: 46, color: 0xb04ad0,
+  },
+  toyking: {
+    name: '王 · 玩具王', boss: true, shape: 'crown', hp: 1800, atk: 24, speed: 70, xp: 70, r: 42, color: 0xe89a52,
+  },
+  gargoyle: {
+    name: '王 · 石像鬼', boss: true, shape: 'crown', hp: 3000, atk: 32, speed: 52, xp: 110, r: 46, color: 0x8a8a96,
+  },
+  chaos: {
+    name: '王 · 混泥之影', boss: true, shape: 'crown', hp: 7000, atk: 48, speed: 64, xp: 280, r: 56, color: 0xff5ac8,
+  },
 };

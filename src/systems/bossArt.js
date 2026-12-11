@@ -82,14 +82,121 @@ function core(g) {
   g.lineStyle(2, 0x141014, 1).strokeRect(10, 26, 52, 40);
 }
 
-const DRAW = { moss, frost, core };
-const BY_ID = { king: 'moss', queen: 'frost', core: 'core' };
+// 鎧甲幽靈王：漂浮鎧甲、下擺散成霧、藍焰眼
+function ghostking(g) {
+  px(g, 16, 26, 40, 30, 0x2f2a45);            // 胸甲
+  px(g, 20, 30, 32, 22, 0x3d3760);
+  px(g, 22, 12, 28, 16, 0x4a4270);            // 頭盔
+  px(g, 26, 18, 20, 8, 0x141122);             // 面罩
+  px(g, 28, 20, 5, 5, 0x8ff0ff); px(g, 39, 20, 5, 5, 0x8ff0ff);
+  crown(g, 36, 2, 0xd8c45a);
+  px(g, 10, 22, 8, 14, 0x554c80);             // 肩甲
+  px(g, 54, 22, 8, 14, 0x554c80);
+  for (let i = 0; i < 5; i++) {                // 霧下擺
+    px(g, 16 + i * 8, 56, 8, 6 + (i % 3) * 4, 0x8a7fd0, 0.55 - i * 0.06);
+  }
+  px(g, 22, 44, 28, 4, 0xc8b45a);              // 腰帶
+  g.lineStyle(2, 0x1a1628, 1).strokeRect(16, 26, 40, 30);
+}
+
+// 木乃伊王：綁帶包全身、條紋頭巾、單眼發光
+function mummy(g) {
+  px(g, 18, 22, 36, 42, 0x4a3a22);             // 本體
+  for (let y = 24; y < 64; y += 7) {           // 綁帶
+    px(g, 18 + ((y / 7) % 2) * 2, y, 36, 4, 0xd8c48a);
+  }
+  px(g, 24, 22, 24, 10, 0xe8d8a8, 0.9);
+  px(g, 20, 10, 32, 14, 0x2a5a8a);             // 頭巾
+  px(g, 20, 10, 32, 4, 0xd8b455);
+  px(g, 16, 14, 6, 16, 0x2a5a8a); px(g, 50, 14, 6, 16, 0x2a5a8a);
+  px(g, 26, 20, 6, 5, 0x0b0d12); px(g, 38, 20, 6, 5, 0x0b0d12);
+  px(g, 27, 21, 3, 3, 0x6ff0b0); px(g, 39, 21, 3, 3, 0x6ff0b0);
+  px(g, 54, 34, 12, 6, 0xd8c48a);             // 伸出的手臂
+  g.lineStyle(2, 0x2a2010, 1).strokeRect(18, 22, 36, 42);
+}
+
+// 眼魔：大球體 + 單主眼 + 觸眼 + 利齒
+function beholder(g) {
+  px(g, 14, 24, 44, 34, 0x5a1f70);             // 球體
+  px(g, 18, 26, 36, 26, 0x7a2f96);
+  px(g, 22, 32, 28, 16, 0xf0e0f8);             // 主眼
+  px(g, 32, 36, 10, 10, 0x201028);
+  px(g, 34, 37, 4, 4, 0xff4a9a);
+  px(g, 24, 56, 24, 8, 0x2a0a30);              // 嘴
+  for (let i = 0; i < 5; i++) px(g, 25 + i * 5, 56, 3, 5, 0xf0e0f8);
+  for (const [x, y] of [[10, 18], [26, 10], [44, 14], [58, 28]]) {   // 觸眼
+    px(g, x, y, 8, 8, 0x5a1f70);
+    px(g, x + 2, y + 2, 4, 4, 0xff8ac8);
+  }
+  g.lineStyle(2, 0x2a0a30, 1).strokeRect(14, 24, 44, 34);
+}
+
+// 玩具王：方塊木身、鈕扣眼、發條鑰匙、塗漆王冠
+function toyking(g) {
+  px(g, 20, 24, 32, 34, 0xc8763a);             // 木身
+  px(g, 22, 26, 28, 30, 0xe89a52);
+  px(g, 24, 10, 24, 16, 0xd8a05a);             // 方頭
+  px(g, 26, 16, 6, 6, 0x201810); px(g, 40, 16, 6, 6, 0x201810);   // 鈕扣眼
+  px(g, 28, 22, 16, 3, 0x201810);              // 嘴
+  crown(g, 36, 0, 0x6fc8ff);                    // 藍漆王冠
+  px(g, 14, 30, 6, 20, 0xc8763a); px(g, 52, 30, 6, 20, 0xc8763a); // 手
+  px(g, 56, 34, 10, 4, 0xa8a8b0);              // 發條匙
+  px(g, 62, 30, 4, 12, 0xa8a8b0);
+  px(g, 24, 58, 8, 8, 0xc8763a); px(g, 40, 58, 8, 8, 0xc8763a);   // 腳
+  g.lineStyle(2, 0x5a3418, 1).strokeRect(20, 24, 32, 34);
+}
+
+// 石像鬼：石膚、雙角、展開的翼、橙眼
+function gargoyle(g) {
+  px(g, 20, 26, 32, 36, 0x4a4a52);             // 軀
+  px(g, 24, 28, 24, 30, 0x5c5c66);
+  px(g, 24, 12, 24, 16, 0x4a4a52);             // 頭
+  px(g, 20, 6, 6, 12, 0x3a3a42); px(g, 46, 6, 6, 12, 0x3a3a42);  // 角
+  px(g, 28, 18, 6, 5, 0xff9a3c); px(g, 38, 18, 6, 5, 0xff9a3c);  // 橙眼
+  px(g, 30, 26, 12, 4, 0x2a2a30);              // 嘴
+  px(g, 2, 20, 18, 30, 0x3a3a42);              // 左翼
+  px(g, 52, 20, 18, 30, 0x3a3a42);
+  for (let i = 0; i < 3; i++) {
+    px(g, 4 + i * 5, 24, 4, 22, 0x4a4a52);
+    px(g, 56 + i * 5, 24, 4, 22, 0x4a4a52);
+  }
+  px(g, 22, 62, 10, 8, 0x3a3a42); px(g, 40, 62, 10, 8, 0x3a3a42); // 爪
+  g.lineStyle(2, 0x22222a, 1).strokeRect(20, 26, 32, 36);
+}
+
+// 混沌之影：虛空軀體、三眼、觸鬚、洋紅裂光
+function chaos(g) {
+  px(g, 16, 18, 40, 44, 0x1a0a26);             // 虛空軀
+  px(g, 20, 22, 32, 36, 0x2a0f3a);
+  for (const [x, y, r] of [[24, 26, 6], [36, 24, 7], [44, 34, 5]]) {
+    px(g, x, y, r * 2, r * 2, 0xff5ac8);       // 三眼
+    px(g, x + 3, y + 3, r * 2 - 6, r * 2 - 6, 0x1a0a26);
+  }
+  px(g, 26, 48, 20, 4, 0xff9ae0);              // 裂口
+  for (let i = 0; i < 4; i++) {                 // 觸鬚
+    px(g, 12 + i * 14, 60 + (i % 2) * 4, 6, 10, 0x4a1a66, 0.85);
+  }
+  for (const [x, y] of [[8, 30], [58, 22], [50, 54]]) px(g, x, y, 7, 7, 0xff5ac8, 0.7);
+  g.lineStyle(2, 0x0a0410, 1).strokeRect(16, 18, 40, 44);
+}
+
+const DRAW = { moss, frost, core, ghostking, mummy, beholder, toyking, gargoyle, chaos };
+const BY_ID = {
+  king: 'moss', queen: 'frost', demon: 'core',
+  ghostking: 'ghostking', mummy: 'mummy', beholder: 'beholder',
+  toyking: 'toyking', gargoyle: 'gargoyle', chaos: 'chaos',
+};
 
 /** 依敵人 id 或 def 顏色生成／取得專屬 Boss 貼圖，失敗回 null（保留原本程序繪製） */
 export function bossTex(scene, id, name = '') {
   let k = BY_ID[id];
   if (!k) {
-    if (/菌|王/.test(name) && !/霜|熔/.test(name)) k = 'moss';
+    if (/幽靈|鬼|鎧/.test(name)) k = 'ghostking';
+    else if (/乃伊|沙|木亡/.test(name)) k = 'mummy';
+    else if (/眼|魔眼/.test(name)) k = 'beholder';
+    else if (/玩|玩具/.test(name)) k = 'toyking';
+    else if (/像|石/.test(name)) k = 'gargoyle';
+    else if (/混沌|虛空|影/.test(name)) k = 'chaos';
     else if (/霜|冰/.test(name)) k = 'frost';
     else if (/熔|火/.test(name)) k = 'core';
     else k = 'moss';

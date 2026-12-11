@@ -11,3 +11,5 @@ _shots/
 *.log
 Thumbs.db
 .DS_Store
+_boss.png
+_shot*.png

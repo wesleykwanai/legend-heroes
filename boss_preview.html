@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<title>九王預覽</title>
+<style>
+  body{margin:0;background:#0b0d12;color:#eaf1ff;font-family:system-ui,"Microsoft JhengHei",sans-serif}
+  h1{font-size:18px;padding:16px 20px 8px;margin:0}
+  .grid{display:grid;grid-template-columns:repeat(3,240px);gap:14px;padding:0 20px 30px}
+  .card{background:#11151d;border:1px solid #1e2531;border-radius:10px;padding:10px;text-align:center}
+  canvas{width:216px;height:216px;image-rendering:pixelated;background:#07090d;border-radius:8px}
+  .n{font-size:13px;margin-top:8px;color:#cfe0ff}
+  .k{font-size:11px;color:#7f93b0}
+</style>
+</head>
+<body>
+<h1>九王造型預覽（72×72 放大 3×）</h1>
+<div class="grid" id="g"></div>
+<script type="module">
+import { bossTex } from './src/systems/bossArt.js';
+
+const WANT = [
+  ['forest', 'king', '幽暗森林'], ['castle', 'ghostking', '鬧鬼城堡'], ['lava', 'demon', '熔岩地窟'],
+  ['ice', 'queen', '冰封荒原'], ['desert', 'mummy', '荒漠遺跡'], ['abyss', 'beholder', '水晶深淵'],
+  ['lower', 'toyking', '啟蒙谷'], ['upper', 'gargoyle', '試煉峰'], ['whole', 'chaos', '輪迴塔'],
+];
+
+// 假 Phaser Graphics：把繪圖指令直接寫入 canvas 2D
+function shim(ctx) {
+  const col = (c, a = 1) => '#' + c.toString(16).padStart(6, '0') + Math.round(a * 255).toString(16).padStart(2, '0');
+  return {
+    fillStyle: (c, a) => { ctx.fillStyle = col(c, a); },
+    fillRect: (x, y, w, h) => ctx.fillRect(x, y, w, h),
+    fillCircle: (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); },
+    lineStyle: (w, c, a) => { ctx.lineWidth = w; ctx.strokeStyle = col(c, a); },
+    strokeRect: (x, y, w, h) => ctx.strokeRect(x, y, w, h),
+    strokeEllipse: (x, y, w, h) => { ctx.beginPath(); ctx.ellipse(x, y, w / 2, h / 2, 0, 0, 7); ctx.stroke(); },
+    beginPath: () => ctx.beginPath(),
+    arc: (x, y, r, s, e) => ctx.arc(x, y, r, s, e),
+    moveTo: (x, y) => ctx.moveTo(x, y),
+    lineTo: (x, y) => ctx.lineTo(x, y),
+    strokePath: () => ctx.stroke(),
+    generateTexture: (hit, w, h) => { if (hit.type === 'hit') return; },
+    destroy: () => {},
+  };
+}
+
+const g = document.getElementById('g');
+for (const [mapId, id, mapName] of WANT) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 72;
+  const ctx = cv.getContext('2d');
+  const scene = {
+    textures: { exists: () => false },
+    make: { graphics: () => shim(ctx) },
+  };
+  bossTex(scene, id, '');
+  card.appendChild(cv);
+  const n = document.createElement('div'); n.className = 'n'; n.textContent = mapName;
+  const k = document.createElement('div'); k.className = 'k'; k.textContent = id;
+  card.appendChild(n); card.appendChild(k);
+  g.appendChild(card);
+}
+window.__done = true;
+</script>
+</body>
+</html>

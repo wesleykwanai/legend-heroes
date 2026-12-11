@@ -874,7 +874,8 @@ export class GameScene extends Phaser.Scene {
       spr.maxHp *= 2.5;
       spr.hp = spr.maxHp;
       spr.atk *= 1.6;
-      spr.setTint(0xfff0c0);
+      // 地圖可選 bossTint 區分「同一隻王在不同地圖」；預設暖白
+      spr.setTint((this.map && this.map.bossTint) || 0xfff0c0);
       // 呼吸感：微微脹縮，遠處都認得出
       this.tweens.add({
         targets: spr, scaleX: 1.76, scaleY: 1.64,
@@ -888,7 +889,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   spawnBoss(i) {
-    const id = BOSS_IDS[i] || 'demon';
+    // ★ 每張地圖有自己嘅王（maps.js 的 boss 欄）；同一局第二隻之後回復輪替，
+    //   咁長局都會遇到不同王。
+    const id = (i === 0 && this.map && this.map.boss) || BOSS_IDS[i] || 'demon';
     const b = this.spawnEnemy(id, undefined, undefined);
     if (!b) return;
     this.cameras.main.shake(400, 0.008);

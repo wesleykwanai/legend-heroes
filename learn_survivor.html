@@ -542,6 +542,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       foeTint: 15137768,
       propTint: 9418896,
       mobs: ["worm", "sprout", "beetle", "fungus"],
+      boss: "king",
       theme: { bg: 1251863, ground: 3031600, groundAlt: 2504746, mat: "grass" }
     },
     {
@@ -554,6 +555,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       foeTint: 15788287,
       propTint: 11049672,
       mobs: ["paper", "ink", "ghost", "pot"],
+      boss: "queen",
       theme: { bg: 1709856, ground: 3946056, groundAlt: 3354174, mat: "stone" }
     },
     {
@@ -566,6 +568,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       foeTint: 16773348,
       propTint: 14198914,
       mobs: ["spike", "terracotta", "brute", "dragonling"],
+      boss: "demon",
       theme: { bg: 2037267, ground: 4864050, groundAlt: 4140842, mat: "lava" }
     },
     {
@@ -578,6 +581,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       foeTint: 15398911,
       propTint: 11061472,
       mobs: ["feather", "kite", "crab", "slime"],
+      boss: "queen",
       theme: { bg: 1515556, ground: 3952728, groundAlt: 3425870, mat: "crystal" }
     },
     {
@@ -590,6 +594,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       foeTint: 16643293,
       propTint: 14207130,
       mobs: ["pirate", "zombie", "bottle", "tesla"],
+      boss: "demon",
       theme: { bg: 2367256, ground: 7233605, groundAlt: 6444605, mat: "sand" }
     },
     {
@@ -602,6 +607,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       foeTint: 15398911,
       propTint: 10343144,
       mobs: ["blob", "bat", "spider", "wisp"],
+      boss: "king",
       theme: { bg: 1186338, ground: 3361368, groundAlt: 2900044, mat: "crystal" }
     },
     // ── 三個年級帶：不屬於任何一科，只代表學習階段 ──
@@ -615,6 +621,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       foeTint: 15925224,
       propTint: 13166760,
       mobs: ["toy", "slime", "pot", "sprout"],
+      boss: "king",
       theme: { bg: 1845788, ground: 4877116, groundAlt: 4086834, mat: "grass" }
     },
     {
@@ -627,6 +634,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       foeTint: 15789311,
       propTint: 11051224,
       mobs: ["dusk", "feather", "ghost", "spike"],
+      boss: "queen",
       theme: { bg: 1709616, ground: 4867184, groundAlt: 4077664, mat: "crystal" }
     },
     {
@@ -639,6 +647,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       foeTint: 16774368,
       propTint: 14205088,
       mobs: ["bog", "beetle", "wisp", "terracotta"],
+      boss: "demon",
       theme: { bg: 2366484, ground: 6508602, groundAlt: 5522480, mat: "sand" }
     }
   ];
@@ -11034,7 +11043,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         spr.maxHp *= 2.5;
         spr.hp = spr.maxHp;
         spr.atk *= 1.6;
-        spr.setTint(16773312);
+        spr.setTint(this.map && this.map.bossTint || 16773312);
         this.tweens.add({
           targets: spr,
           scaleX: 1.76,
@@ -11050,7 +11059,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       return spr;
     }
     spawnBoss(i) {
-      const id = BOSS_IDS[i] || "demon";
+      const id = i === 0 && this.map && this.map.boss || BOSS_IDS[i] || "demon";
       const b = this.spawnEnemy(id, void 0, void 0);
       if (!b) return;
       this.cameras.main.shake(400, 8e-3);

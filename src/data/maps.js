@@ -22,6 +22,7 @@ export const MAPS = [
     foeTint: 0xe6fbe8,
     propTint: 0x8fb890,
     mobs: ['worm', 'sprout', 'beetle', 'fungus'],
+    boss: 'king',
     theme: { bg: 0x131a17, ground: 0x2e4230, groundAlt: 0x26382a, mat: 'grass' },
   },
   {
@@ -34,6 +35,7 @@ export const MAPS = [
     foeTint: 0xf0e8ff,
     propTint: 0xa89ac8,
     mobs: ['paper', 'ink', 'ghost', 'pot'],
+    boss: 'queen',
     theme: { bg: 0x1a1720, ground: 0x3c3648, groundAlt: 0x332e3e, mat: 'stone' },
   },
   {
@@ -46,6 +48,7 @@ export const MAPS = [
     foeTint: 0xfff0e4,
     propTint: 0xd8a882,
     mobs: ['spike', 'terracotta', 'brute', 'dragonling'],
+    boss: 'demon',
     theme: { bg: 0x1f1613, ground: 0x4a3832, groundAlt: 0x3f2f2a, mat: 'lava' },
   },
   {
@@ -58,6 +61,7 @@ export const MAPS = [
     foeTint: 0xeaf7ff,
     propTint: 0xa8c8e0,
     mobs: ['feather', 'kite', 'crab', 'slime'],
+    boss: 'queen',
     theme: { bg: 0x172024, ground: 0x3c5058, groundAlt: 0x34464e, mat: 'crystal' },
   },
   {
@@ -70,6 +74,7 @@ export const MAPS = [
     foeTint: 0xfdf4dd,
     propTint: 0xd8c89a,
     mobs: ['pirate', 'zombie', 'bottle', 'tesla'],
+    boss: 'demon',
     theme: { bg: 0x241f18, ground: 0x6e6045, groundAlt: 0x62563d, mat: 'sand' },
   },
   {
@@ -82,6 +87,7 @@ export const MAPS = [
     foeTint: 0xeaf7ff,
     propTint: 0x9dd2e8,
     mobs: ['blob', 'bat', 'spider', 'wisp'],
+    boss: 'king',
     theme: { bg: 0x121a22, ground: 0x334a58, groundAlt: 0x2c404c, mat: 'crystal' },
   },
 
@@ -96,6 +102,7 @@ export const MAPS = [
     foeTint: 0xf2ffe8,
     propTint: 0xc8e8a8,
     mobs: ['toy', 'slime', 'pot', 'sprout'],
+    boss: 'king',
     theme: { bg: 0x1c2a1c, ground: 0x4a6b3c, groundAlt: 0x3e5c32, mat: 'grass' },
   },
   {
@@ -108,6 +115,7 @@ export const MAPS = [
     foeTint: 0xf0ecff,
     propTint: 0xa8a0d8,
     mobs: ['dusk', 'feather', 'ghost', 'spike'],
+    boss: 'queen',
     theme: { bg: 0x1a1630, ground: 0x4a4470, groundAlt: 0x3e3860, mat: 'crystal' },
   },
   {
@@ -120,6 +128,7 @@ export const MAPS = [
     foeTint: 0xfff4e0,
     propTint: 0xd8c0a0,
     mobs: ['bog', 'beetle', 'wisp', 'terracotta'],
+    boss: 'demon',
     theme: { bg: 0x241c14, ground: 0x63503a, groundAlt: 0x544430, mat: 'sand' },
   },
 ];

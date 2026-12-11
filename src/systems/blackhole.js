@@ -214,10 +214,10 @@ export class BlackHole {
   resume() {
     const s = this.s;
     this.busy = false;
-    s.running = true;
-    s.paused = false;
-    s.player.setScale(1).setAlpha(1);
-    s.cameras.main.zoomTo(1, 200);
+    // ★ 必須走 resumeRun()：它會一併做「搖桿 show、鏡頭回到 OS、無敵、補黑泚」。
+    //   舊版自己寫 4 行，漏了 stick.show() → 觸控裝置吸完之後完全行唔到；
+    //   而且寫死 zoomTo(1)，在 OS=1.46 之下鏡頭會縮錯。
+    s.resumeRun();
     music.setMood('field');
   }
 

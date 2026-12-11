@@ -10169,10 +10169,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     resume() {
       const s = this.s;
       this.busy = false;
-      s.running = true;
-      s.paused = false;
-      s.player.setScale(1).setAlpha(1);
-      s.cameras.main.zoomTo(1, 200);
+      s.resumeRun();
       music.setMood("field");
     }
     destroy() {

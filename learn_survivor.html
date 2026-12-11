@@ -12449,7 +12449,17 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const zone = this.add.rectangle(CHEST_X, FLOOR_Y - 28, 110, 90, 16777215, 0).setInteractive({ useHandCursor: true });
       this.box.add(zone);
       zone.on("pointerdown", () => this.tryOpen());
-      this.keys = this.input.keyboard.addKeys("A,D,LEFT,RIGHT,E,SPACE");
+      const kb = this.input.keyboard;
+      this.keys = kb ? kb.addKeys("A,D,LEFT,RIGHT,E,SPACE") : null;
+      this.tapX = null;
+      const aim = (p) => {
+        const w = this.cameras.main.getWorldPoint(p.x, p.y);
+        this.tapX = Phaser.Math.Clamp(w.x, WALK_MIN, WALK_MAX);
+      };
+      this.input.on("pointerdown", aim);
+      this.input.on("pointermove", (p) => {
+        if (p.isDown) aim(p);
+      });
       this.near = false;
       this.opened = false;
     }
@@ -12458,8 +12468,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const k = this.keys;
       const v = 280 * delta / 1e3;
       let dx = 0;
-      if (k.LEFT.isDown || k.A.isDown) dx -= v;
-      if (k.RIGHT.isDown || k.D.isDown) dx += v;
+      if (k && (k.LEFT.isDown || k.A.isDown)) dx -= v;
+      if (k && (k.RIGHT.isDown || k.D.isDown)) dx += v;
+      if (!dx && this.tapX != null) {
+        const d = this.tapX - this.hero.x;
+        if (Math.abs(d) > 8) dx = Math.sign(d) * v;
+        else this.tapX = null;
+      }
       if (dx) {
         this.hero.x = Phaser.Math.Clamp(this.hero.x + dx, WALK_MIN, WALK_MAX);
         this.hero.setFlipX(this.hero.getData("heroFlipInv") ? dx > 0 : dx < 0);
@@ -12468,8 +12483,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         this.hero.play(this.heroIdle);
       }
       this.near = Math.abs(this.hero.x - CHEST_X) < NEAR2;
-      this.prompt.setAlpha(this.near ? 1 : 0).setText("\u6309 E \u6216\u9EDE\u5BF6\u7BB1");
-      if (this.near && (Phaser.Input.Keyboard.JustDown(k.E) || Phaser.Input.Keyboard.JustDown(k.SPACE))) this.tryOpen();
+      this.prompt.setAlpha(this.near ? 1 : 0).setText(k ? "\u6309 E / SPACE \u6216\u9EDE\u5BF6\u7BB1" : "\u9EDE\u5BF6\u7BB1\u958B\u555F");
+      if (this.near && k && (Phaser.Input.Keyboard.JustDown(k.E) || Phaser.Input.Keyboard.JustDown(k.SPACE))) this.tryOpen();
     }
     tryOpen() {
       if (this.opened) return;

@@ -101,7 +101,17 @@ export class StoneRoomScene extends Phaser.Scene {
     this.box.add(zone);
     zone.on('pointerdown', () => this.tryOpen());
 
-    this.keys = this.input.keyboard.addKeys('A,D,LEFT,RIGHT,E,SPACE');
+    const kb = this.input.keyboard;
+    this.keys = kb ? kb.addKeys('A,D,LEFT,RIGHT,E,SPACE') : null;   // 平板／手機可能冇鍵盤外掛
+    this.tapX = null;
+    // 觸控／滑鼠：點住想去的位置就走過去（石室是側視，只需要 x）
+    const aim = (p) => {
+      // 指標座標是 canvas（buffer）像素，相機有 zoom → 必須轉回世界座標（1280×720 設計單位）
+      const w = this.cameras.main.getWorldPoint(p.x, p.y);
+      this.tapX = Phaser.Math.Clamp(w.x, WALK_MIN, WALK_MAX);
+    };
+    this.input.on('pointerdown', aim);
+    this.input.on('pointermove', (p) => { if (p.isDown) aim(p); });
     this.near = false;
     this.opened = false;
   }
@@ -111,8 +121,14 @@ export class StoneRoomScene extends Phaser.Scene {
     const k = this.keys;
     const v = 280 * delta / 1000;
     let dx = 0;
-    if (k.LEFT.isDown || k.A.isDown) dx -= v;
-    if (k.RIGHT.isDown || k.D.isDown) dx += v;
+    if (k && (k.LEFT.isDown || k.A.isDown)) dx -= v;
+    if (k && (k.RIGHT.isDown || k.D.isDown)) dx += v;
+
+    // 觸控：先以點擊點為目標（鍵盤優先，兩者同時用也不會打架）
+    if (!dx && this.tapX != null) {
+      const d = this.tapX - this.hero.x;
+      if (Math.abs(d) > 8) dx = Math.sign(d) * v; else this.tapX = null;
+    }
 
     if (dx) {
       this.hero.x = Phaser.Math.Clamp(this.hero.x + dx, WALK_MIN, WALK_MAX);
@@ -123,8 +139,8 @@ export class StoneRoomScene extends Phaser.Scene {
     }
 
     this.near = Math.abs(this.hero.x - CHEST_X) < NEAR;
-    this.prompt.setAlpha(this.near ? 1 : 0).setText('按 E 或點寶箱');
-    if (this.near && (Phaser.Input.Keyboard.JustDown(k.E) || Phaser.Input.Keyboard.JustDown(k.SPACE))) this.tryOpen();
+    this.prompt.setAlpha(this.near ? 1 : 0).setText(k ? '按 E / SPACE 或點寶箱' : '點寶箱開啟');
+    if (this.near && k && (Phaser.Input.Keyboard.JustDown(k.E) || Phaser.Input.Keyboard.JustDown(k.SPACE))) this.tryOpen();
   }
 
   tryOpen() {

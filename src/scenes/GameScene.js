@@ -184,6 +184,8 @@ export class GameScene extends Phaser.Scene {
     if (this.jobKey === 'gm_might') this.pRing.setVisible(false);
     // ★ All Might 完全不要 fx_ring 圓圈（震地擊／迴旋斬／加成光環都拆）
     this.fx.noRing = this.jobKey === 'gm_might';
+    // ★ 音效總音量：All Might 技能太密，整體壓到 45%（音樂不受影響）
+    try { sfx.setScale(this.jobKey === 'gm_might' ? 0.45 : 1); } catch (_) {}
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
     // 暗角：用相機內建後處理（唔需要貼圖）。原本畫了 fx_vig 但冇用到。
     if (this.cameras.main.postFX) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.72, 0.5);

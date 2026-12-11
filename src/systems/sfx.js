@@ -72,7 +72,7 @@ function tone({ f1, f2 = f1, type = 'square', dur = 0.1, gain = 0.25, delay = 0 
   o.frequency.setValueAtTime(f1, t0);
   if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
   g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.008);
+  g.gain.exponentialRampToValueAtTime(Math.min(1, gain * jobScale), t0 + 0.008);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g).connect(master);
   o.start(t0); o.stop(t0 + dur + 0.02);
@@ -86,7 +86,7 @@ function hiss({ dur = 0.18, gain = 0.22, type = 'highpass', freq = 900, delay = 
   const f = c.createBiquadFilter();
   f.type = type; f.frequency.value = freq;
   const g = c.createGain();
-  g.gain.setValueAtTime(gain, t0);
+  g.gain.setValueAtTime(gain * jobScale, t0);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   s.connect(f).connect(g).connect(master);
   s.start(t0); s.stop(t0 + dur + 0.02);
@@ -156,6 +156,7 @@ const JOB_SAMPLE = {
 
 const bufCache = new Map();
 let smashSrc = null;        // All Might SMASH 正在播的那一條（要接住，否則會被 GC）
+let jobScale = 1;           // 角色音量係數（All Might 0.45：他的技能太密）
 
 export function preloadSfx() {
   const c = audioCtx();
@@ -183,7 +184,7 @@ function S(name, rate = 1, gain = 1) {
     src.buffer = buf;
     src.playbackRate.value = rate;
     const g = c.createGain();
-    g.gain.value = 0.85 * gain;
+    g.gain.value = 0.85 * gain * jobScale;
     src.connect(g).connect(c.destination);
     src.start();
     return true;
@@ -201,8 +202,8 @@ export const sfx = {
 
   // 擊殺：一點碎裂感
   kill(big = false) {
-    if (S('die', big ? 0.85 : 1.15, big ? 1 : 0.75)) return;
-    if (!gate('kill', 55)) return;
+    if (S('die', big ? 0.85 : 1.15, big ? 0.8 : 0.5)) return;
+    if (!gate('kill', 130)) return;
     hiss({ dur: big ? 0.3 : 0.12, gain: big ? 0.3 : 0.16, freq: big ? 520 : 1100 });
     tone({ f1: big ? 160 : 300, f2: big ? 60 : 150, type: 'sawtooth', dur: big ? 0.28 : 0.1, gain: 0.16 });
   },
@@ -256,6 +257,9 @@ export const sfx = {
   // 劍：高速切風 + 一點刀身金屬聲
   // 職業攻擊：一聽就分得出是哪個職業
   // All Might 專屬：Detroit SMASH（從音效檔播，不與合成音嚮混在一起）
+  // 角色音量係數（0~1）。All Might 技能太密，整體壓到 0.45。
+  setScale(v) { jobScale = Math.max(0, Math.min(1, v)); },
+
   smash() {
     const c = ctx;
     if (!c || muted) return false;
@@ -266,12 +270,12 @@ export const sfx = {
       const src = c.createBufferSource();
       src.buffer = buf;
       const g = c.createGain();
-      g.gain.value = 0.38;          // 用戶反映太大聲：0.9 → 0.38
+      g.gain.value = 0.5;           // 固定 0.5（不受 jobScale 影響，已調過）
       src.connect(g).connect(c.destination);
       src.onended = () => { if (smashSrc === src) smashSrc = null; };
       // ★ 原檔前 0.5 秒是靜音、3.5 秒後是空尾巴（實測 RMS）→ 由 0.5 秒開始、只取 3 秒，
       //   否則每次攻擊都要等半秒才聽到聲音。
-      src.start(c.currentTime, 0.5, 1.0);   // 只取 1 秒（一嚇「SMASH」），不拖 3 秒
+      src.start(c.currentTime, 0.5, 3.0);   // 完整播：0.5s~3.5s（前後只是空白，實際聲音全在這裡）
       smashSrc = src;      // ★ 接住它，否則播到一半可能被 GC 收走（過往教訓）
       return true;
     } catch (_) { return false; }
@@ -319,7 +323,7 @@ export const sfx = {
 
   // 爆炸：寬頻噪音 + 低頻沖擊
   blast() {
-    if (S('boom', 1, 0.85)) return;
+    if (S('boom', 1, 0.55)) return;      // 爆炸取樣：0.85 → 0.55（用戶反映轟炸聲太大）
     if (!gate('blast', 110)) return;
     hiss({ dur: 0.26, gain: 0.18, type: 'lowpass', freq: 1400 });
     tone({ f1: 110, f2: 40, type: 'sawtooth', dur: 0.24, gain: 0.16 });

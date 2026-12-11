@@ -184,6 +184,12 @@ export class GameScene extends Phaser.Scene {
     if (this.jobKey === 'gm_might') this.pRing.setVisible(false);
     // ★ All Might 完全不要 fx_ring 圓圈（震地擊／迴旋斬／加成光環都拆）
     this.fx.noRing = this.jobKey === 'gm_might';
+    this.fx.noChips = this.jobKey === 'gm_might';
+    // ★ 音效：All Might 技能太密 → 整體 30%，且完全不播擊殺音
+    try {
+      sfx.setScale(this.jobKey === 'gm_might' ? 0.3 : 1);
+      sfx.setNoKill(this.jobKey === 'gm_might');
+    } catch (_) { /* 音效不可弄髒開局 */ }
     // ★ 音效總音量：All Might 技能太密，整體壓到 45%（音樂不受影響）
     try { sfx.setScale(this.jobKey === 'gm_might' ? 0.45 : 1); } catch (_) {}
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
@@ -687,8 +693,21 @@ export class GameScene extends Phaser.Scene {
 
     // 拳風：出手方向一道快速拉長淡出的光弧。
     // 像素素材只有 3 格攻擊時，這一格光弧就是「中間那幾格」的代替品。
-    // ★ All Might 唔要白色光弧（用戶指定）；改用他自己的攻擊動畫 + SMASH 特效
-    if (this.jobKey === 'gm_might') return;
+    // ★ All Might 不出白色光弧；改用颱風／地裂特效（每次隨機）
+    if (this.jobKey === 'gm_might') {
+      if (!this._fxGate || this.time.now - this._fxGate > 220) {
+        this._fxGate = this.time.now;
+        if (Math.random() < 0.55) {
+          this.fx.typhoon(this.player.x, this.player.y + 4, 78);
+          sfx.typhoon();
+        } else {
+          this.fx.crack(this.player.x + Math.cos(this.facing) * 38,
+            this.player.y + Math.sin(this.facing) * 20 + 4, 78);
+          sfx.crack();
+        }
+      }
+      return;
+    }
     const ax = this.player.x + Math.cos(this.facing) * 26;
     const ay = this.player.y + Math.sin(this.facing) * 26;
     const arc = this.add.ellipse(ax, ay, 32, 15, 0xffffff, 0.5)

@@ -202,6 +202,7 @@ export const sfx = {
 
   // 擊殺：一點碎裂感
   kill(big = false) {
+    if (this.noKill) return;          // All Might：清場型角色，擊殺音本身就是噪音源
     if (S('die', big ? 0.85 : 1.15, big ? 0.8 : 0.5)) return;
     if (!gate('kill', 130)) return;
     hiss({ dur: big ? 0.3 : 0.12, gain: big ? 0.3 : 0.16, freq: big ? 520 : 1100 });
@@ -259,6 +260,7 @@ export const sfx = {
   // All Might 專屬：Detroit SMASH（從音效檔播，不與合成音嚮混在一起）
   // 角色音量係數（0~1）。All Might 技能太密，整體壓到 0.45。
   setScale(v) { jobScale = Math.max(0, Math.min(1, v)); },
+  setNoKill(v) { this.noKill = !!v; },
 
   smash() {
     const c = ctx;
@@ -322,6 +324,20 @@ export const sfx = {
   },
 
   // 爆炸：寬頻噪音 + 低頻沖擊
+  // ── 颱風聲：帶通噪聲風切 + 低頻嚥音 ──────────────────────
+  typhoon() {
+    if (!gate('typhoon', 200)) return;
+    hiss({ dur: 0.55, gain: 0.20, type: 'bandpass', freq: 760 });
+    tone({ f1: 240, f2: 85, type: 'sine', dur: 0.5, gain: 0.09 });
+  },
+
+  // ── 地裂聲：高頻碎裂 + 低頻沉噸 ──────────────────────
+  crack() {
+    if (!gate('crack', 200)) return;
+    hiss({ dur: 0.15, gain: 0.26, type: 'highpass', freq: 2300 });
+    tone({ f1: 95, f2: 38, type: 'square', dur: 0.17, gain: 0.18 });
+  },
+
   blast() {
     if (S('boom', 1, 0.55)) return;      // 爆炸取樣：0.85 → 0.55（用戶反映轟炸聲太大）
     if (!gate('blast', 110)) return;

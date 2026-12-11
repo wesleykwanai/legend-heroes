@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#000}</style></head><body>
+<canvas id="c" width="1400" height="640"></canvas>
+<video id="v" src="_v2.mp4" muted playsinline style="display:none"></video>
+<script>
+const v=document.getElementById('v'), ctx=document.getElementById('c').getContext('2d');
+v.addEventListener('loadeddata',()=>{ v.currentTime=1.2; });
+v.addEventListener('seeked',()=>{
+  ctx.drawImage(v,0,0,640,360);
+  // 找黃色頭髮像素群
+  const off=document.createElement('canvas'); off.width=v.videoWidth; off.height=v.videoHeight;
+  const oc=off.getContext('2d'); oc.drawImage(v,0,0);
+  const d=oc.getImageData(0,0,v.videoWidth,v.videoHeight).data;
+  let sx=0,sy=0,n=0;
+  for(let y=0;y<v.videoHeight;y+=2)for(let x=0;x<v.videoWidth;x+=2){const i=(y*v.videoWidth+x)*4;
+    if(d[i]>200&&d[i+1]>150&&d[i+2]<120){sx+=x;sy+=y;n++;}}
+  const cx=n?Math.round(sx/n):640, cy=n?Math.round(sy/n):360;
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(v, cx-180, cy-120, 360, 300, 640, 0, 720, 600);
+  ctx.strokeStyle='#0f0';ctx.strokeRect(640,0,720,600);
+  ctx.fillStyle='#0f0';ctx.font='16px monospace';
+  ctx.fillText('hero('+cx+','+cy+') n='+n+'  2x crop', 648, 24);
+  document.title='DONE';
+});
+</script></body></html>

@@ -8726,6 +8726,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     constructor(scene) {
       this.scene = scene;
       this.noRing = false;
+      this.noChips = false;
       this.sparks = scene.add.particles(0, 0, "px_dot", {
         speed: { min: 40, max: 210 },
         angle: { min: 0, max: 360 },
@@ -8750,8 +8751,74 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.sparks.setParticleTint(tint);
       this.sparks.explode(qn(n2), x, y);
     }
+    // ── 颱風：三條螺旋臂旋轉放大 + 淡出 ────────────────────────
+    typhoon(x, y, r = 78) {
+      const g = this.scene.add.graphics().setPosition(x, y).setDepth(y + 3);
+      for (let arm = 0; arm < 4; arm++) {
+        const a0 = arm * Math.PI * 2 / 4;
+        g.lineStyle(4, 15267839, 0.7);
+        g.beginPath();
+        for (let i = 0; i <= 30; i++) {
+          const t = i / 30, ang = a0 + t * Math.PI * 1.25, rad = 4 + Math.pow(t, 0.85) * r * 1.15;
+          const px2 = Math.cos(ang) * rad, py = Math.sin(ang) * rad * 0.58;
+          if (i === 0) g.moveTo(px2, py);
+          else g.lineTo(px2, py);
+        }
+        g.strokePath();
+      }
+      g.setScale(0.2).setAlpha(1);
+      this.scene.tweens.add({
+        targets: g,
+        scaleX: 1.25,
+        scaleY: 1.25,
+        rotation: -Math.PI * 1.6,
+        alpha: 0,
+        duration: 360,
+        ease: "Cubic.easeOut",
+        onComplete: () => g.destroy()
+      });
+      this.burst(x, y, 8, 14677247);
+    }
+    // ── 地裂：從中心往外的鋸齒裂紋，亮邊 + 漸淡 ────────────────────
+    crack(x, y, r = 70) {
+      const g = this.scene.add.graphics().setDepth(y + 3);
+      const arms = 6 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < arms; i++) {
+        let ang = i / arms * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+        const pts = [[x, y]];
+        let px2 = x, py = y;
+        const step2 = r * (0.5 + Math.random() * 0.7) / 7;
+        for (let s = 0; s < 7; s++) {
+          ang += (Math.random() - 0.5) * 1.15;
+          px2 += Math.cos(ang) * step2;
+          py += Math.sin(ang) * step2 * 0.6;
+          pts.push([px2, py]);
+        }
+        g.lineStyle(6, 1708552, 0.95);
+        g.beginPath();
+        g.moveTo(pts[0][0], pts[0][1]);
+        for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1]);
+        g.strokePath();
+        g.lineStyle(2, 8019778, 0.55);
+        g.beginPath();
+        g.moveTo(pts[0][0], pts[0][1] - 2);
+        for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1] - 2);
+        g.strokePath();
+      }
+      g.fillStyle(1314054, 0.85).fillEllipse(x, y, 26, 13);
+      this.scene.tweens.add({
+        targets: g,
+        alpha: 0,
+        duration: 700,
+        delay: 200,
+        ease: "Quad.easeIn",
+        onComplete: () => g.destroy()
+      });
+      this.burst(x, y, 7, 10521200);
+    }
     // ── 碎屑（打擊感）──────────────────────────────────────
     chips(x, y, n2 = 5, tint = 16777215) {
+      if (this.noChips) return;
       this.debris.setParticleTint(tint);
       this.debris.explode(qn(n2), x, y);
     }
@@ -9439,6 +9506,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     },
     // 擊殺：一點碎裂感
     kill(big = false) {
+      if (this.noKill) return;
       if (S("die", big ? 0.85 : 1.15, big ? 0.8 : 0.5)) return;
       if (!gate("kill", 130)) return;
       hiss({ dur: big ? 0.3 : 0.12, gain: big ? 0.3 : 0.16, freq: big ? 520 : 1100 });
@@ -9483,6 +9551,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     // 角色音量係數（0~1）。All Might 技能太密，整體壓到 0.45。
     setScale(v) {
       jobScale = Math.max(0, Math.min(1, v));
+    },
+    setNoKill(v) {
+      this.noKill = !!v;
     },
     smash() {
       const c = ctx;
@@ -9542,6 +9613,18 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       hiss({ dur: 0.14, gain: 0.12, type: "lowpass", freq: 700 });
     },
     // 爆炸：寬頻噪音 + 低頻沖擊
+    // ── 颱風聲：帶通噪聲風切 + 低頻嚥音 ──────────────────────
+    typhoon() {
+      if (!gate("typhoon", 200)) return;
+      hiss({ dur: 0.55, gain: 0.2, type: "bandpass", freq: 760 });
+      tone({ f1: 240, f2: 85, type: "sine", dur: 0.5, gain: 0.09 });
+    },
+    // ── 地裂聲：高頻碎裂 + 低頻沉噸 ──────────────────────
+    crack() {
+      if (!gate("crack", 200)) return;
+      hiss({ dur: 0.15, gain: 0.26, type: "highpass", freq: 2300 });
+      tone({ f1: 95, f2: 38, type: "square", dur: 0.17, gain: 0.18 });
+    },
     blast() {
       if (S("boom", 1, 0.55)) return;
       if (!gate("blast", 110)) return;
@@ -10717,6 +10800,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.pRing.lineStyle(2, 16771496, 0.42).strokeCircle(0, 0, 26);
       if (this.jobKey === "gm_might") this.pRing.setVisible(false);
       this.fx.noRing = this.jobKey === "gm_might";
+      this.fx.noChips = this.jobKey === "gm_might";
+      try {
+        sfx.setScale(this.jobKey === "gm_might" ? 0.3 : 1);
+        sfx.setNoKill(this.jobKey === "gm_might");
+      } catch (_) {
+      }
       try {
         sfx.setScale(this.jobKey === "gm_might" ? 0.45 : 1);
       } catch (_) {
@@ -11151,7 +11240,23 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           this.striking = false;
         }
       });
-      if (this.jobKey === "gm_might") return;
+      if (this.jobKey === "gm_might") {
+        if (!this._fxGate || this.time.now - this._fxGate > 220) {
+          this._fxGate = this.time.now;
+          if (Math.random() < 0.55) {
+            this.fx.typhoon(this.player.x, this.player.y + 4, 78);
+            sfx.typhoon();
+          } else {
+            this.fx.crack(
+              this.player.x + Math.cos(this.facing) * 38,
+              this.player.y + Math.sin(this.facing) * 20 + 4,
+              78
+            );
+            sfx.crack();
+          }
+        }
+        return;
+      }
       const ax = this.player.x + Math.cos(this.facing) * 26;
       const ay = this.player.y + Math.sin(this.facing) * 26;
       const arc = this.add.ellipse(ax, ay, 32, 15, 16777215, 0.5).setRotation(this.facing).setDepth(this.player.depth + 1);
@@ -13583,6 +13688,35 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         }, 700);
       }
     }, 60);
+  }
+  if (location.search.includes("probe=feet")) {
+    let n2 = 0, done = false;
+    setInterval(() => {
+      const g = window.game;
+      if (!g || !g.scene) return;
+      const s = g.scene.getScene("Game");
+      if (g.scene.isActive("Title")) g.scene.start("Game", { job: "gm_might", map: "forest" });
+      if (done || !s || !s.scene.isActive() || !s.player) return;
+      s.openLevelUp = () => {
+      };
+      if (g.scene.isActive("LevelUp")) {
+        g.scene.stop("LevelUp");
+        g.scene.resume("Game");
+      }
+      if (++n2 < 260) return;
+      done = true;
+      const px2 = s.player.x, py = s.player.y;
+      const objs = s.children.list.filter((o) => o.visible !== false && Math.abs(o.x - px2) < 110 && Math.abs(o.y - py) < 110).map((o) => [
+        o.type,
+        o.texture && o.texture.key || "-",
+        o.tintTopLeft ? "#" + o.tintTopLeft.toString(16) : "-",
+        +(o.alpha == null ? 1 : o.alpha).toFixed(2),
+        o.depth,
+        Math.round(o.x - px2),
+        Math.round(o.y - py)
+      ]);
+      document.body.dataset.probe = JSON.stringify({ n: objs.length, objs: objs.slice(0, 40) });
+    }, 33);
   }
   if (location.search.includes("demo=stone")) {
     let done = false;

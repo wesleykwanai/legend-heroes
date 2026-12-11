@@ -298,6 +298,30 @@ if (location.search.includes('demo=hole')) {
   }, 60);
 }
 
+// ── QA 用：?probe=feet 列出玩家腳邊（±110px）的所有物件與粒子，寫入 <body data-probe> ──
+if (location.search.includes('probe=feet')) {
+  let n = 0, done = false;
+  setInterval(() => {
+    const g = window.game;
+    if (!g || !g.scene) return;
+    const s = g.scene.getScene('Game');
+    if (g.scene.isActive('Title')) g.scene.start('Game', { job: 'gm_might', map: 'forest' });
+    if (done || !s || !s.scene.isActive() || !s.player) return;
+    s.openLevelUp = () => {};
+    if (g.scene.isActive('LevelUp')) { g.scene.stop('LevelUp'); g.scene.resume('Game'); }
+    if (++n < 260) return;                 // 跑一陣，等技能特效出來
+    done = true;
+    const px = s.player.x, py = s.player.y;
+    const objs = s.children.list
+      .filter(o => o.visible !== false && Math.abs(o.x - px) < 110 && Math.abs(o.y - py) < 110)
+      .map(o => [o.type, (o.texture && o.texture.key) || '-',
+        o.tintTopLeft ? '#' + o.tintTopLeft.toString(16) : '-',
+        +(o.alpha == null ? 1 : o.alpha).toFixed(2),
+        o.depth, Math.round(o.x - px), Math.round(o.y - py)]);
+    document.body.dataset.probe = JSON.stringify({ n: objs.length, objs: objs.slice(0, 40) });
+  }, 33);
+}
+
 // ── QA 用：?demo=stone 直接跳入石室（驗「行去寶箱 → 開箱 → 答題」）──
 if (location.search.includes('demo=stone')) {
   let done = false;

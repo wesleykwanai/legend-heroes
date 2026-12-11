@@ -131,6 +131,7 @@ const SAMPLE_FILES = {
   gem: 'item_gem_01.ogg',
   coin: 'item_coins_01.ogg',
   chest: 'lock_01.ogg',
+  might_smash: 'might_smash.mp3',
   wood: 'wood_02.ogg',
   die: 'creature_die_01.ogg',
   hurtm: 'creature_hurt_01.ogg',
@@ -150,9 +151,11 @@ const JOB_SAMPLE = {
   warrior: 'slash2', swordsman: 'slash', knight: 'heavy',
   archer: 'shoot', hunter: 'shoot', ranger: 'shoot',
   wizard: 'cast', healer: 'holy', assassin: 'slice',
+  gm_might: 'might_smash',   // All Might 專屬：Detroit SMASH 音效
 };
 
 const bufCache = new Map();
+let smashSrc = null;        // All Might SMASH 正在播的那一條（要接住，否則會被 GC）
 
 export function preloadSfx() {
   const c = audioCtx();
@@ -252,6 +255,26 @@ export const sfx = {
 
   // 劍：高速切風 + 一點刀身金屬聲
   // 職業攻擊：一聽就分得出是哪個職業
+  // All Might 專屬：Detroit SMASH（從音效檔播，不與合成音嚮混在一起）
+  smash() {
+    const c = ctx;
+    if (!c || muted) return false;
+    const buf = bufCache.get('might_smash');
+    if (!buf) return false;
+    if (smashSrc) return false;      // 上一條未播完就唔重播，不疊聲、不卡頓
+    try {
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      const g = c.createGain();
+      g.gain.value = 0.9;
+      src.connect(g).connect(c.destination);
+      src.onended = () => { if (smashSrc === src) smashSrc = null; };
+      src.start();
+      smashSrc = src;      // ★ 接住它，否則播到一半可能被 GC 收走（過往教訓）
+      return true;
+    } catch (_) { return false; }
+  },
+
   attack(job) {
     if (!gate('atk', 70)) return;
     const smp = JOB_SAMPLE[job];

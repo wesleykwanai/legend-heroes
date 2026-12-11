@@ -180,6 +180,8 @@ export class GameScene extends Phaser.Scene {
     this.pRing.fillStyle(0xfff3c4, 0.10).fillCircle(0, 0, 30);
     this.pRing.fillStyle(0xfff3c4, 0.10).fillCircle(0, 0, 22);
     this.pRing.lineStyle(2, 0xffe9a8, 0.42).strokeCircle(0, 0, 26);
+    // ★ All Might 隱藏腳下光環（用戶說不要白色圓圈）
+    if (this.jobKey === 'gm_might') this.pRing.setVisible(false);
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
     // 暗角：用相機內建後處理（唔需要貼圖）。原本畫了 fx_vig 但冇用到。
     if (this.cameras.main.postFX) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.72, 0.5);
@@ -603,6 +605,8 @@ export class GameScene extends Phaser.Scene {
         heroAttack(this.player);
         // All Might 專屬：唱聲字隨機出現（上一輪完結後 3 秒才可再出）
         if (this.jobKey === 'gm_might') mightSmash(this, this.player.x, this.player.y);
+        // All Might 攻擊音：Detroit SMASH（取代原本的合成音）
+        if (this.jobKey === 'gm_might') { try { sfx.smash(); } catch (_) { /* 音效不可弄髒主循環 */ } }
         try { def.cast(this, lv); } catch (err) { console.error('技能出錯:', key, err); }
         this.strike();
         this.checkForm();
@@ -681,6 +685,8 @@ export class GameScene extends Phaser.Scene {
 
     // 拳風：出手方向一道快速拉長淡出的光弧。
     // 像素素材只有 3 格攻擊時，這一格光弧就是「中間那幾格」的代替品。
+    // ★ All Might 唔要白色光弧（用戶指定）；改用他自己的攻擊動畫 + SMASH 特效
+    if (this.jobKey === 'gm_might') return;
     const ax = this.player.x + Math.cos(this.facing) * 26;
     const ay = this.player.y + Math.sin(this.facing) * 26;
     const arc = this.add.ellipse(ax, ay, 32, 15, 0xffffff, 0.5)
@@ -722,7 +728,7 @@ export class GameScene extends Phaser.Scene {
 
   // 近戰扇形
   meleeArc({ range, arc = 1.75, dmg, knock = 0, tint = 0xfff2cc }) {
-    try { sfx.slash(); } catch (_) { /* 音效永遠唔可以弄髒遊戲主循環 */ }
+    try { if (this.jobKey !== 'gm_might') sfx.slash(); } catch (_) { /* 音效永遠唔可以弄髒遊戲主循環 */ }
     const a = this.facing;
     this.fx.slash(this.player.x, this.player.y, a, range, tint);
     this.fx.chips(this.player.x + Math.cos(a) * range * 0.6, this.player.y + Math.sin(a) * range * 0.6, 3, tint);

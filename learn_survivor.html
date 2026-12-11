@@ -374,7 +374,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     kill(big = false) {
       if (this.noKill) return;
       if (S("die", big ? 0.85 : 1.15, big ? 1 : 0.75)) return;
-      if (!gate("kill", isMight() ? 130 : 55)) return;
+      if (!gate("kill", 55)) return;
       hiss({ dur: big ? 0.3 : 0.12, gain: big ? 0.3 : 0.16, freq: big ? 520 : 1100 });
       tone({ f1: big ? 160 : 300, f2: big ? 60 : 150, type: "sawtooth", dur: big ? 0.28 : 0.1, gain: 0.16 });
     },
@@ -435,12 +435,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         const src = c.createBufferSource();
         src.buffer = buf;
         const g = c.createGain();
-        g.gain.value = 0.32;
+        g.gain.value = pick2 === "might_usos" ? 0.41 : 0.32;
         src.connect(g).connect(c.destination);
         src.onended = () => {
           if (smashSrc === src) smashSrc = null;
         };
-        src.start(c.currentTime, pick2 === "might_smash" ? 0.5 : 0.15, 2.9);
+        src.start(c.currentTime, pick2 === "might_smash" ? 0.5 : 0, 2.9);
         smashSrc = src;
         return true;
       } catch (_) {
@@ -485,13 +485,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     // 爆炸：寬頻噪音 + 低頻沖擊
     // ── 龍捲風聲：短促風切（0.9 秒最多一次，音量壓到很低）────────
     tornado() {
-      if (isMight()) return;
       if (!gate("tornado", 900)) return;
-      hiss({ dur: 0.3, gain: 0.07, type: "bandpass", freq: 950 });
-      tone({ f1: 300, f2: 130, type: "sine", dur: 0.26, gain: 0.035 });
+      hiss({ dur: 0.34, gain: 0.1, type: "bandpass", freq: 900 });
+      tone({ f1: 300, f2: 120, type: "sine", dur: 0.3, gain: 0.05 });
     },
     blast() {
-      if (S("boom", 1, isMight() ? 0.55 : 0.85)) return;
+      if (isMight()) return;
+      if (S("boom", 1, 0.85)) return;
       if (!gate("blast", 110)) return;
       hiss({ dur: 0.26, gain: 0.18, type: "lowpass", freq: 1400 });
       tone({ f1: 110, f2: 40, type: "sawtooth", dur: 0.24, gain: 0.16 });
@@ -10807,7 +10807,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       try {
         sfx.setJob(this.jobKey);
         sfx.setScale(this.jobKey === "gm_might" ? 0.3 : 1);
-        sfx.setNoKill(this.jobKey === "gm_might");
+        sfx.setNoKill(false);
       } catch (_) {
       }
       try {

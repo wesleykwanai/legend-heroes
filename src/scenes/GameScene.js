@@ -189,7 +189,7 @@ export class GameScene extends Phaser.Scene {
     try {
       sfx.setJob(this.jobKey);
       sfx.setScale(this.jobKey === 'gm_might' ? 0.3 : 1);
-      sfx.setNoKill(this.jobKey === 'gm_might');
+      sfx.setNoKill(false);   // 擊殺音已還原，不再對 All Might 靜音
     } catch (_) { /* 音效不可弄髒開局 */ }
     // ★ 音效總音量：All Might 技能太密，整體壓到 45%（音樂不受影響）
     try { sfx.setScale(this.jobKey === 'gm_might' ? 0.45 : 1); } catch (_) {}

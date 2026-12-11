@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><body><pre id="o">measuring…</pre><script>
+const files = ['might_smash.mp3', 'might_usos.mp3'];
+(async () => {
+  const c = new (window.AudioContext || window.webkitAudioContext)();
+  const out = [];
+  for (const f of files) {
+    const buf = await c.decodeAudioData(await (await fetch('assets/sfx/' + f)).arrayBuffer());
+    let peak = 0, sum = 0, n = 0, firstLoud = -1;
+    for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < d.length; i++) {
+        const v = Math.abs(d[i]);
+        if (v > peak) peak = v;
+        sum += d[i] * d[i]; n++;
+        if (firstLoud < 0 && v > 0.05) firstLoud = i / buf.sampleRate;
+      }
+    }
+    out.push(f + ' dur=' + buf.duration.toFixed(2) + 's peak=' + peak.toFixed(3)
+      + ' rms_dB=' + (10 * Math.log10(sum / n)).toFixed(1)
+      + ' firstLoud=' + firstLoud.toFixed(2) + 's');
+  }
+  document.getElementById('o').textContent = out.join('\n');
+})();
+</script></body></html>

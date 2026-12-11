@@ -207,7 +207,7 @@ export const sfx = {
   kill(big = false) {
     if (this.noKill) return;          // All Might：清場型角色，擊殺音本身就是噪音源
     if (S('die', big ? 0.85 : 1.15, big ? 1 : 0.75)) return;
-    if (!gate('kill', isMight() ? 130 : 55)) return;
+    if (!gate('kill', 55)) return;
     hiss({ dur: big ? 0.3 : 0.12, gain: big ? 0.3 : 0.16, freq: big ? 520 : 1100 });
     tone({ f1: big ? 160 : 300, f2: big ? 60 : 150, type: 'sawtooth', dur: big ? 0.28 : 0.1, gain: 0.16 });
   },
@@ -278,13 +278,14 @@ export const sfx = {
       const src = c.createBufferSource();
       src.buffer = buf;
       const g = c.createGain();
-      g.gain.value = 0.32;          // 0.5 → 0.32（用戶反映仍然太大聲）
+      // USoS 實測 RMS 比 Detroit 細 2.1dB → 增益 ×1.27 補平（0.32 → 0.41）
+      g.gain.value = pick === 'might_usos' ? 0.41 : 0.32;
       src.connect(g).connect(c.destination);
       src.onended = () => { if (smashSrc === src) smashSrc = null; };
       // ★ 原檔前 0.5 秒是靜音、3.5 秒後是空尾巴（實測 RMS）→ 由 0.5 秒開始、只取 3 秒，
       //   否則每次攻擊都要等半秒才聽到聲音。
-      // Detroit 前 0.5 秒是靜音；United States of Smash 由 0.15 秒起播就夠
-      src.start(c.currentTime, pick === 'might_smash' ? 0.5 : 0.15, 2.9);
+      // 實測：Detroit 第一個響音在 0.53s（前面全靜音）；USoS 由 0.00s 就開始 → 不可以剪頭
+      src.start(c.currentTime, pick === 'might_smash' ? 0.5 : 0.0, 2.9);
       smashSrc = src;      // ★ 接住它，否則播到一半可能被 GC 收走（過往教訓）
       return true;
     } catch (_) { return false; }
@@ -334,14 +335,14 @@ export const sfx = {
   // ── 龍捲風聲：短促風切（0.9 秒最多一次，音量壓到很低）────────
   tornado() {
     // ★ 龍捲風特效每秒出 4 次，但聲音不可以跟 → 最短 2.6 秒一次（原先 0.9 秒太密）
-    if (isMight()) return;                    // ★ All Might 完全不出龍捲風聲（用戶要求）
     if (!gate('tornado', 900)) return;
-    hiss({ dur: 0.3, gain: 0.07, type: 'bandpass', freq: 950 });
-    tone({ f1: 300, f2: 130, type: 'sine', dur: 0.26, gain: 0.035 });
+    hiss({ dur: 0.34, gain: 0.10, type: 'bandpass', freq: 900 });
+    tone({ f1: 300, f2: 120, type: 'sine', dur: 0.3, gain: 0.05 });
   },
 
   blast() {
-    if (S('boom', 1, isMight() ? 0.55 : 0.85)) return;   // All Might 才降爆炸音量
+    if (isMight()) return;               // ★ All Might 靜音爆炸聲（用戶指定）
+    if (S('boom', 1, 0.85)) return;
     if (!gate('blast', 110)) return;
     hiss({ dur: 0.26, gain: 0.18, type: 'lowpass', freq: 1400 });
     tone({ f1: 110, f2: 40, type: 'sawtooth', dur: 0.24, gain: 0.16 });

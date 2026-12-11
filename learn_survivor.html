@@ -11059,7 +11059,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       return spr;
     }
     spawnBoss(i) {
-      const id = i === 0 && this.map && this.map.boss || BOSS_IDS[i] || "demon";
+      const id = this.map && this.map.boss || BOSS_IDS[i] || "demon";
       const b = this.spawnEnemy(id, void 0, void 0);
       if (!b) return;
       this.cameras.main.shake(400, 8e-3);

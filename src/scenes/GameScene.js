@@ -889,9 +889,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   spawnBoss(i) {
-    // ★ 每張地圖有自己嘅王（maps.js 的 boss 欄）；同一局第二隻之後回復輪替，
-    //   咁長局都會遇到不同王。
-    const id = (i === 0 && this.map && this.map.boss) || BOSS_IDS[i] || 'demon';
+    // ★ 一張地圖只有一種王：每一隻都係該圖指定的，唔會輪替。
+    const id = (this.map && this.map.boss) || BOSS_IDS[i] || 'demon';
     const b = this.spawnEnemy(id, undefined, undefined);
     if (!b) return;
     this.cameras.main.shake(400, 0.008);

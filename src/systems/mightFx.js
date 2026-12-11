@@ -8,7 +8,7 @@
 // ══════════════════════════════════════════════════════════════
 import { sfx } from './sfx.js';
 
-const KEYS = ['fx_smash1', 'fx_smash2'];
+const KEYS = ['fx_smash1', 'fx_smash2', 'fx_smash3'];
 const GAP = 3000;          // 上一輪「結束」之後的冷卻
 const HOLD = 520;          // 停留時間
 const FADE = 260;          // 淡出時間

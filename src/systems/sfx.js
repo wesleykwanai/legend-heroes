@@ -132,6 +132,7 @@ const SAMPLE_FILES = {
   coin: 'item_coins_01.ogg',
   chest: 'lock_01.ogg',
   might_smash: 'might_smash.mp3',
+  might_usos: 'might_usos.mp3',
   wood: 'wood_02.ogg',
   die: 'creature_die_01.ogg',
   hurtm: 'creature_hurt_01.ogg',
@@ -151,7 +152,7 @@ const JOB_SAMPLE = {
   warrior: 'slash2', swordsman: 'slash', knight: 'heavy',
   archer: 'shoot', hunter: 'shoot', ranger: 'shoot',
   wizard: 'cast', healer: 'holy', assassin: 'slice',
-  gm_might: 'might_smash',   // All Might 專屬：Detroit SMASH 音效
+  gm_might: 'might_smash',   // All Might 專屬：Detroit SMASH / United States of Smash 隨機
 };
 
 const bufCache = new Map();
@@ -268,7 +269,9 @@ export const sfx = {
   smash() {
     const c = ctx;
     if (!c || muted) return false;
-    const buf = bufCache.get('might_smash');
+    // 兩條台詞隨機抽：Detroit SMASH / United States of Smash
+    const pick = Math.random() < 0.5 ? 'might_smash' : 'might_usos';
+    const buf = bufCache.get(pick) || bufCache.get(pick === 'might_smash' ? 'might_usos' : 'might_smash');
     if (!buf) return false;
     if (smashSrc) return false;      // 上一條未播完就唔重播，不疊聲、不卡頓
     try {
@@ -280,7 +283,8 @@ export const sfx = {
       src.onended = () => { if (smashSrc === src) smashSrc = null; };
       // ★ 原檔前 0.5 秒是靜音、3.5 秒後是空尾巴（實測 RMS）→ 由 0.5 秒開始、只取 3 秒，
       //   否則每次攻擊都要等半秒才聽到聲音。
-      src.start(c.currentTime, 0.5, 3.0);   // 完整播：0.5s~3.5s（前後只是空白，實際聲音全在這裡）
+      // Detroit 前 0.5 秒是靜音；United States of Smash 由 0.15 秒起播就夠
+      src.start(c.currentTime, pick === 'might_smash' ? 0.5 : 0.15, 2.9);
       smashSrc = src;      // ★ 接住它，否則播到一半可能被 GC 收走（過往教訓）
       return true;
     } catch (_) { return false; }

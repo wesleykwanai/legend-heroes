@@ -85,7 +85,13 @@ export function attachHero(scene, player, job) {
       const total = scene.textures.get(src).frameTotal - 1;      // frameTotal 含 __BASE
       const native = NATIVE_FRAMES[state] || total;
       let frames, rate;
-      if (total < native) {
+      // ★ All Might 攻擊素材只有 3 帧：0=出拳 1=收手蓄力 2=跳起踢腿。
+      //   跳踢與連拳不協調，所以第 3 帧不用；重排成「蓄力×3 → 出拳×3」。
+      const ATK3 = [1, 1, 1, 0, 0, 0];
+      if (cfg.src === 'attack' && total === 3) {
+        frames = ATK3.map(f => ({ key: src, frame: f }));
+        rate = cfg.rate;
+      } else if (total < native) {
         // ★ 幀數不足（All Might 攻擊只有 3 幀）：重複幀補到原生幀數，
         //   每格停留時間一致，唔會「跳」得快。
         frames = [];

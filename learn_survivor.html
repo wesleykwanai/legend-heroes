@@ -4870,7 +4870,11 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         const total = scene.textures.get(src).frameTotal - 1;
         const native = NATIVE_FRAMES[state] || total;
         let frames, rate;
-        if (total < native) {
+        const ATK3 = [1, 1, 1, 0, 0, 0];
+        if (cfg.src === "attack" && total === 3) {
+          frames = ATK3.map((f) => ({ key: src, frame: f }));
+          rate = cfg.rate;
+        } else if (total < native) {
           frames = [];
           for (let i = 0; i < native; i++) {
             frames.push({ key: src, frame: Math.min(total - 1, Math.floor(i * total / native)) });

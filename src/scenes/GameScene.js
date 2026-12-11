@@ -18,6 +18,8 @@ import { Q, sampleFrame } from '../systems/perf.js';
 import { attachHero, tickHero, heroAttack, heroHurt, heroDie, heroIdleKey, preloadHero } from '../systems/heroArt.js';
 import { buildHeroTextures } from '../systems/art.js';
 import { attachFoe } from '../systems/monsterArt.js';
+import { bossTex } from '../systems/bossArt.js';
+import { Chests } from '../systems/chests.js';
 import { sfx } from '../systems/sfx.js';
 import { music } from '../systems/music.js';
 import { PROPS } from '../systems/pixel.js';
@@ -202,6 +204,7 @@ export class GameScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys({
       up: 'W', down: 'S', left: 'A', right: 'D',
       w: 'UP', s: 'DOWN', a: 'LEFT', d: 'RIGHT',
+      e: 'E',
       esc: 'ESC',
     });
     this.stick = new Stick();
@@ -209,6 +212,7 @@ export class GameScene extends Phaser.Scene {
     this.fissures = new Fissure(this);
     this.crates = new Crates(this);
     this.blackhole = new BlackHole(this);
+    this.chests = new Chests(this);
     this.input.keyboard.on('keydown-ESC', () => this.togglePause());
     document.getElementById('pause').onclick = () => this.togglePause();
 
@@ -253,6 +257,7 @@ export class GameScene extends Phaser.Scene {
     this.fissures.update();
     this.crates.update();
     this.blackhole.update();
+    this.chests.update();
 
     // 連擊斷了
     if (this.combo > 0 && this.ms > this.comboUntil) {
@@ -857,6 +862,24 @@ export class GameScene extends Phaser.Scene {
       spr.setScale(1.35);
       spr.body.setCircle(spr.hpR, spr.width / 2 - spr.hpR, spr.height - spr.hpR);
       spr.setTint(0xffd24d);
+    }
+
+    // ── Boss：專屬像素外觀 + 1.7 倍體形 + HP +150% / ATK +60% ──
+    if (spr.isBoss) {
+      const key = bossTex(this, id, def.name);
+      if (key) { spr.anims.stop(); spr.setTexture(key); }
+      spr.hpR = def.r * 1.15;
+      spr.setScale(1.7);
+      spr.body.setCircle(spr.hpR, spr.width / 2 - spr.hpR, spr.height - spr.hpR);
+      spr.maxHp *= 2.5;
+      spr.hp = spr.maxHp;
+      spr.atk *= 1.6;
+      spr.setTint(0xfff0c0);
+      // 呼吸感：微微脹縮，遠處都認得出
+      this.tweens.add({
+        targets: spr, scaleX: 1.76, scaleY: 1.64,
+        duration: 760, yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
+      });
     }
 
     spr.body.enable = true;

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<title>黑洞外觀樣本 · 01–04</title>
+<style>
+  html,body{margin:0;background:#0b0d12;color:#eaf1ff;font-family:system-ui,"Microsoft JhengHei",sans-serif}
+  h1{font-size:20px;padding:18px 22px 6px;margin:0;font-weight:700}
+  p.sub{margin:0 22px 16px;color:#8fa6cc;font-size:13px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;padding:0 22px 40px}
+  .card{background:#11151d;border:1px solid #1e2531;border-radius:10px;padding:12px;text-align:center}
+  .card canvas{width:200px;height:200px;image-rendering:pixelated;background:#07090d;border-radius:8px}
+  .card h2{font-size:15px;margin:10px 0 4px}
+  .card p{margin:0;font-size:12px;color:#8fa6cc;line-height:1.5}
+  .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;background:#1e2634;color:#b9cbe8;margin-top:6px}
+</style>
+</head>
+<body>
+<h1>黑洞外觀樣本</h1>
+<p class="sub">四個都係即時動畫。揀好之後同我講號碼，我照住做入遊戲（同一個尺寸、可縮放）。</p>
+<div class="grid" id="grid"></div>
+<script>
+const S = 200;
+const NAMES = [
+  ['01 · 像素螺旋', '整塊畫布用 8px 方塊砌，螺旋由中心向外逐格轉。最貼合你的像素風，最易讀。'],
+  ['02 · 吸積盤', '光滑橢圓吸積盤 + 白色事件視界光環，兩層反向旋轉。最有「宇宙」質感。'],
+  ['03 · 引力內陷', '方塊由外向內一格一格塌陷，中心黑洞越來越大。壓迫感強。'],
+  ['04 · 事件視界脈衝', '像素光環一呼一吸 + 旋臂追逐，中心純黑。最安靜、最好配 HUD。'],
+];
+
+function make(i) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.appendChild(cv);
+  const h = document.createElement('h2'); h.textContent = NAMES[i][0];
+  const p = document.createElement('p'); p.textContent = NAMES[i][1];
+  card.appendChild(h); card.appendChild(p);
+  document.getElementById('grid').appendChild(card);
+  return cv.getContext('2d');
+}
+
+// 01 像素螺旋
+function spiral(g, t) {
+  g.fillStyle = '#07090d'; g.fillRect(0, 0, S, S);
+  const B = 8, cx = S / 2, cy = S / 2;
+  for (let y = 0; y < S; y += B) {
+    for (let x = 0; x < S; x += B) {
+      const dx = x + B / 2 - cx, dy = y + B / 2 - cy;
+      const r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+      if (r < 26) { g.fillStyle = '#000'; g.fillRect(x, y, B, B); continue; }
+      const v = Math.sin(a * 2 + r * 0.09 - t * 0.004) * 0.5 + 0.5;
+      if (v > 0.62) {
+        const k = Math.max(0, 1 - r / 110);
+        g.fillStyle = `rgba(${150 + 90 * k | 0},${90 + 60 * k | 0},255,${0.15 + 0.75 * k})`;
+        g.fillRect(x, y, B, B);
+      }
+    }
+  }
+  g.fillStyle = 'rgba(200,170,255,.9)'; g.fillRect(cx - 24, cy - 2, 48, 4);
+}
+
+// 02 吸積盤
+function disc(g, t) {
+  g.fillStyle = '#07090d'; g.fillRect(0, 0, S, S);
+  const cx = S / 2, cy = S / 2;
+  const grd = g.createRadialGradient(cx, cy, 10, cx, cy, 96);
+  grd.addColorStop(0, 'rgba(140,80,255,.55)');
+  grd.addColorStop(1, 'rgba(60,20,120,0)');
+  g.fillStyle = grd; g.beginPath(); g.arc(cx, cy, 96, 0, 7); g.fill();
+
+  for (let ring = 0; ring < 3; ring++) {
+    const rr = 66 - ring * 15;
+    g.save(); g.translate(cx, cy); g.rotate(t * 0.0006 * (ring % 2 ? -1 : 1));
+    const grd2 = g.createLinearGradient(-rr, 0, rr, 0);
+    grd2.addColorStop(0, 'rgba(255,255,255,0)');
+    grd2.addColorStop(.5, ring ? 'rgba(210,180,255,.95)' : 'rgba(255,235,200,.95)');
+    grd2.addColorStop(1, 'rgba(255,255,255,0)');
+    g.strokeStyle = grd2; g.lineWidth = 5 - ring;
+    g.beginPath(); g.ellipse(0, 0, rr, rr * 0.30, 0, 0, 7); g.stroke();
+    g.restore();
+  }
+  g.fillStyle = '#000'; g.beginPath(); g.arc(cx, cy, 26, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,240,220,.95)'; g.lineWidth = 3;
+  g.beginPath(); g.arc(cx, cy, 29, 0, 7); g.stroke();
+}
+
+// 03 引力內陷
+function collapse(g, t) {
+  g.fillStyle = '#07090d'; g.fillRect(0, 0, S, S);
+  const B = 8, cx = S / 2, cy = S / 2;
+  const ph = (t * 0.00045) % 1;
+  const hole = 18 + ph * 54;
+  for (let y = 0; y < S; y += B) {
+    for (let x = 0; x < S; x += B) {
+      const r = Math.hypot(x + B / 2 - cx, y + B / 2 - cy);
+      if (r < hole) { g.fillStyle = '#000'; g.fillRect(x, y, B, B); continue; }
+      const edge = hole + 46;
+      if (r < edge) {
+        const k = 1 - (r - hole) / 46;
+        g.fillStyle = `rgba(${230 + 25 * k | 0},${140 + 90 * k | 0},255,${0.25 + 0.7 * k})`;
+        g.fillRect(x, y, B, B);
+      }
+    }
+  }
+}
+
+// 04 事件視界脈衝
+function pulse(g, t) {
+  g.fillStyle = '#07090d'; g.fillRect(0, 0, S, S);
+  const cx = S / 2, cy = S / 2, B = 6;
+  const breathe = 0.5 + 0.5 * Math.sin(t * 0.0022);
+  for (let ring = 1; ring <= 5; ring++) {
+    const rr = 26 + ring * 15 + breathe * 5;
+    const seg = 22;
+    for (let i = 0; i < seg; i++) {
+      const a = (i / seg) * Math.PI * 2 + t * 0.0012 * (ring % 2 ? 1 : -1);
+      if (i % 2) continue;
+      const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+      g.fillStyle = `rgba(178,130,255,${0.18 + 0.6 * (1 - ring / 6)})`;
+      g.fillRect(Math.round(x / B) * B, Math.round(y / B) * B, B, B);
+    }
+  }
+  g.fillStyle = '#000'; g.fillRect(cx - 26, cy - 26, 52, 52);
+  g.fillStyle = `rgba(255,255,255,${0.35 + 0.4 * breathe})`;
+  g.fillRect(cx - 26, cy - 30, 52, 4);
+  g.fillRect(cx - 26, cy + 26, 52, 4);
+}
+
+const FNS = [spiral, disc, collapse, pulse];
+const ctxs = FNS.map((_, i) => make(i));
+
+function loop(t) {
+  ctxs.forEach((g, i) => FNS[i](g, t));
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

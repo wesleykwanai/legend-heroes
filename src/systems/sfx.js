@@ -133,6 +133,8 @@ const SAMPLE_FILES = {
   chest: 'lock_01.ogg',
   might_smash: 'might_smash.mp3',
   might_usos: 'might_usos.mp3',
+  might_carolina: 'might_carolina.mp3',
+  might_laugh: 'might_laugh.mp3',
   wood: 'wood_02.ogg',
   die: 'creature_die_01.ogg',
   hurtm: 'creature_hurt_01.ogg',
@@ -219,6 +221,21 @@ export const sfx = {
   },
 
   levelup() {
+    // All Might：改用他的專屬笑聲（實測 RMS −21.5dB、第一個響音 0.41s）
+    if (isMight()) {
+      const buf = bufCache.get('might_laugh');
+      if (buf && ctx && !muted) {
+        try {
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const g = ctx.createGain();
+          g.gain.value = 0.55;
+          src.connect(g).connect(ctx.destination);
+          src.start(ctx.currentTime, 0.41, 2.7);
+          return;
+        } catch (_) { /* 失敗就落回合成音 */ }
+      }
+    }
     if (S('levelup', 1, 0.9)) return;
     [523, 659, 784, 1046].forEach((f, i) =>
       tone({ f1: f, type: 'triangle', dur: 0.12, gain: 0.22, delay: i * 0.06 }));
@@ -269,23 +286,33 @@ export const sfx = {
   smash() {
     const c = ctx;
     if (!c || muted) return false;
-    // 兩條台詞隨機抽：Detroit SMASH / United States of Smash
-    const pick = Math.random() < 0.5 ? 'might_smash' : 'might_usos';
-    const buf = bufCache.get(pick) || bufCache.get(pick === 'might_smash' ? 'might_usos' : 'might_smash');
-    if (!buf) return false;
+    // 三句台詞隨機抽（每句實測音量與開頭靜音都不同 → 逐一校正）
+    const LINES = {
+      might_smash:    { off: 0.50, gain: 0.32 },   // Detroit SMASH   RMS −14.6dB
+      might_usos:     { off: 0.00, gain: 0.41 },   // United States   RMS −16.7dB
+      might_carolina: { off: 0.50, gain: 0.52 },   // Carolina Smash  RMS −18.9dB
+    };
+    const keys = Object.keys(LINES);
+    let pick = keys[(Math.random() * keys.length) | 0];
+    let buf = bufCache.get(pick);
+    if (!buf) {                      // 抽到的那條未載入 → 退而求其次用任何一條有載入的
+      const alt = keys.find(k => bufCache.has(k));
+      if (!alt) return false;
+      pick = alt; buf = bufCache.get(alt);
+    }
     if (smashSrc) return false;      // 上一條未播完就唔重播，不疊聲、不卡頓
     try {
       const src = c.createBufferSource();
       src.buffer = buf;
       const g = c.createGain();
       // USoS 實測 RMS 比 Detroit 細 2.1dB → 增益 ×1.27 補平（0.32 → 0.41）
-      g.gain.value = pick === 'might_usos' ? 0.41 : 0.32;
+      g.gain.value = LINES[pick].gain;
       src.connect(g).connect(c.destination);
       src.onended = () => { if (smashSrc === src) smashSrc = null; };
       // ★ 原檔前 0.5 秒是靜音、3.5 秒後是空尾巴（實測 RMS）→ 由 0.5 秒開始、只取 3 秒，
       //   否則每次攻擊都要等半秒才聽到聲音。
       // 實測：Detroit 第一個響音在 0.53s（前面全靜音）；USoS 由 0.00s 就開始 → 不可以剪頭
-      src.start(c.currentTime, pick === 'might_smash' ? 0.5 : 0.0, 2.9);
+      src.start(c.currentTime, LINES[pick].off, 2.9);
       smashSrc = src;      // ★ 接住它，否則播到一半可能被 GC 收走（過往教訓）
       return true;
     } catch (_) { return false; }

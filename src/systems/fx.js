@@ -59,7 +59,7 @@ export class Fx {
         const ph = (f / N) * Math.PI * 2;
         for (let y = 0; y < FH; y++) {
           const t = y / (FH - 1);
-          const hw = 1.2 + t * 5.2;                                  // 上窄下闊的漏斗
+          const hw = 6.4 - t * 5.2;                                  // 上闊下窄：真實龍捲風是頂部接雲、底部觸地
           const cx = FW / 2 + Math.sin(t * Math.PI * 2.6 + ph) * (0.6 + t * 1.8);
           for (let dx = -Math.ceil(hw); dx <= Math.ceil(hw); dx++) {
             const e = Math.abs(dx) / hw;

@@ -1,4 +1,5 @@
 ﻿window.__t0 = performance.now();
+import { sfx } from './systems/sfx.js';
 import { BootScene } from './scenes/BootScene.js';
 import { TitleScene } from './scenes/TitleScene.js';
 import { SelectScene } from './scenes/SelectScene.js';
@@ -186,6 +187,18 @@ window.game.events.once('ready', updateDomScale);
 //   BootScene.create() 自己會 scene.start('Title')，不需要備份。
 
 // ── QA 用：?manual 手動推 frame（headless／背景分頁 RAF 唔跑，但 game.step 仍然會渲染）──
+// ── QA／調音用：?mute=smash,tornado,blast —— 逐個關掉音效 ──
+{
+  const mm = location.search.match(/mute=([a-z,]+)/);
+  if (mm) {
+    const off = mm[1].split(',').filter(Boolean);
+    for (const k of off) {
+      if (typeof sfx[k] === 'function') sfx[k] = () => {};
+    }
+    window.__muted = off;
+  }
+}
+
 if (location.search.includes('manual')) {
   const t0 = performance.now();
   let n = 0;

@@ -197,6 +197,7 @@ export class BlackHole {
 
     hud.toast(`被丟到地圖另一處　-${lost} HP`, 2200);
     this.resume();
+    s.grantInvuln(15000);          // 離開黑洞 15 秒無敵
   }
 
   // ── B：石室 ──

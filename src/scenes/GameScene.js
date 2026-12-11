@@ -75,6 +75,16 @@ export class GameScene extends Phaser.Scene {
     preloadHero(this);
   }
 
+  /** 無敵 N 毫秒（黑洞／石室結束後用） */
+  grantInvuln(ms) {
+    this.invulnUntil = Math.max(this.invulnUntil, this.ms + ms);
+    if (this.player) {
+      this.player.setAlpha(0.55);
+      this.time.delayedCall(ms, () => { if (this.player && this.player.active) this.player.setAlpha(1); });
+    }
+    hud.toast(`無敵 ${Math.round(ms / 1000)} 秒`, 1400);
+  }
+
   create() {
     buildHeroTextures(this);   // 保証：萬一跳過選角頁（測試/分享連結）也不會缺圖
 

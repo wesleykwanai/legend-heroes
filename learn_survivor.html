@@ -4873,6 +4873,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     }
     init(data) {
       this.mapKey = data && data.map || "mat";
+      this._gmUsed = false;
     }
     // 角色圖只在下選角頁才載（Boot 不再預載 35 條 strip）
     preload() {
@@ -9650,6 +9651,11 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   var music = {
     start(m) {
       if (m) mood = m;
+      if (ext) {
+        ext.pause();
+        ext.currentTime = 0;
+        ext = null;
+      }
       if (running) return;
       if (!ensure()) return;
       running = true;
@@ -9888,6 +9894,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       s.cameras.main.centerOn(x, y);
       hud.toast(`\u88AB\u4E1F\u5230\u5730\u5716\u53E6\u4E00\u8655\u3000-${lost} HP`, 2200);
       this.resume();
+      s.grantInvuln(15e3);
     }
     // ── B：石室 ──
     goStoneRoom() {
@@ -10094,6 +10101,17 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         setTimeout(() => d.remove(), 350);
       });
       preloadHero(this);
+    }
+    /** 無敵 N 毫秒（黑洞／石室結束後用） */
+    grantInvuln(ms) {
+      this.invulnUntil = Math.max(this.invulnUntil, this.ms + ms);
+      if (this.player) {
+        this.player.setAlpha(0.55);
+        this.time.delayedCall(ms, () => {
+          if (this.player && this.player.active) this.player.setAlpha(1);
+        });
+      }
+      hud.toast(`\u7121\u6575 ${Math.round(ms / 1e3)} \u79D2`, 1400);
     }
     create() {
       buildHeroTextures(this);
@@ -11678,6 +11696,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   // src/scenes/StoneRoomScene.js
   var TOTAL = 5;
   var PASS = 3;
+  var ROOM_W = 1180;
+  var WALL_TOP = -225;
+  var FLOOR_Y = 145;
+  var FLOOR_H = 100;
+  var CHEST_X = 430;
+  var WALK_MIN = -520;
+  var WALK_MAX = 300;
   var StoneRoomScene = class extends Phaser.Scene {
     constructor() {
       super("StoneRoom");
@@ -11688,14 +11713,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.i = 0;
       this.right = 0;
       this.cameras.main.setBackgroundColor("#0b0d12");
-      this.add.rectangle(
-        DW / 2,
-        DH / 2,
-        DW * 3,
-        DH * 3,
-        724242,
-        1
-      ).setScrollFactor(0).setDepth(-20);
+      this.add.rectangle(DW / 2, DH / 2, DW * 3, DH * 3, 724242, 1).setScrollFactor(0).setDepth(-20);
       const S2 = uiScale(this);
       const c = this.add.container(DW / 2, DH / 2).setScale(S2);
       this.box = c;
@@ -11711,66 +11729,63 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.drawRoom(c);
       const veil = this.add.rectangle(0, 0, 4e3, 4e3, 0, 1).setDepth(-1);
       this.tweens.add({ targets: veil, alpha: 0, duration: 620, onComplete: () => veil.destroy() });
-      c.add(this.add.text(0, -344, "\u77F3\u5BA4", {
+      c.add(this.add.text(0, WALL_TOP - 46, "\u77F3\u3000\u5BA4", {
         fontFamily: FONT,
         fontSize: "30px",
         color: "#e8d8b0",
         fontStyle: "bold"
       }).setOrigin(0.5));
-      this.progress = this.add.text(0, -306, this.dots(), {
+      this.progress = this.add.text(0, WALL_TOP - 12, this.dots(), {
         fontFamily: FONT,
-        fontSize: "22px",
+        fontSize: "20px",
         color: "#8fa6cc"
       }).setOrigin(0.5);
       c.add(this.progress);
-      this.chest = this.drawChest(c, 0, -150);
-      this.tweens.add({ targets: this.chest, y: -170, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      this.chest = this.drawChest(c, CHEST_X, FLOOR_Y - 28);
+      this.tweens.add({ targets: this.chest, y: this.chest.y - 6, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
       this.armRoom();
     }
-    // ── 真·石室：玩家要自己行去寶箱，E 或點擊先開箱 ──
+    // ── 玩家入場：只可以左右行 ──
     armRoom() {
       const s = this.game_;
       const cur = s && s.player && s.player.anims.currentAnim;
       const idleKey = cur ? cur.key : null;
       const runKey = idleKey ? idleKey.replace(/_[a-z0-9]+$/, "_run") : null;
-      this.hero = this.add.sprite(0, 210, s.player.texture.key).setOrigin(0.5, 0.86);
+      this.hero = this.add.sprite(WALK_MIN + 60, FLOOR_Y + 2, s.player.texture.key).setOrigin(0.5, 0.86);
       if (idleKey) this.hero.play(idleKey);
       this.box.add(this.hero);
       this.heroIdle = idleKey;
       this.heroRun = runKey && this.anims.exists(runKey) ? runKey : idleKey;
-      this.prompt = this.add.text(0, -76, "\u884C\u8FD1\u5BF6\u7BB1", {
+      this.prompt = this.add.text(CHEST_X, FLOOR_Y - 96, "", {
         fontFamily: FONT,
-        fontSize: "20px",
+        fontSize: "19px",
         color: "#ffe9a8"
       }).setOrigin(0.5).setAlpha(0);
       this.box.add(this.prompt);
-      const zone = this.add.rectangle(0, -150, 200, 150, 16777215, 0).setInteractive({ useHandCursor: true });
+      const zone = this.add.rectangle(CHEST_X, FLOOR_Y - 28, 110, 90, 16777215, 0).setInteractive({ useHandCursor: true });
       this.box.add(zone);
       zone.on("pointerdown", () => this.tryOpen());
-      this.keys = this.input.keyboard.addKeys("W,A,S,D,E,UP,DOWN,LEFT,RIGHT");
+      this.keys = this.input.keyboard.addKeys("A,D,LEFT,RIGHT,E,SPACE");
       this.near = false;
       this.opened = false;
     }
     update(time, delta) {
       if (!this.hero || this.opened) return;
       const k = this.keys;
-      const v = 300 * delta / 1e3;
-      let dx = 0, dy = 0;
+      const v = 280 * delta / 1e3;
+      let dx = 0;
       if (k.LEFT.isDown || k.A.isDown) dx -= v;
       if (k.RIGHT.isDown || k.D.isDown) dx += v;
-      if (k.UP.isDown || k.W.isDown) dy -= v;
-      if (k.DOWN.isDown || k.S.isDown) dy += v;
-      if (dx || dy) {
-        this.hero.x = Phaser.Math.Clamp(this.hero.x + dx, -470, 470);
-        this.hero.y = Phaser.Math.Clamp(this.hero.y + dy, 30, 250);
-        if (dx) this.hero.setFlipX(dx < 0);
+      if (dx) {
+        this.hero.x = Phaser.Math.Clamp(this.hero.x + dx, WALK_MIN, WALK_MAX);
+        this.hero.setFlipX(dx < 0);
         if (this.heroRun && this.hero.anims.currentAnim?.key !== this.heroRun) this.hero.play(this.heroRun);
       } else if (this.heroIdle && this.hero.anims.currentAnim?.key !== this.heroIdle) {
         this.hero.play(this.heroIdle);
       }
-      this.near = Phaser.Math.Distance.Between(this.hero.x, this.hero.y - 40, 0, -150) < 160;
+      this.near = Math.abs(this.hero.x - CHEST_X) < 120;
       this.prompt.setAlpha(this.near ? 1 : 0).setText("\u6309 E \u6216\u9EDE\u5BF6\u7BB1");
-      if (Phaser.Input.Keyboard.JustDown(k.E)) this.tryOpen();
+      if (this.near && (Phaser.Input.Keyboard.JustDown(k.E) || Phaser.Input.Keyboard.JustDown(k.SPACE))) this.tryOpen();
     }
     tryOpen() {
       if (this.opened) return;
@@ -11780,11 +11795,11 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       }
       this.opened = true;
       this.prompt.setText("\u958B\u555F\u4E2D\u2026").setAlpha(1);
-      this.tweens.add({ targets: this.chest, scaleX: 1.1, scaleY: 0.9, duration: 120, yoyo: true, repeat: 1 });
-      this.cameras.main.flash(180, 255, 235, 180);
+      this.tweens.add({ targets: this.chest, scaleX: 1.08, scaleY: 0.92, duration: 110, yoyo: true, repeat: 1 });
+      this.cameras.main.flash(160, 255, 235, 180);
       this.time.delayedCall(340, () => {
         this.prompt.destroy();
-        this.tweens.add({ targets: this.hero, alpha: 0.3, duration: 200 });
+        this.tweens.add({ targets: this.hero, alpha: 0.28, duration: 200 });
         this.ask();
       });
     }
@@ -11796,76 +11811,83 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       for (let k = 0; k < TOTAL; k++) s += k < this.i ? k < this.right ? "\u25CF" : "\u25CB" : "\xB7";
       return s;
     }
-    // ── 石室：明亮石牆 ──
+    /** 磚牆貼圖：48×32 無縫（上下兩行交錯），像素硬邊 */
+    makeWallTile() {
+      const key = "sr_wall2";
+      if (this.textures.exists(key)) return key;
+      const cv = this.textures.createCanvas(key, 48, 32);
+      if (!cv) return null;
+      const g = cv.context;
+      g.fillStyle = "#1d2128";
+      g.fillRect(0, 0, 48, 32);
+      for (let row = 0; row < 2; row++) {
+        const y = row * 16, off = row % 2 ? -12 : 0;
+        for (let bx = -1; bx < 3; bx++) {
+          const x = bx * 24 + off;
+          g.fillStyle = (row + (bx & 1)) % 2 ? "#383e47" : "#323841";
+          g.fillRect(x + 1, y + 1, 22, 14);
+          g.fillStyle = "#4a515d";
+          g.fillRect(x + 1, y + 1, 22, 2);
+          g.fillStyle = "#2b3038";
+          g.fillRect(x + 1, y + 13, 22, 2);
+        }
+      }
+      cv.refresh();
+      return key;
+    }
+    /** 地板貼圖：32×16 石板 */
+    makeFloorTile() {
+      const key = "sr_floor2";
+      if (this.textures.exists(key)) return key;
+      const cv = this.textures.createCanvas(key, 32, 16);
+      if (!cv) return null;
+      const g = cv.context;
+      g.fillStyle = "#22262d";
+      g.fillRect(0, 0, 32, 16);
+      for (let cx = 0; cx < 2; cx++) {
+        g.fillStyle = cx % 2 ? "#4e5561" : "#464d58";
+        g.fillRect(cx * 16 + 1, 1, 14, 14);
+        g.fillStyle = "#5a626f";
+        g.fillRect(cx * 16 + 1, 1, 14, 2);
+      }
+      cv.refresh();
+      return key;
+    }
+    // ── 橫向像素房間 ──
     drawRoom(c) {
-      const W = 1080, H = 640;
+      const wall = this.makeWallTile();
+      const floor = this.makeFloorTile();
+      const wallH = FLOOR_Y - WALL_TOP;
+      if (wall) c.add(this.add.tileSprite(0, WALL_TOP + wallH / 2, ROOM_W, wallH, wall));
+      if (floor) c.add(this.add.tileSprite(0, FLOOR_Y + FLOOR_H / 2, ROOM_W, FLOOR_H, floor));
       const g = this.add.graphics();
-      g.fillStyle(3817290, 1);
-      g.fillRect(-W / 2, -H / 2, W, H);
-      const rows = Math.floor((H / 2 - 40) / 56);
-      for (let y = 0; y < rows; y++) {
-        for (let x = 0; x < 14; x++) {
-          const bx = -W / 2 + x * (W / 14), by = -40 + y * 56;
-          const even = (x + y) % 2 === 0;
-          g.fillStyle(even ? 5660011 : 4870240, 1);
-          g.fillRect(bx + 1, by + 1, W / 14 - 2, 54);
-        }
-      }
-      g.fillStyle(5660011, 1);
-      g.fillRect(-W / 2, -40 + rows * 56, W, H / 2 - (-40 + rows * 56));
-      g.fillStyle(2764600, 1);
-      g.fillRect(-W / 2, -46, W, 8);
-      for (let y = 0; y < 3; y++) {
-        for (let x = 0; x < 14; x++) {
-          g.fillStyle((x + y) % 2 ? 4343892 : 3817548, 1);
-          g.fillRect(-W / 2 + x * (W / 14) + 1, -H / 2 + y * 54 + 1, W / 14 - 2, 52);
-        }
-      }
-      [-W / 2 + 90, W / 2 - 90].forEach((fx) => {
-        for (let i = 7; i >= 1; i--) {
-          g.fillStyle(16757335, 0.035 + (7 - i) * 0.012);
-          g.fillCircle(fx, -100, 26 * (i / 7) + 16);
-        }
-        g.fillStyle(16765066, 1);
-        g.fillRect(fx - 3, -152, 6, 16);
-        g.fillStyle(16751164, 1);
-        g.fillRect(fx - 5, -160, 10, 10);
+      g.fillStyle(1974825, 1).fillRect(-ROOM_W / 2, FLOOR_Y - 4, ROOM_W, 4);
+      g.lineStyle(6, 1514016, 1).strokeRect(-ROOM_W / 2 - 3, WALL_TOP - 3, ROOM_W + 6, wallH + FLOOR_H + 6);
+      [-ROOM_W / 2 + 110, ROOM_W / 2 - 110].forEach((fx) => {
+        g.fillStyle(4864550, 0.5).fillRect(fx - 22, -96, 44, 44);
+        g.fillStyle(7033394, 0.6).fillRect(fx - 14, -88, 28, 28);
+        g.fillStyle(2760984, 1).fillRect(fx - 3, -62, 6, 20);
+        g.fillStyle(16751164, 1).fillRect(fx - 6, -80, 12, 18);
+        g.fillStyle(16765066, 1).fillRect(fx - 3, -76, 6, 10);
       });
-      g.lineStyle(4, 2304048, 1);
-      g.strokeRect(-W / 2, -H / 2, W, H);
       c.add(g);
     }
-    // 2.5D 寶箱：頂面 + 正面 + 右側面，加地面投影
+    // 像素寶箱：76 × 56，大約一個角色高
     drawChest(c, x, y) {
       const k = this.add.container(x, y);
       const g = this.add.graphics();
-      g.fillStyle(0, 0.34);
-      g.fillEllipse(8, 50, 156, 30);
-      for (let i = 5; i >= 1; i--) {
-        g.fillStyle(16771496, 0.016 + (5 - i) * 0.01);
-        g.fillCircle(0, 4, 48 * (i / 5) + 18);
-      }
-      g.fillStyle(4270615, 1);
-      g.fillPoints([{ x: 64, y: -8 }, { x: 50, y: -40 }, { x: 50, y: 16 }, { x: 64, y: 46 }], true);
-      g.fillStyle(11564607, 1);
-      g.fillPoints([{ x: -74, y: -40 }, { x: 50, y: -40 }, { x: 64, y: -8 }, { x: -60, y: -8 }], true);
-      g.fillStyle(13208142, 1);
-      for (let i = 0; i < 4; i++) g.fillRect(-68 + i * 30, -36 + i, 26, 3);
-      g.fillStyle(9067059, 1);
-      g.fillRect(-60, -8, 124, 54);
-      g.fillStyle(7621162, 1);
-      for (let yy = 2; yy < 44; yy += 11) g.fillRect(-60, yy, 124, 2);
-      g.fillStyle(14201941, 1);
-      g.fillRect(-60, -8, 124, 5);
-      g.fillRect(-60, 40, 124, 5);
-      g.fillRect(-14, -40, 16, 32);
-      g.fillRect(-14, -8, 16, 50);
-      g.fillStyle(12096319, 1);
-      g.fillPoints([{ x: 64, y: -8 }, { x: 50, y: -40 }, { x: 58, y: -40 }, { x: 72, y: -8 }], true);
-      g.fillStyle(15915402, 1);
-      g.fillRect(-8, 4, 18, 18);
-      g.fillStyle(2760208, 1);
-      g.fillRect(-1, 10, 4, 7);
+      const W2 = 38, H2 = 28;
+      g.fillStyle(0, 0.35).fillRect(-W2 + 6, H2 - 4, W2 * 2 - 12, 8);
+      g.fillStyle(8146732, 1).fillRect(-W2, -H2 + 20, W2 * 2, H2 * 2 - 20);
+      g.fillStyle(9395251, 1).fillRect(-W2 + 3, -H2 + 24, W2 * 2 - 6, H2 * 2 - 28);
+      g.fillStyle(10512956, 1).fillRect(-W2, -H2, W2 * 2, 22);
+      g.fillStyle(12089925, 1).fillRect(-W2 + 3, -H2 + 3, W2 * 2 - 6, 15);
+      g.fillStyle(14201941, 1).fillRect(-W2, -H2 + 19, W2 * 2, 6);
+      g.fillStyle(14201941, 1).fillRect(-7, -H2, 14, H2 * 2);
+      g.fillStyle(12096319, 1).fillRect(-7, -H2, 5, H2 * 2);
+      g.fillStyle(15915402, 1).fillRect(-8, -2, 16, 13);
+      g.fillStyle(2760208, 1).fillRect(-2, 2, 4, 6);
+      g.lineStyle(2, 2760208, 1).strokeRect(-W2, -H2, W2 * 2, H2 * 2);
       k.add(g);
       c.add(k);
       return k;
@@ -11881,7 +11903,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       }
       this.progress.setText(this.dots());
       if (this.qBox) this.qBox.destroy();
-      this.qBox = this.add.container(0, 40);
+      this.qBox = this.add.container(0, 30);
       this.box.add(this.qBox);
       this.qBox.add(this.add.text(0, 20, this.q.q, {
         fontFamily: FONT,
@@ -11983,6 +12005,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       if (this.game_) {
         if (this.game_.blackhole) this.game_.blackhole.busy = false;
         this.game_.resumeRun();
+        this.game_.grantInvuln(15e3);
       }
     }
   };

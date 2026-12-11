@@ -38,7 +38,10 @@ let GM_UNLOCK_AUDIO = null;   // 保留參考，唔會被 GC 回收
 export class SelectScene extends Phaser.Scene {
   constructor() { super('Select'); }
 
-  init(data) { this.mapKey = (data && data.map) || 'mat'; }
+  init(data) {
+    this.mapKey = (data && data.map) || 'mat';
+    this._gmUsed = false;    // ★ Scene 實例會重用：唔重置就永遠解鎖唔到 All Might
+  }
 
   // 角色圖只在下選角頁才載（Boot 不再預載 35 條 strip）
   preload() {

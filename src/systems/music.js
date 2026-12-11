@@ -186,6 +186,8 @@ let ext = null;   // 外部音軌（All Might 主題曲）；有它就唔用程�
 export const music = {
   start(m) {
     if (m) mood = m;
+    // ★ 換角色再開局時，上一局的外部音軌（All Might 主題曲）仍在播 —— 一定要先收走
+    if (ext) { ext.pause(); ext.currentTime = 0; ext = null; }
     if (running) return;
     if (!ensure()) return;
     running = true;

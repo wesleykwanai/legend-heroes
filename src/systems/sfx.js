@@ -326,9 +326,10 @@ export const sfx = {
   // 爆炸：寬頻噪音 + 低頻沖擊
   // ── 龍捲風聲：短促風切（0.9 秒最多一次，音量壓到很低）────────
   tornado() {
-    if (!gate('tornado', 900)) return;
-    hiss({ dur: 0.34, gain: 0.10, type: 'bandpass', freq: 900 });
-    tone({ f1: 300, f2: 120, type: 'sine', dur: 0.3, gain: 0.05 });
+    // ★ 龍捲風特效每秒出 4 次，但聲音不可以跟 → 最短 2.6 秒一次（原先 0.9 秒太密）
+    if (!gate('tornado', 2600)) return;
+    hiss({ dur: 0.3, gain: 0.07, type: 'bandpass', freq: 950 });
+    tone({ f1: 300, f2: 130, type: 'sine', dur: 0.26, gain: 0.035 });
   },
 
   blast() {

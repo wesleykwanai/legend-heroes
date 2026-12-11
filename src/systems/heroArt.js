@@ -125,6 +125,10 @@ export function attachHero(scene, player, job) {
 export function tickHero(sprite, vx, vy) {
   if (!sprite || !sprite.anims) return;
   const moving = (vx * vx + vy * vy) > 40;   // 速度平方，避免每幀開方
+  if (sprite.getData('heroBusy')) {                               // 一次性動作播放中：不搶回 idle/run
+    if (sprite.anims.isPlaying) return;
+    sprite.setData('heroBusy', false);                            // 保險：事件沒觸發也不會卡死
+  }
   const want = moving ? 'run' : 'idle';
   const cur = sprite.anims.currentAnim;
   if (!cur || !cur.key.endsWith(want)) {
@@ -140,8 +144,12 @@ function playOnce(sprite, state) {
   if (!sprite || !sprite.anims) return;
   const key = `${sprite.getData('heroAnimBase')}_${state}`;
   if (sprite.scene.anims.exists(key)) {
+    if (sprite.getData('heroBusy') && state !== 'death') return;  // 動畫未完不重播
+    sprite.setData('heroBusy', true);
+    sprite.off('animationcomplete');
     sprite.play(key, true);
     sprite.once('animationcomplete', () => {
+      sprite.setData('heroBusy', false);
       const back = `${sprite.getData('heroAnimBase')}_idle`;
       if (sprite.scene.anims.exists(back) && sprite.active) sprite.play(back, true);
     });

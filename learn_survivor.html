@@ -4903,6 +4903,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   function tickHero(sprite, vx, vy) {
     if (!sprite || !sprite.anims) return;
     const moving = vx * vx + vy * vy > 40;
+    if (sprite.getData("heroBusy")) {
+      if (sprite.anims.isPlaying) return;
+      sprite.setData("heroBusy", false);
+    }
     const want = moving ? "run" : "idle";
     const cur = sprite.anims.currentAnim;
     if (!cur || !cur.key.endsWith(want)) {
@@ -4915,8 +4919,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     if (!sprite || !sprite.anims) return;
     const key = `${sprite.getData("heroAnimBase")}_${state}`;
     if (sprite.scene.anims.exists(key)) {
+      if (sprite.getData("heroBusy") && state !== "death") return;
+      sprite.setData("heroBusy", true);
+      sprite.off("animationcomplete");
       sprite.play(key, true);
       sprite.once("animationcomplete", () => {
+        sprite.setData("heroBusy", false);
         const back = `${sprite.getData("heroAnimBase")}_idle`;
         if (sprite.scene.anims.exists(back) && sprite.active) sprite.play(back, true);
       });

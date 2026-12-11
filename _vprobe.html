@@ -1,9 +1,0 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
-<video id="v" src="_v2.mp4" muted playsinline preload="auto"></video>
-<script>
-const v=document.getElementById('v'); const st={ev:[]};
-['loadedmetadata','loadeddata','canplay','error','stalled'].forEach(e=>v.addEventListener(e,()=>st.ev.push(e)));
-setTimeout(()=>{ st.rs=v.readyState; st.vw=v.videoWidth; st.vh=v.videoHeight; st.dur=v.duration;
-  st.err=v.error?{code:v.error.code,msg:v.error.message}:null;
-  document.body.dataset.v=JSON.stringify(st); }, 3000);
-</script></body></html>

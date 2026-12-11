@@ -8725,6 +8725,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   var Fx = class {
     constructor(scene) {
       this.scene = scene;
+      this.noRing = false;
       this.sparks = scene.add.particles(0, 0, "px_dot", {
         speed: { min: 40, max: 210 },
         angle: { min: 0, max: 360 },
@@ -8772,6 +8773,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     }
     // ── 衝擊環：兩層 + 邊緣火花 ──────────────────────────────
     ring(x, y, radius, tint = 12577279, opts = {}) {
+      if (this.noRing) return;
       const base = radius / 58;
       for (let i = 0; i < 2; i++) {
         const spr = this.scene.add.image(x, y, "fx_ring").setDepth(y - 0.5 - i * 0.1).setScale(base * (0.55 - i * 0.12)).setTint(tint).setAlpha(i === 0 ? 0.95 : 0.45);
@@ -8854,6 +8856,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     }
     // ── 環身光環（buff / 開技）──────────────────────────────
     aura(target, radius, tint = 16765066, ms = 700) {
+      if (this.noRing) return;
       const spr = this.scene.add.image(target.x, target.y, "fx_ring").setDepth(target.y - 0.6).setScale(radius / 58 * 0.5).setTint(tint).setAlpha(0.9);
       this.scene.tweens.add({
         targets: spr,
@@ -10704,6 +10707,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.pRing.fillStyle(16774084, 0.1).fillCircle(0, 0, 22);
       this.pRing.lineStyle(2, 16771496, 0.42).strokeCircle(0, 0, 26);
       if (this.jobKey === "gm_might") this.pRing.setVisible(false);
+      this.fx.noRing = this.jobKey === "gm_might";
       this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
       if (this.cameras.main.postFX) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.72, 0.5);
       this.enemies = this.physics.add.group({ classType: Phaser.Physics.Arcade.Sprite, maxSize: 500 });
@@ -11248,12 +11252,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
             e.dotNext = this.ms + 500;
           }
         }
-        this.fx.ring(px2, py, radius, tint, { decal: radius >= 130 });
+        if (this.jobKey !== "gm_might") this.fx.ring(px2, py, radius, tint, { decal: radius >= 130 });
         this.fx.chips(px2, py, radius >= 130 ? 9 : 4, tint);
       };
       if (delay > 0) {
-        const warn = this.add.image(px2, py, "fx_ring").setDepth(py - 0.5).setScale(radius / 58).setTint(16742989).setAlpha(0.55);
-        this.tweens.add({ targets: warn, alpha: 0.15, duration: delay, yoyo: true, onComplete: () => warn.destroy() });
+        const warn = this.jobKey === "gm_might" ? null : this.add.image(px2, py, "fx_ring").setDepth(py - 0.5).setScale(radius / 58).setTint(16742989).setAlpha(0.55);
+        if (warn) this.tweens.add({ targets: warn, alpha: 0.15, duration: delay, yoyo: true, onComplete: () => warn.destroy() });
         this.time.delayedCall(delay, apply);
       } else {
         apply();

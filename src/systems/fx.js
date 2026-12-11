@@ -15,6 +15,7 @@ const qn = n => Math.max(1, Math.round(n * Q.particles));
 export class Fx {
   constructor(scene) {
     this.scene = scene;
+    this.noRing = false;    // true = 這個角色不要 fx_ring 圓圈（All Might）
 
     // 共用粒子（火花）：加色混合，快、亮、貼近像素風
     this.sparks = scene.add.particles(0, 0, 'px_dot', {
@@ -75,6 +76,7 @@ export class Fx {
 
   // ── 衝擊環：兩層 + 邊緣火花 ──────────────────────────────
   ring(x, y, radius, tint = 0xbfe9ff, opts = {}) {
+    if (this.noRing) return;      // All Might：不要白色圓圈
     const base = radius / 58;
     for (let i = 0; i < 2; i++) {
       const spr = this.scene.add.image(x, y, 'fx_ring')
@@ -168,6 +170,7 @@ export class Fx {
 
   // ── 環身光環（buff / 開技）──────────────────────────────
   aura(target, radius, tint = 0xffd08a, ms = 700) {
+    if (this.noRing) return;      // All Might：不要白色圓圈
     const spr = this.scene.add.image(target.x, target.y, 'fx_ring')
       .setDepth(target.y - 0.6)
       .setScale(radius / 58 * 0.5)

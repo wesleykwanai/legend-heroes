@@ -182,6 +182,8 @@ export class GameScene extends Phaser.Scene {
     this.pRing.lineStyle(2, 0xffe9a8, 0.42).strokeCircle(0, 0, 26);
     // ★ All Might 隱藏腳下光環（用戶說不要白色圓圈）
     if (this.jobKey === 'gm_might') this.pRing.setVisible(false);
+    // ★ All Might 完全不要 fx_ring 圓圈（震地擊／迴旋斬／加成光環都拆）
+    this.fx.noRing = this.jobKey === 'gm_might';
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
     // 暗角：用相機內建後處理（唔需要貼圖）。原本畫了 fx_vig 但冇用到。
     if (this.cameras.main.postFX) this.cameras.main.postFX.addVignette(0.5, 0.5, 0.72, 0.5);
@@ -787,14 +789,15 @@ export class GameScene extends Phaser.Scene {
         if (slow && e.active) { e.slowUntil = this.ms + slowMs; e.slowM = 1 - slow; }
         if (dot && e.active) { e.dotUntil = this.ms + dotMs; e.dotDmg = dot; e.dotNext = this.ms + 500; }
       }
-      this.fx.ring(px, py, radius, tint, { decal: radius >= 130 });
+      // All Might 不要白色範圍圓（用戶指定）；傷害照舊，只去掉圓圈
+      if (this.jobKey !== 'gm_might') this.fx.ring(px, py, radius, tint, { decal: radius >= 130 });
       this.fx.chips(px, py, radius >= 130 ? 9 : 4, tint);
     };
 
     if (delay > 0) {
-      const warn = this.add.image(px, py, 'fx_ring')
+      const warn = this.jobKey === 'gm_might' ? null : this.add.image(px, py, 'fx_ring')
         .setDepth(py - 0.5).setScale(radius / 58).setTint(0xff7a4d).setAlpha(0.55);
-      this.tweens.add({ targets: warn, alpha: 0.15, duration: delay, yoyo: true, onComplete: () => warn.destroy() });
+      if (warn) this.tweens.add({ targets: warn, alpha: 0.15, duration: delay, yoyo: true, onComplete: () => warn.destroy() });
       this.time.delayedCall(delay, apply);
     } else {
       apply();

@@ -334,6 +334,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   };
   var bufCache = /* @__PURE__ */ new Map();
   var smashSrc = null;
+  var smashQueued = false;
   var jobScale = 1;
   var curJob = "";
   var isMight = () => curJob === "gm_might";
@@ -395,7 +396,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
             const g = ctx.createGain();
             g.gain.value = 0.55;
             src.connect(g).connect(ctx.destination);
-            src.start(ctx.currentTime, 0.41, 2.7);
+            src.start(ctx.currentTime, 0.41);
             return;
           } catch (_) {
           }
@@ -447,11 +448,11 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const LINES = {
         // 每句的 off/dur 由「響度包絡」找出：USoS 最響那段在 5.0–6.0s，前面 5 秒都是低沉鋪陳
         //   如果由 0 秒播，等於播了最細聲的一段 → 聽起來像冇聲，這就是之前「太細聲」的真因。
-        might_smash: { off: 0.5, dur: 3, gain: 0.32 },
+        might_smash: { off: 0.5, gain: 0.32 },
         // Detroit SMASH   RMS −14.6dB
-        might_usos: { off: 5, dur: 2.4, gain: 0.45 },
+        might_usos: { off: 5, gain: 0.45 },
         // United States   最響 5.5s（−12dB）
-        might_carolina: { off: 0.5, dur: 2.9, gain: 0.52 }
+        might_carolina: { off: 0.5, gain: 0.52 }
         // Carolina Smash  RMS −18.9dB
       };
       const keys = Object.keys(LINES);
@@ -463,7 +464,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         pick2 = alt;
         buf = bufCache.get(alt);
       }
-      if (smashSrc) return false;
+      if (smashSrc) {
+        smashQueued = true;
+        return false;
+      }
       try {
         const src = c.createBufferSource();
         src.buffer = buf;
@@ -472,8 +476,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         src.connect(g).connect(c.destination);
         src.onended = () => {
           if (smashSrc === src) smashSrc = null;
+          if (smashQueued) {
+            smashQueued = false;
+            setTimeout(() => this.smash(), 60);
+          }
         };
-        src.start(c.currentTime, LINES[pick2].off, LINES[pick2].dur);
+        src.start(c.currentTime, LINES[pick2].off);
         smashSrc = src;
         return true;
       } catch (_) {

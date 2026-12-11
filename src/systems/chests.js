@@ -117,7 +117,7 @@ export class Chests {
     c.done = true;
     const s = this.s;
     c.spr.setTexture(TEX_OPEN);
-    sfx.chest();
+    sfx.gold();
     s.tweens.add({ targets: c.spr, alpha: 0, duration: 500, delay: 400, onComplete: () => c.spr.destroy() });
     this.list = this.list.filter(o => o !== c);
 

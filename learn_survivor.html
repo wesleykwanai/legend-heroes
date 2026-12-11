@@ -10122,7 +10122,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       c.done = true;
       const s = this.s;
       c.spr.setTexture(TEX_OPEN);
-      sfx.chest();
+      sfx.gold();
       s.tweens.add({ targets: c.spr, alpha: 0, duration: 500, delay: 400, onComplete: () => c.spr.destroy() });
       this.list = this.list.filter((o) => o !== c);
       const pool = ["heal", "xp", "skill", "heal", "xp"];

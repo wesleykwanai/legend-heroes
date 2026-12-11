@@ -322,6 +322,23 @@ if (location.search.includes('probe=feet')) {
   }, 33);
 }
 
+// ── QA 用：?demo=torn 在主角身邊放一圈龍捲風並凍住（驗動畫外觀）──
+if (location.search.includes('demo=torn')) {
+  let done = false;
+  setInterval(() => {
+    const g = window.game;
+    if (!g || !g.scene) return;
+    if (g.scene.isActive('Title')) g.scene.start('Game', { job: 'gm_might', map: 'forest' });
+    const s = g.scene.getScene('Game');
+    if (done || !s || !s.scene.isActive() || !s.player) return;
+    s.openLevelUp = () => {};
+    if (g.scene.isActive('LevelUp')) { g.scene.stop('LevelUp'); g.scene.resume('Game'); }
+    done = true;
+    s.fx.tornado(s.player.x, s.player.y + 10, 5);
+    setTimeout(() => { window.__stepOff = true; }, 130);   // 只推 130ms 就凍住
+  }, 60);
+}
+
 // ── QA 用：?demo=stone 直接跳入石室（驗「行去寶箱 → 開箱 → 答題」）──
 if (location.search.includes('demo=stone')) {
   let done = false;

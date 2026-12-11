@@ -47,58 +47,62 @@ export class Fx {
     this.sparks.explode(qn(n), x, y);
   }
 
-  // ── 颱風：三條螺旋臂旋轉放大 + 淡出 ────────────────────────
-  typhoon(x, y, r = 78) {
-    const g = this.scene.add.graphics().setPosition(x, y).setDepth(y + 3);
-    for (let arm = 0; arm < 4; arm++) {
-      const a0 = (arm * Math.PI * 2) / 4;
-      g.lineStyle(4, 0xe8f7ff, 0.7);
-      g.beginPath();
-      for (let i = 0; i <= 30; i++) {
-        const t = i / 30, ang = a0 + t * Math.PI * 1.25, rad = 4 + Math.pow(t, 0.85) * r * 1.15;
-        const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad * 0.58;
-        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+  // ── 龍捲風像素素材：4 幀程序生成（16×24 格，3px 一格），唔需要外部 PNG ──
+  ensureTornado() {
+    const sk = this.scene;
+    if (!sk.textures.exists('fx_torn4')) {
+      const FW = 16, FH = 24, B = 3, N = 4;
+      const cv = sk.textures.createCanvas('fx_torn4', FW * N * B, FH * B);
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      for (let f = 0; f < N; f++) {
+        const ph = (f / N) * Math.PI * 2;
+        for (let y = 0; y < FH; y++) {
+          const t = y / (FH - 1);
+          const hw = 1.2 + t * 5.2;                                  // 上窄下闊的漏斗
+          const cx = FW / 2 + Math.sin(t * Math.PI * 2.6 + ph) * (0.6 + t * 1.8);
+          for (let dx = -Math.ceil(hw); dx <= Math.ceil(hw); dx++) {
+            const e = Math.abs(dx) / hw;
+            if (e > 1) continue;
+            ctx.fillStyle = e > 0.88 ? '#2c6480' : e > 0.7 ? '#4f93b8' : e > 0.4 ? '#8ed2ec' : '#e8faff';
+            ctx.fillRect((f * FW + Math.round(cx + dx)) * B, y * B, B, B);
+          }
+        }
       }
-      g.strokePath();
+      cv.refresh();
+      for (let f = 0; f < N; f++) cv.add(f, 0, f * FW * B, 0, FW * B, FH * B);
     }
-    g.setScale(0.2).setAlpha(1);
-    this.scene.tweens.add({
-      targets: g, scaleX: 1.25, scaleY: 1.25, rotation: -Math.PI * 1.6, alpha: 0,
-      duration: 360, ease: 'Cubic.easeOut', onComplete: () => g.destroy(),
-    });
-    this.burst(x, y, 8, 0xdff4ff);
+    if (!sk.anims.exists('an_torn4')) {
+      sk.anims.create({
+        key: 'an_torn4',
+        frames: [0, 1, 2, 3].map(f => ({ key: 'fx_torn4', frame: f })),
+        frameRate: 14, repeat: -1,
+      });
+    }
   }
 
-  // ── 地裂：從中心往外的鋸齒裂紋，亮邊 + 漸淡 ────────────────────
-  crack(x, y, r = 70) {
-    const g = this.scene.add.graphics().setDepth(y + 3);
-    const arms = 6 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < arms; i++) {
-      let ang = (i / arms) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
-      const pts = [[x, y]];
-      let px = x, py = y;
-      const step = (r * (0.5 + Math.random() * 0.7)) / 7;
-      for (let s = 0; s < 7; s++) {
-        ang += (Math.random() - 0.5) * 1.15;      // 大扭折，才像土石裂開
-        px += Math.cos(ang) * step;
-        py += Math.sin(ang) * step * 0.6;
-        pts.push([px, py]);
-      }
-      g.lineStyle(6, 0x1a1208, 0.95);             // 陰影：裂縫本體
-      g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
-      for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1]);
-      g.strokePath();
-      g.lineStyle(2, 0x7a5f42, 0.55);             // 土色高光（不是白色）
-      g.beginPath(); g.moveTo(pts[0][0], pts[0][1] - 2);
-      for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1] - 2);
-      g.strokePath();
+  // ── 攻擊：一圈龍捲風先圍住主角，再向外飛散 ──────────────────
+  tornado(x, y, n = 5) {
+    this.ensureTornado();
+    if (!this.scene.textures.exists('fx_torn4')) return;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.45;
+      const spr = this.scene.add.sprite(
+        x + Math.cos(a) * 42, y + Math.sin(a) * 25, 'fx_torn4',
+      ).setOrigin(0.5, 1).setDepth(y + 4 + i * 0.01).setScale(0.8);
+      spr.play('an_torn4');
+      this.scene.tweens.add({
+        targets: spr,
+        x: x + Math.cos(a) * 132,
+        y: y + Math.sin(a) * 79,
+        scale: 1.45,
+        alpha: 0,
+        duration: 470,
+        ease: 'Cubic.easeOut',
+        onComplete: () => spr.destroy(),
+      });
     }
-    g.fillStyle(0x140d06, 0.85).fillEllipse(x, y, 26, 13);
-    this.scene.tweens.add({
-      targets: g, alpha: 0, duration: 700, delay: 200, ease: 'Quad.easeIn',
-      onComplete: () => g.destroy(),
-    });
-    this.burst(x, y, 7, 0xa08a70);
+    this.burst(x, y, 6, 0xdff4ff);
   }
 
   // ── 碎屑（打擊感）──────────────────────────────────────

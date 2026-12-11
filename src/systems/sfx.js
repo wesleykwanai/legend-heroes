@@ -195,9 +195,9 @@ function S(name, rate = 1, gain = 1) {
 export const sfx = {
   // 擊中：極短、很輕。這個一秒可能幾十次，一定要細聲。
   hit() {
-    if (S('phit', 1.45, 0.45)) return;
-    if (!gate('hit', 45)) return;
-    tone({ f1: 720, f2: 520, type: 'square', dur: 0.045, gain: 0.075 });
+    if (S('phit', 1.45, 0.4)) return;
+    if (!gate('hit', 220)) return;      // 被圍毆時每秒最多 4.5 次（舊值 45ms = 每秒 22 次）
+    tone({ f1: 720, f2: 520, type: 'square', dur: 0.045, gain: 0.05 });
   },
 
   // 擊殺：一點碎裂感
@@ -272,7 +272,7 @@ export const sfx = {
       const src = c.createBufferSource();
       src.buffer = buf;
       const g = c.createGain();
-      g.gain.value = 0.5;           // 固定 0.5（不受 jobScale 影響，已調過）
+      g.gain.value = 0.32;          // 0.5 → 0.32（用戶反映仍然太大聲）
       src.connect(g).connect(c.destination);
       src.onended = () => { if (smashSrc === src) smashSrc = null; };
       // ★ 原檔前 0.5 秒是靜音、3.5 秒後是空尾巴（實測 RMS）→ 由 0.5 秒開始、只取 3 秒，
@@ -324,18 +324,11 @@ export const sfx = {
   },
 
   // 爆炸：寬頻噪音 + 低頻沖擊
-  // ── 颱風聲：帶通噪聲風切 + 低頻嚥音 ──────────────────────
-  typhoon() {
-    if (!gate('typhoon', 200)) return;
-    hiss({ dur: 0.55, gain: 0.20, type: 'bandpass', freq: 760 });
-    tone({ f1: 240, f2: 85, type: 'sine', dur: 0.5, gain: 0.09 });
-  },
-
-  // ── 地裂聲：高頻碎裂 + 低頻沉噸 ──────────────────────
-  crack() {
-    if (!gate('crack', 200)) return;
-    hiss({ dur: 0.15, gain: 0.26, type: 'highpass', freq: 2300 });
-    tone({ f1: 95, f2: 38, type: 'square', dur: 0.17, gain: 0.18 });
+  // ── 龍捲風聲：短促風切（0.9 秒最多一次，音量壓到很低）────────
+  tornado() {
+    if (!gate('tornado', 900)) return;
+    hiss({ dur: 0.34, gain: 0.10, type: 'bandpass', freq: 900 });
+    tone({ f1: 300, f2: 120, type: 'sine', dur: 0.3, gain: 0.05 });
   },
 
   blast() {

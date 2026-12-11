@@ -693,18 +693,12 @@ export class GameScene extends Phaser.Scene {
 
     // 拳風：出手方向一道快速拉長淡出的光弧。
     // 像素素材只有 3 格攻擊時，這一格光弧就是「中間那幾格」的代替品。
-    // ★ All Might 不出白色光弧；改用颱風／地裂特效（每次隨機）
+    // ★ All Might 不出白色光弧：改為一圈龍捲風圍住他、再向外飛散
     if (this.jobKey === 'gm_might') {
-      if (!this._fxGate || this.time.now - this._fxGate > 220) {
+      if (!this._fxGate || this.time.now - this._fxGate > 240) {
         this._fxGate = this.time.now;
-        if (Math.random() < 0.55) {
-          this.fx.typhoon(this.player.x, this.player.y + 4, 78);
-          sfx.typhoon();
-        } else {
-          this.fx.crack(this.player.x + Math.cos(this.facing) * 38,
-            this.player.y + Math.sin(this.facing) * 20 + 4, 78);
-          sfx.crack();
-        }
+        this.fx.tornado(this.player.x, this.player.y + 10, 5);
+        sfx.tornado();
       }
       return;
     }

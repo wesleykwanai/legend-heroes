@@ -288,9 +288,11 @@ export const sfx = {
     if (!c || muted) return false;
     // 三句台詞隨機抽（每句實測音量與開頭靜音都不同 → 逐一校正）
     const LINES = {
-      might_smash:    { off: 0.50, gain: 0.32 },   // Detroit SMASH   RMS −14.6dB
-      might_usos:     { off: 0.00, gain: 0.41 },   // United States   RMS −16.7dB
-      might_carolina: { off: 0.50, gain: 0.52 },   // Carolina Smash  RMS −18.9dB
+      // 每句的 off/dur 由「響度包絡」找出：USoS 最響那段在 5.0–6.0s，前面 5 秒都是低沉鋪陳
+      //   如果由 0 秒播，等於播了最細聲的一段 → 聽起來像冇聲，這就是之前「太細聲」的真因。
+      might_smash:    { off: 0.50, dur: 3.0, gain: 0.32 },   // Detroit SMASH   RMS −14.6dB
+      might_usos:     { off: 5.00, dur: 2.4, gain: 0.45 },   // United States   最響 5.5s（−12dB）
+      might_carolina: { off: 0.50, dur: 2.9, gain: 0.52 },   // Carolina Smash  RMS −18.9dB
     };
     const keys = Object.keys(LINES);
     let pick = keys[(Math.random() * keys.length) | 0];
@@ -305,14 +307,13 @@ export const sfx = {
       const src = c.createBufferSource();
       src.buffer = buf;
       const g = c.createGain();
-      // USoS 實測 RMS 比 Detroit 細 2.1dB → 增益 ×1.27 補平（0.32 → 0.41）
       g.gain.value = LINES[pick].gain;
       src.connect(g).connect(c.destination);
       src.onended = () => { if (smashSrc === src) smashSrc = null; };
       // ★ 原檔前 0.5 秒是靜音、3.5 秒後是空尾巴（實測 RMS）→ 由 0.5 秒開始、只取 3 秒，
       //   否則每次攻擊都要等半秒才聽到聲音。
       // 實測：Detroit 第一個響音在 0.53s（前面全靜音）；USoS 由 0.00s 就開始 → 不可以剪頭
-      src.start(c.currentTime, LINES[pick].off, 2.9);
+      src.start(c.currentTime, LINES[pick].off, LINES[pick].dur);
       smashSrc = src;      // ★ 接住它，否則播到一半可能被 GC 收走（過往教訓）
       return true;
     } catch (_) { return false; }

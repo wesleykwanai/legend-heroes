@@ -445,11 +445,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const c = ctx;
       if (!c || muted) return false;
       const LINES = {
-        might_smash: { off: 0.5, gain: 0.32 },
+        // 每句的 off/dur 由「響度包絡」找出：USoS 最響那段在 5.0–6.0s，前面 5 秒都是低沉鋪陳
+        //   如果由 0 秒播，等於播了最細聲的一段 → 聽起來像冇聲，這就是之前「太細聲」的真因。
+        might_smash: { off: 0.5, dur: 3, gain: 0.32 },
         // Detroit SMASH   RMS −14.6dB
-        might_usos: { off: 0, gain: 0.41 },
-        // United States   RMS −16.7dB
-        might_carolina: { off: 0.5, gain: 0.52 }
+        might_usos: { off: 5, dur: 2.4, gain: 0.45 },
+        // United States   最響 5.5s（−12dB）
+        might_carolina: { off: 0.5, dur: 2.9, gain: 0.52 }
         // Carolina Smash  RMS −18.9dB
       };
       const keys = Object.keys(LINES);
@@ -471,7 +473,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         src.onended = () => {
           if (smashSrc === src) smashSrc = null;
         };
-        src.start(c.currentTime, LINES[pick2].off, 2.9);
+        src.start(c.currentTime, LINES[pick2].off, LINES[pick2].dur);
         smashSrc = src;
         return true;
       } catch (_) {

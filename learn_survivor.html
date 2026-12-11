@@ -9491,7 +9491,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         src.onended = () => {
           if (smashSrc === src) smashSrc = null;
         };
-        src.start();
+        src.start(c.currentTime, 0.5, 3);
         smashSrc = src;
         return true;
       } catch (_) {

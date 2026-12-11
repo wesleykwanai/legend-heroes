@@ -68,8 +68,20 @@ if (fs.existsSync(SFX_DIR)) {
   }
 }
 
+// ── 特效圖內嵌（All Might 擬聲字）──
+const fxData = {};
+let nFx = 0;
+const FX_DIR = path.join(ROOT, 'assets', 'fx');
+if (fs.existsSync(FX_DIR)) {
+  for (const f of fs.readdirSync(FX_DIR)) {
+    if (!f.endsWith('.png') || f.startsWith('_')) continue;
+    fxData[f] = 'data:image/png;base64,' + fs.readFileSync(path.join(FX_DIR, f)).toString('base64');
+    nFx++;
+  }
+}
+
 if (nImg === 0) { console.error('[!] 找不到角色圖，單檔會缺少角色。'); process.exit(1); }
-console.log('     內嵌角色 ' + nImg + ' 張、怪物 ' + nFoe + ' 張、音效 ' + nSfx + ' 個');
+console.log('     內嵌角色 ' + nImg + ' 張、怪物 ' + nFoe + ' 張、音效 ' + nSfx + ' 個、特效 ' + nFx + ' 張');
 
 const bundle = safe(fs.readFileSync(TMP, 'utf8'));
 const phaser = safe(fs.readFileSync(path.join(ROOT, 'assets', 'phaser.min.js'), 'utf8'));
@@ -81,7 +93,7 @@ const before = html.length;
 html = html.replace(
   /<script src="assets\/phaser\.min\.js"><\/script>\s*<script[^>]*src="assets\/app\.js[^"]*"[^>]*><\/script>/,
   '<script>window.__HERO_DATA=' + JSON.stringify(heroData) + ';window.__FOE_DATA=' + JSON.stringify(foeData) +
-  ';window.__SFX_DATA=' + JSON.stringify(sfxData) + ';</script>\n' +
+  ';window.__SFX_DATA=' + JSON.stringify(sfxData) + ';window.__FX_DATA=' + JSON.stringify(fxData) + ';</script>\n' +
   '<script>\n' + phaser + '\n</script>\n' +
   // 包在 DOMContentLoaded 內：classic script 會在解析途中就執行，
   // 而原本的 type="module" 是延後執行。差異會令 Phaser 的 ScaleManager 讀不到父容器。

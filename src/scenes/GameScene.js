@@ -16,6 +16,7 @@ import { Crates } from '../systems/crates.js';
 import { BlackHole } from '../systems/blackhole.js';
 import { Q, sampleFrame } from '../systems/perf.js';
 import { attachHero, tickHero, heroAttack, heroHurt, heroDie, heroIdleKey, preloadHero } from '../systems/heroArt.js';
+import { loadMightFx, mightSmash } from '../systems/mightFx.js';
 import { buildHeroTextures } from '../systems/art.js';
 import { attachFoe } from '../systems/monsterArt.js';
 import { bossTex } from '../systems/bossArt.js';
@@ -169,6 +170,8 @@ export class GameScene extends Phaser.Scene {
     music.start('field');
     // All Might 專屬主題曲：只有這個角色會換走程序生成配樂
     if (this.jobKey === 'gm_might') {
+      loadMightFx(this);      // 漫畫擬聲字（延後載入，只限 All Might）
+      window.__mightSmash = mightSmash;   // 除錯用：可在 console 觸發
       // 等 2.5 秒的解鎖語音播完，主題曲才入 —— 兩條一齊播會把語音蓋掉
       const theme = (window.__SFX_DATA && window.__SFX_DATA['allmight_theme.mp3'])
         || 'assets/sfx/allmight_theme.mp3';
@@ -598,6 +601,8 @@ export class GameScene extends Phaser.Scene {
       if (this.cd[key] <= 0) {
         this.cd[key] = this.skillCd(def);
         heroAttack(this.player);
+        // All Might 專屬：唱聲字隨機出現（上一輪完結後 3 秒才可再出）
+        if (this.jobKey === 'gm_might') mightSmash(this, this.player.x, this.player.y);
         try { def.cast(this, lv); } catch (err) { console.error('技能出錯:', key, err); }
         this.strike();
         this.checkForm();

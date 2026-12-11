@@ -187,6 +187,7 @@ export class GameScene extends Phaser.Scene {
     this.fx.noChips = this.jobKey === 'gm_might';
     // ★ 音效：All Might 技能太密 → 整體 30%，且完全不播擊殺音
     try {
+      sfx.setJob(this.jobKey);
       sfx.setScale(this.jobKey === 'gm_might' ? 0.3 : 1);
       sfx.setNoKill(this.jobKey === 'gm_might');
     } catch (_) { /* 音效不可弄髒開局 */ }

@@ -156,7 +156,9 @@ const JOB_SAMPLE = {
 
 const bufCache = new Map();
 let smashSrc = null;        // All Might SMASH 正在播的那一條（要接住，否則會被 GC）
-let jobScale = 1;           // 角色音量係數（All Might 0.45：他的技能太密）
+let jobScale = 1;           // 角色音量係數（All Might 0.3：他的技能太密）
+let curJob = '';            // 當前角色 key：以下所有「收緊」只對 gm_might 生效
+const isMight = () => curJob === 'gm_might';
 
 export function preloadSfx() {
   const c = audioCtx();
@@ -203,8 +205,8 @@ export const sfx = {
   // 擊殺：一點碎裂感
   kill(big = false) {
     if (this.noKill) return;          // All Might：清場型角色，擊殺音本身就是噪音源
-    if (S('die', big ? 0.85 : 1.15, big ? 0.8 : 0.5)) return;
-    if (!gate('kill', 130)) return;
+    if (S('die', big ? 0.85 : 1.15, big ? 1 : 0.75)) return;
+    if (!gate('kill', isMight() ? 130 : 55)) return;
     hiss({ dur: big ? 0.3 : 0.12, gain: big ? 0.3 : 0.16, freq: big ? 520 : 1100 });
     tone({ f1: big ? 160 : 300, f2: big ? 60 : 150, type: 'sawtooth', dur: big ? 0.28 : 0.1, gain: 0.16 });
   },
@@ -260,6 +262,7 @@ export const sfx = {
   // All Might 專屬：Detroit SMASH（從音效檔播，不與合成音嚮混在一起）
   // 角色音量係數（0~1）。All Might 技能太密，整體壓到 0.45。
   setScale(v) { jobScale = Math.max(0, Math.min(1, v)); },
+  setJob(k) { curJob = k || ''; },
   setNoKill(v) { this.noKill = !!v; },
 
   smash() {
@@ -327,13 +330,13 @@ export const sfx = {
   // ── 龍捲風聲：短促風切（0.9 秒最多一次，音量壓到很低）────────
   tornado() {
     // ★ 龍捲風特效每秒出 4 次，但聲音不可以跟 → 最短 2.6 秒一次（原先 0.9 秒太密）
-    if (!gate('tornado', 2600)) return;
+    if (!gate('tornado', isMight() ? 2600 : 900)) return;
     hiss({ dur: 0.3, gain: 0.07, type: 'bandpass', freq: 950 });
     tone({ f1: 300, f2: 130, type: 'sine', dur: 0.26, gain: 0.035 });
   },
 
   blast() {
-    if (S('boom', 1, 0.55)) return;      // 爆炸取樣：0.85 → 0.55（用戶反映轟炸聲太大）
+    if (S('boom', 1, isMight() ? 0.55 : 0.85)) return;   // All Might 才降爆炸音量
     if (!gate('blast', 110)) return;
     hiss({ dur: 0.26, gain: 0.18, type: 'lowpass', freq: 1400 });
     tone({ f1: 110, f2: 40, type: 'sawtooth', dur: 0.24, gain: 0.16 });

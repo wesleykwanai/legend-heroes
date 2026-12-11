@@ -20,7 +20,8 @@ const FLOOR_Y = 145;            // 地板線（腳踏這裡）
 const FLOOR_H = 100;             // 地板厚度
 const CHEST_X = 430;            // 寶箱位置
 const WALK_MIN = -520;
-const WALK_MAX = 300;           // 行唔到入寶箱裡面
+const WALK_MAX = 385;           // 行到寶箱前面就停（寶箱半寬 38，留 7px 空隙）
+const NEAR = 100;               // 提示／開箱距離（430 − 385 = 45 < 100，必定觸發）
 
 export class StoneRoomScene extends Phaser.Scene {
   constructor() { super('StoneRoom'); }
@@ -118,7 +119,7 @@ export class StoneRoomScene extends Phaser.Scene {
       this.hero.play(this.heroIdle);
     }
 
-    this.near = Math.abs(this.hero.x - CHEST_X) < 120;
+    this.near = Math.abs(this.hero.x - CHEST_X) < NEAR;
     this.prompt.setAlpha(this.near ? 1 : 0).setText('按 E 或點寶箱');
     if (this.near && (Phaser.Input.Keyboard.JustDown(k.E) || Phaser.Input.Keyboard.JustDown(k.SPACE))) this.tryOpen();
   }

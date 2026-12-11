@@ -4837,6 +4837,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   var FOOT_ROW = 60;
   var SCALE2 = 0.9;
   var NATIVE_FRAMES = { idle: 4, run: 6, atk1: 6, atk2: 6, atk3: 6, hit: 3, death: 5 };
+  var RATE_MULT = { gm_might: 0.72 };
   var texKey2 = (char, anim) => `fr_${char}_${anim}`;
   var animKey2 = (job, state) => `hg_${job}_${state}`;
   function heroIdleKey(job) {
@@ -4867,10 +4868,22 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const src = texKey2(char, cfg.src);
       if (!scene.anims.exists(key) && scene.textures.exists(src)) {
         const total = scene.textures.get(src).frameTotal - 1;
-        const rate = cfg.rate * total / Math.max(1, NATIVE_FRAMES[state] || total);
+        const native = NATIVE_FRAMES[state] || total;
+        let frames, rate;
+        if (total < native) {
+          frames = [];
+          for (let i = 0; i < native; i++) {
+            frames.push({ key: src, frame: Math.min(total - 1, Math.floor(i * total / native)) });
+          }
+          rate = cfg.rate;
+        } else {
+          frames = scene.anims.generateFrameNumbers(src, { start: 0, end: total - 1 });
+          rate = cfg.rate * total / Math.max(1, native);
+        }
+        rate *= RATE_MULT[job] || 1;
         scene.anims.create({
           key,
-          frames: scene.anims.generateFrameNumbers(src, { start: 0, end: total - 1 }),
+          frames,
           frameRate: rate,
           repeat: cfg.repeat
         });
@@ -12150,7 +12163,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   var FLOOR_H = 100;
   var CHEST_X = 430;
   var WALK_MIN = -520;
-  var WALK_MAX = 300;
+  var WALK_MAX = 385;
+  var NEAR2 = 100;
   var StoneRoomScene = class extends Phaser.Scene {
     constructor() {
       super("StoneRoom");
@@ -12231,7 +12245,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       } else if (this.heroIdle && this.hero.anims.currentAnim?.key !== this.heroIdle) {
         this.hero.play(this.heroIdle);
       }
-      this.near = Math.abs(this.hero.x - CHEST_X) < 120;
+      this.near = Math.abs(this.hero.x - CHEST_X) < NEAR2;
       this.prompt.setAlpha(this.near ? 1 : 0).setText("\u6309 E \u6216\u9EDE\u5BF6\u7BB1");
       if (this.near && (Phaser.Input.Keyboard.JustDown(k.E) || Phaser.Input.Keyboard.JustDown(k.SPACE))) this.tryOpen();
     }

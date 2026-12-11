@@ -38,6 +38,9 @@ export const SCALE = 0.9;            // 64 * 0.9 ≈ 58px 高，跟原本角色�
 // 所以播放速度按「原生幀數 ÷ 實際幀數」補償，時長就一致。
 const NATIVE_FRAMES = { idle: 4, run: 6, atk1: 6, atk2: 6, atk3: 6, hit: 3, death: 5 };
 
+// 整體放慢倍率（只影響補幀的角色）。0.72 = 慢 28%
+const RATE_MULT = { gm_might: 0.72 };
+
 const texKey = (char, anim) => `fr_${char}_${anim}`;
 const animKey = (job, state) => `hg_${job}_${state}`;
 
@@ -80,10 +83,24 @@ export function attachHero(scene, player, job) {
     const src = texKey(char, cfg.src);
     if (!scene.anims.exists(key) && scene.textures.exists(src)) {
       const total = scene.textures.get(src).frameTotal - 1;      // frameTotal 含 __BASE
-      const rate = cfg.rate * total / Math.max(1, (NATIVE_FRAMES[state] || total));   // 幀少 → 播慢，總時長同原生一致
+      const native = NATIVE_FRAMES[state] || total;
+      let frames, rate;
+      if (total < native) {
+        // ★ 幀數不足（All Might 攻擊只有 3 幀）：重複幀補到原生幀數，
+        //   每格停留時間一致，唔會「跳」得快。
+        frames = [];
+        for (let i = 0; i < native; i++) {
+          frames.push({ key: src, frame: Math.min(total - 1, Math.floor(i * total / native)) });
+        }
+        rate = cfg.rate;
+      } else {
+        frames = scene.anims.generateFrameNumbers(src, { start: 0, end: total - 1 });
+        rate = cfg.rate * total / Math.max(1, native);   // 幀多 → 按比例加快，總時長同原生一致
+      }
+      rate *= (RATE_MULT[job] || 1);
       scene.anims.create({
         key,
-        frames: scene.anims.generateFrameNumbers(src, { start: 0, end: total - 1 }),
+        frames,
         frameRate: rate,
         repeat: cfg.repeat,
       });

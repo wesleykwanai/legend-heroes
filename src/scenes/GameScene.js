@@ -7,7 +7,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { SKILLS, rollChoices } from '../data/skills.js';
 import { PROMOTE, CLASSES } from '../data/classes.js';
 import { makeRng, seedText } from '../systems/rng.js';
-import { DDA, COMBO, REVIVE, LEVELUP_HEAL, RANDOM_BONUS } from '../data/config.js';
+import { DDA, COMBO, REVIVE, LEVELUP_HEAL, RANDOM_BONUS, BOSS } from '../data/config.js';
 import { Spawner } from '../systems/spawner.js';
 import { Fx } from '../systems/fx.js';
 import { Fissure } from '../systems/fissure.js';
@@ -904,7 +904,8 @@ export class GameScene extends Phaser.Scene {
       spr.hpR = def.r * 1.15;
       spr.setScale(1.7);
       spr.body.setCircle(spr.hpR, spr.width / 2 - spr.hpR, spr.height - spr.hpR);
-      spr.maxHp *= 2.5;
+      // ★ 王改用獨立公式：唔乘玩家等級，唔再 ×2.5（三個乘數疊起來 4 分鐘的王有 11 萬血）
+      spr.maxHp = def.hp * BOSS.hpBase * (1 + RUN.hpPerMin * BOSS.timeW * min * pace);
       spr.hp = spr.maxHp;
       spr.atk *= 1.6;
       // 地圖可選 bossTint 區分「同一隻王在不同地圖」；預設暖白

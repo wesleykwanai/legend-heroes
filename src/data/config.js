@@ -4,6 +4,12 @@
 
 export const WORLD = { w: 2800, h: 2800 };   // 地圖大小（越大越空虛）
 
+export const BOSS = {
+  hpBase: 1.25,            // 王血量 = 基礎值 × 這個數 × 時間因子
+  timeW: 0.45,             // 時間因子權重：1 + hpPerMin × this × 分鐘（王唔乘玩家等級，
+                          // 否則「2.5 × 時間 × 等級」三個乘數疊爆，4 分鐘的王要打兩分鐘）
+};
+
 export const RUN = {
   duration: 300,          // 撐滿幾多秒就贏（5 分鐘）
   maxEnemies: 220,        // 場上怪物上限（影響效能）

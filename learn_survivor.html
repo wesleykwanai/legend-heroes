@@ -484,6 +484,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
 
   // src/data/config.js
   var WORLD = { w: 2800, h: 2800 };
+  var BOSS = {
+    hpBase: 1.25,
+    // 王血量 = 基礎值 × 這個數 × 時間因子
+    timeW: 0.45
+    // 時間因子權重：1 + hpPerMin × this × 分鐘（王唔乘玩家等級，
+    // 否則「2.5 × 時間 × 等級」三個乘數疊爆，4 分鐘的王要打兩分鐘）
+  };
   var RUN = {
     duration: 300,
     // 撐滿幾多秒就贏（5 分鐘）
@@ -11443,7 +11450,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         spr.hpR = def.r * 1.15;
         spr.setScale(1.7);
         spr.body.setCircle(spr.hpR, spr.width / 2 - spr.hpR, spr.height - spr.hpR);
-        spr.maxHp *= 2.5;
+        spr.maxHp = def.hp * BOSS.hpBase * (1 + RUN.hpPerMin * BOSS.timeW * min * pace);
         spr.hp = spr.maxHp;
         spr.atk *= 1.6;
         spr.setTint(this.map && this.map.bossTint || 16773312);

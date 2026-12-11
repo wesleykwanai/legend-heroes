@@ -83,6 +83,9 @@ export class StoneRoomScene extends Phaser.Scene {
     const runKey = idleKey ? idleKey.replace(/_[a-z0-9]+$/, '_run') : null;
 
     this.hero = this.add.sprite(WALK_MIN + 60, FLOOR_Y + 2, s.player.texture.key).setOrigin(0.5, 0.86);
+    // ★ 新 sprite 不會繼承地圖上那個 sprite 的資料：All Might 素材原方向相反（heroFlipInv）
+    this.hero.setData('heroFlipInv', !!(s.player.getData && s.player.getData('heroFlipInv')));
+    this.hero.setFlipX(!!s.player.flipX);
     if (idleKey) this.hero.play(idleKey);
     this.box.add(this.hero);
     this.heroIdle = idleKey;
@@ -113,7 +116,7 @@ export class StoneRoomScene extends Phaser.Scene {
 
     if (dx) {
       this.hero.x = Phaser.Math.Clamp(this.hero.x + dx, WALK_MIN, WALK_MAX);
-      this.hero.setFlipX(dx < 0);
+      this.hero.setFlipX(this.hero.getData('heroFlipInv') ? dx > 0 : dx < 0);
       if (this.heroRun && this.hero.anims.currentAnim?.key !== this.heroRun) this.hero.play(this.heroRun);
     } else if (this.heroIdle && this.hero.anims.currentAnim?.key !== this.heroIdle) {
       this.hero.play(this.heroIdle);

@@ -12226,6 +12226,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const idleKey = cur ? cur.key : null;
       const runKey = idleKey ? idleKey.replace(/_[a-z0-9]+$/, "_run") : null;
       this.hero = this.add.sprite(WALK_MIN + 60, FLOOR_Y + 2, s.player.texture.key).setOrigin(0.5, 0.86);
+      this.hero.setData("heroFlipInv", !!(s.player.getData && s.player.getData("heroFlipInv")));
+      this.hero.setFlipX(!!s.player.flipX);
       if (idleKey) this.hero.play(idleKey);
       this.box.add(this.hero);
       this.heroIdle = idleKey;
@@ -12252,7 +12254,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       if (k.RIGHT.isDown || k.D.isDown) dx += v;
       if (dx) {
         this.hero.x = Phaser.Math.Clamp(this.hero.x + dx, WALK_MIN, WALK_MAX);
-        this.hero.setFlipX(dx < 0);
+        this.hero.setFlipX(this.hero.getData("heroFlipInv") ? dx > 0 : dx < 0);
         if (this.heroRun && this.hero.anims.currentAnim?.key !== this.heroRun) this.hero.play(this.heroRun);
       } else if (this.heroIdle && this.hero.anims.currentAnim?.key !== this.heroIdle) {
         this.hero.play(this.heroIdle);

@@ -607,8 +607,6 @@ export class GameScene extends Phaser.Scene {
         heroAttack(this.player);
         // All Might 專屬：唱聲字隨機出現（上一輪完結後 3 秒才可再出）
         if (this.jobKey === 'gm_might') mightSmash(this, this.player.x, this.player.y);
-        // All Might 攻擊音：Detroit SMASH（取代原本的合成音）
-        if (this.jobKey === 'gm_might') { try { sfx.smash(); } catch (_) { /* 音效不可弄髒主循環 */ } }
         try { def.cast(this, lv); } catch (err) { console.error('技能出錯:', key, err); }
         this.strike();
         this.checkForm();

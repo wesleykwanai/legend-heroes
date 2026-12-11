@@ -266,12 +266,12 @@ export const sfx = {
       const src = c.createBufferSource();
       src.buffer = buf;
       const g = c.createGain();
-      g.gain.value = 0.9;
+      g.gain.value = 0.38;          // 用戶反映太大聲：0.9 → 0.38
       src.connect(g).connect(c.destination);
       src.onended = () => { if (smashSrc === src) smashSrc = null; };
       // ★ 原檔前 0.5 秒是靜音、3.5 秒後是空尾巴（實測 RMS）→ 由 0.5 秒開始、只取 3 秒，
       //   否則每次攻擊都要等半秒才聽到聲音。
-      src.start(c.currentTime, 0.5, 3.0);
+      src.start(c.currentTime, 0.5, 1.0);   // 只取 1 秒（一嚇「SMASH」），不拖 3 秒
       smashSrc = src;      // ★ 接住它，否則播到一半可能被 GC 收走（過往教訓）
       return true;
     } catch (_) { return false; }

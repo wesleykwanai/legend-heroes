@@ -9489,12 +9489,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         const src = c.createBufferSource();
         src.buffer = buf;
         const g = c.createGain();
-        g.gain.value = 0.9;
+        g.gain.value = 0.38;
         src.connect(g).connect(c.destination);
         src.onended = () => {
           if (smashSrc === src) smashSrc = null;
         };
-        src.start(c.currentTime, 0.5, 3);
+        src.start(c.currentTime, 0.5, 1);
         smashSrc = src;
         return true;
       } catch (_) {
@@ -10075,6 +10075,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     if (!scene.textures.exists(key)) return false;
     const spr = scene.add.sprite(x, y - 96, key).setDepth(900).setAngle(Phaser.Math.Between(-7, 7)).setScale(0.34).setAlpha(1);
     nextAt = scene.time.now + HOLD + FADE + GAP2;
+    try {
+      sfx.smash();
+    } catch (_) {
+    }
     scene.tweens.add({
       targets: spr,
       scale: 0.92,
@@ -11066,12 +11070,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           this.cd[key] = this.skillCd(def);
           heroAttack(this.player);
           if (this.jobKey === "gm_might") mightSmash(this, this.player.x, this.player.y);
-          if (this.jobKey === "gm_might") {
-            try {
-              sfx.smash();
-            } catch (_) {
-            }
-          }
           try {
             def.cast(this, lv);
           } catch (err) {

@@ -6,6 +6,8 @@
 //   · 上一輪播完之後最少隔 3 秒才可以再播（loop）
 //  素材：assets/fx/smash1.png / smash2.png（已去背、裁邊、縮到 520px 寬）
 // ══════════════════════════════════════════════════════════════
+import { sfx } from './sfx.js';
+
 const KEYS = ['fx_smash1', 'fx_smash2'];
 const GAP = 3000;          // 上一輪「結束」之後的冷卻
 const HOLD = 520;          // 停留時間
@@ -44,6 +46,9 @@ export function mightSmash(scene, x, y) {
 
   // ★ 一開場就鎖下一輪時間：播 520ms + 淡出 260ms + 再等 3 秒，防止連點疊畫面
   nextAt = scene.time.now + HOLD + FADE + GAP;
+
+  // 聲音跟字同步：只有真的出字才出聲，所以最多每 3.78 秒一次（不會連環轟炸）
+  try { sfx.smash(); } catch (_) { /* 音效不可弄髒主循環 */ }
 
   // 打出：彈一下放大（Back.Out 有回彈感），再加一點上飄
   scene.tweens.add({

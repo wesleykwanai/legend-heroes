@@ -161,6 +161,7 @@ const bufCache = new Map();
 let smashSrc = null;        // All Might SMASH 正在播的那一條（要接住，否則會被 GC）
 let smashFree = 0;          // 下一句最早可以開始的 audio clock 時間（秒）
 let jobScale = 1;           // 角色音量係數（All Might 0.3：他的技能太密）
+let smashHold = 0;          // smash 台詞最早可在這個時間（ctx 秒）之後才開聲
 let curJob = '';            // 當前角色 key：以下所有「收緊」只對 gm_might 生效
 const isMight = () => curJob === 'gm_might';
 
@@ -282,6 +283,9 @@ export const sfx = {
   // 角色音量係數（0~1）。All Might 技能太密，整體壓到 0.45。
   setScale(v) { jobScale = Math.max(0, Math.min(1, v)); },
   setJob(k) { curJob = k || ''; },
+  /** allmight.mp3（入場曲）仲喺度播 → smash 台詞要等它播完才開聲 */
+  holdSmash(sec) { if (ctx && sec > 0) smashHold = Math.max(smashHold, ctx.currentTime + sec); },
+  smashBusy() { return ctx ? smashFree > ctx.currentTime || smashHold > ctx.currentTime : false; },
   setNoKill(v) { this.noKill = !!v; },
 
   smash() {
@@ -307,9 +311,9 @@ export const sfx = {
     //   舊版靠 onended 接力 —— 手機省電／切換音效裝置時 onended 偶爾不觸發，
     //   結果「一句冇播完就冇下一句」。時間軸排程不需要任何 callback。
     const now = c.currentTime;
-    const startAt = Math.max(now + 0.02, smashFree);
+    const startAt = Math.max(now + 0.02, smashFree, smashHold);
     const left = buf.duration - LINES[pick].off;
-    if (startAt - now > 6) return false;          // 積壓超過 6 秒就丟棄，避免連環播
+    if (startAt - now > 8) return false;          // 積壓超過 6 秒就丟棄，避免連環播
     try {
       const src = c.createBufferSource();
       src.buffer = buf;

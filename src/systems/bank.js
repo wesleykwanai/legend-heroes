@@ -70,6 +70,11 @@ const MAP_BANK = {
   upper:  'p46',                                // 高小 P4–P6
   whole:  'p16',                                // 全校 P1–P6
 };
+// ★ 同一級有多張地圖（例如森林／城堡／熔岩都用小一）時，把該級題庫切開，
+//   令每張地圖拿到不同的一份 —— 否則三張地圖出題完全一樣，玩家會覺得「題庫同地圖唔配」。
+const GRADE_LABEL = { p1: '小一', p2: '小二', p13: '小一至小三', p46: '小四至小六', p16: '小一至小六' };
+// 一張地圖 = 一個年級題庫（森林／城堡／熔岩都係小一，共用同一份 300 題；
+// 同局唔會重複由 learning.js 的 runSeen 負責，唔關題庫事）。
 for (const [map, grade] of Object.entries(MAP_BANK)) {
   const src = gradeList(grade);
   if (!src.length) continue;
@@ -82,7 +87,7 @@ if (ALL.length) {
   setBank('mat', shuffleOptions(ALL.map(q => ({ ...q, unit: q.u, why: q.e || '' }))), null, 'edb');
 }
 
-export { MAP_BANK };
+export { MAP_BANK, GRADE_LABEL };
 
 // 供瀏覽器 console／自動測試用：window.__banks 可以直接驗題庫一致性
 if (typeof window !== 'undefined') window.__banks = BANKS;

@@ -48,6 +48,57 @@ export class Fx {
   }
 
   // ── 龍捲風像素素材：4 幀程序生成（16×24 格，3px 一格），唔需要外部 PNG ──
+  ensureCrack() {
+    const sk = this.scene;
+    if (!sk.textures.exists('fx_crk3')) {
+      const S = 40, B = 3, N = 3;                       // 40 格 × 3px，3 幀（越裂越開）
+      const cv = sk.textures.createCanvas('fx_crk3', S * B * N, S * B);
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      const arms = 9;
+      for (let f = 0; f < N; f++) {
+        const ox = f * S * B + (S / 2) * B;
+        const grow = 0.45 + f * 0.27;
+        for (let a = 0; a < arms; a++) {
+          const ang = (a / arms) * Math.PI * 2 + 0.35 + (a % 2) * 0.22;
+          const len = (S / 2 - 4) * grow;
+          for (let t = 2; t <= len; t++) {
+            const jit = Math.sin(t * 1.7 + a * 2.1) * 1.7;          // 鋸齒，唔好直線
+            const px = Math.cos(ang) * t - Math.sin(ang) * jit;
+            const py = (Math.sin(ang) * t + Math.cos(ang) * jit) * 0.62;   // 壓扁：俯視地面
+            const X = Math.round((S / 2 + px)) * B, Y = Math.round((S / 2 + py)) * B;
+            if (X < 0 || Y < 0 || X > (S - 1) * B || Y > (S - 1) * B) continue;
+            ctx.fillStyle = t < 4 ? '#0d0904' : (t % 3 === 0 ? '#8a5f36' : '#3a2612');
+            ctx.fillRect(ox + X, Y, B, B);
+            if (t < len * 0.7) { ctx.fillStyle = '#c99055'; ctx.fillRect(ox + X, Y - B, B, B); }
+          }
+        }
+        ctx.fillStyle = '#0f0a04';
+        ctx.fillRect(ox + (S / 2 - 1) * B, (S / 2 - 1) * B, B * 3, B * 2);   // 中心碎坑
+      }
+      cv.refresh();
+      for (let f = 0; f < N; f++) cv.add(f, 0, f * S * B, 0, S * B, S * B);
+    }
+    if (!sk.anims.exists('an_crk3')) {
+      sk.anims.create({
+        key: 'an_crk3',
+        frames: [0, 1, 2].map(f => ({ key: 'fx_crk3', frame: f })),
+        frameRate: 16, repeat: 0,
+      });
+    }
+  }
+  /** 地裂：All Might 震地時腳下爆開的裂縫（貼地面，唔蓋住角色） */
+  crack(x, y) {
+    this.ensureCrack();
+    if (!this.scene.textures.exists('fx_crk3')) return;
+    const spr = this.scene.add.sprite(x, y, 'fx_crk3')
+      .setOrigin(0.5, 0.62).setDepth(-50).setScale(0.9).setAlpha(1);
+    spr.play('an_crk3');
+    this.scene.tweens.add({
+      targets: spr, scale: 2.1, alpha: 0, delay: 200, duration: 700,
+      ease: 'Quad.easeOut', onComplete: () => spr.destroy(),
+    });
+  }
   ensureTornado() {
     const sk = this.scene;
     if (!sk.textures.exists('fx_torn4')) {

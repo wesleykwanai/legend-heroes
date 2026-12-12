@@ -215,7 +215,11 @@ const goFullscreen = () => {
     }
   } catch (_) { /* 桌面／不支援就算了 */ }
 };
-document.addEventListener('pointerdown', goFullscreen, { once: true });
+// ★ 只在觸控裝置自動全螢幕。PC（有滑鼠／大螢幕）唔應該被搶全螢幕。
+const IS_TOUCH = (navigator.maxTouchPoints || 0) > 0 || matchMedia('(pointer: coarse)').matches;
+if (IS_TOUCH && window.innerWidth < 1200) {
+  document.addEventListener('pointerdown', goFullscreen, { once: true });
+}
 document.addEventListener('fullscreenchange', () => setTimeout(fitCanvas, 120));
 document.addEventListener('webkitfullscreenchange', () => setTimeout(fitCanvas, 120));
 window.addEventListener('resize', fitCanvas);
@@ -435,6 +439,7 @@ if (location.search.includes('demo=torn')) {
     if (g.scene.isActive('LevelUp')) { g.scene.stop('LevelUp'); g.scene.resume('Game'); }
     done = true;
     s.fx.tornado(s.player.x, s.player.y + 10, 5);
+    s.fx.crack(s.player.x, s.player.y + 26);
     setTimeout(() => { window.__stepOff = true; }, 130);   // 只推 130ms 就凍住
   }, 60);
 }

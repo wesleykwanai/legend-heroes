@@ -336,6 +336,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   var smashSrc = null;
   var smashFree = 0;
   var jobScale = 1;
+  var smashHold = 0;
   var curJob = "";
   var isMight = () => curJob === "gm_might";
   function preloadSfx() {
@@ -439,6 +440,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     setJob(k) {
       curJob = k || "";
     },
+    /** allmight.mp3（入場曲）仲喺度播 → smash 台詞要等它播完才開聲 */
+    holdSmash(sec) {
+      if (ctx && sec > 0) smashHold = Math.max(smashHold, ctx.currentTime + sec);
+    },
+    smashBusy() {
+      return ctx ? smashFree > ctx.currentTime || smashHold > ctx.currentTime : false;
+    },
     setNoKill(v) {
       this.noKill = !!v;
     },
@@ -465,9 +473,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         buf = bufCache.get(alt);
       }
       const now = c.currentTime;
-      const startAt = Math.max(now + 0.02, smashFree);
+      const startAt = Math.max(now + 0.02, smashFree, smashHold);
       const left = buf.duration - LINES[pick2].off;
-      if (startAt - now > 6) return false;
+      if (startAt - now > 8) return false;
       try {
         const src = c.createBufferSource();
         src.buffer = buf;
@@ -872,7 +880,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     // 算術推算：tier0 上限 220 約 57 秒觸頂；iPad tier1 上限 187 約 48 秒觸頂。
     hpPerMin: 0.6,
     // 每過一分鐘，怪物血量 +60%
-    hpPerLevel: 0.08,
+    hpPerLevel: 0.13,
     // ★ 再乘 (1 + 0.08 × 玩家等級)。這一項是關鍵：
     //   玩家戰力是「乘算」成長（技能% × 等級 × 技能數 × 被動），
     //   只有時間的線性成長永遠追不上 → 後期變成無敵。
@@ -885,7 +893,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     // ★ 撞擊傷害倍率。原本 1.0；太易的真正原因是「全域無敵」
     //   把傷害堆積掐死了，所以只靠多出怪毫無意義。
     //   配合 PLAYER.invuln 650ms：前期每秒 ~27 血，後期撞一次就死。
-    bossAt: [60, 150, 240]
+    bossAt: [45, 110, 175, 240]
     // 第幾秒出 Boss
   };
   var PLAYER = {
@@ -8228,6 +8236,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     whole: "p16"
     // 全校 P1–P6
   };
+  var GRADE_LABEL = { p1: "\u5C0F\u4E00", p2: "\u5C0F\u4E8C", p13: "\u5C0F\u4E00\u81F3\u5C0F\u4E09", p46: "\u5C0F\u56DB\u81F3\u5C0F\u516D", p16: "\u5C0F\u4E00\u81F3\u5C0F\u516D" };
   for (const [map, grade] of Object.entries(MAP_BANK)) {
     const src = gradeList(grade);
     if (!src.length) continue;
@@ -8374,7 +8383,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           color: "#a9bcdd",
           align: "center"
         }).setOrigin(0.5);
-        const count = tight ? null : this.add.text(W / 2 - 18, -H / 2 + 22, getBank(m.id).list.length + " \u984C", {
+        const count = tight ? null : this.add.text(W / 2 - 18, -H / 2 + 22, (GRADE_LABEL[MAP_BANK[m.id]] || "") + " \xB7 " + getBank(m.id).list.length + " \u984C", {
           fontFamily: FONT,
           fontSize: "16px",
           color: "#6d80a8"
@@ -9144,6 +9153,65 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.sparks.explode(qn(n2), x, y);
     }
     // ── 龍捲風像素素材：4 幀程序生成（16×24 格，3px 一格），唔需要外部 PNG ──
+    ensureCrack() {
+      const sk = this.scene;
+      if (!sk.textures.exists("fx_crk3")) {
+        const S3 = 40, B2 = 3, N = 3;
+        const cv = sk.textures.createCanvas("fx_crk3", S3 * B2 * N, S3 * B2);
+        if (!cv) return;
+        const ctx3 = cv.getContext("2d");
+        const arms = 9;
+        for (let f = 0; f < N; f++) {
+          const ox = f * S3 * B2 + S3 / 2 * B2;
+          const grow = 0.45 + f * 0.27;
+          for (let a = 0; a < arms; a++) {
+            const ang = a / arms * Math.PI * 2 + 0.35 + a % 2 * 0.22;
+            const len = (S3 / 2 - 4) * grow;
+            for (let t = 2; t <= len; t++) {
+              const jit = Math.sin(t * 1.7 + a * 2.1) * 1.7;
+              const px2 = Math.cos(ang) * t - Math.sin(ang) * jit;
+              const py = (Math.sin(ang) * t + Math.cos(ang) * jit) * 0.62;
+              const X = Math.round(S3 / 2 + px2) * B2, Y = Math.round(S3 / 2 + py) * B2;
+              if (X < 0 || Y < 0 || X > (S3 - 1) * B2 || Y > (S3 - 1) * B2) continue;
+              ctx3.fillStyle = t < 4 ? "#0d0904" : t % 3 === 0 ? "#8a5f36" : "#3a2612";
+              ctx3.fillRect(ox + X, Y, B2, B2);
+              if (t < len * 0.7) {
+                ctx3.fillStyle = "#c99055";
+                ctx3.fillRect(ox + X, Y - B2, B2, B2);
+              }
+            }
+          }
+          ctx3.fillStyle = "#0f0a04";
+          ctx3.fillRect(ox + (S3 / 2 - 1) * B2, (S3 / 2 - 1) * B2, B2 * 3, B2 * 2);
+        }
+        cv.refresh();
+        for (let f = 0; f < N; f++) cv.add(f, 0, f * S3 * B2, 0, S3 * B2, S3 * B2);
+      }
+      if (!sk.anims.exists("an_crk3")) {
+        sk.anims.create({
+          key: "an_crk3",
+          frames: [0, 1, 2].map((f) => ({ key: "fx_crk3", frame: f })),
+          frameRate: 16,
+          repeat: 0
+        });
+      }
+    }
+    /** 地裂：All Might 震地時腳下爆開的裂縫（貼地面，唔蓋住角色） */
+    crack(x, y) {
+      this.ensureCrack();
+      if (!this.scene.textures.exists("fx_crk3")) return;
+      const spr = this.scene.add.sprite(x, y, "fx_crk3").setOrigin(0.5, 0.62).setDepth(-50).setScale(0.9).setAlpha(1);
+      spr.play("an_crk3");
+      this.scene.tweens.add({
+        targets: spr,
+        scale: 2.1,
+        alpha: 0,
+        delay: 200,
+        duration: 700,
+        ease: "Quad.easeOut",
+        onComplete: () => spr.destroy()
+      });
+    }
     ensureTornado() {
       const sk = this.scene;
       if (!sk.textures.exists("fx_torn4")) {
@@ -10856,7 +10924,15 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.fx.noChips = this.jobKey === "gm_might";
       try {
         sfx.setJob(this.jobKey);
+        const DQ = { easy: { hp: 0.8, atk: 0.8, spd: 0.95 }, normal: { hp: 1, atk: 1, spd: 1 }, hard: { hp: 1.4, atk: 1.25, spd: 1.07 } };
+        const dq = (new URLSearchParams(location.search).get("diff") || "hard").toLowerCase();
+        this.diff = DQ[dq] || DQ.hard;
+        this.ease = this.jobKey === "gm_might" ? 0.5 : 1;
         sfx.setScale(this.jobKey === "gm_might" ? 0.3 : 1);
+        const au = window.__GM_UNLOCK_AUDIO;
+        if (this.jobKey === "gm_might" && au && !au.ended) {
+          sfx.holdSmash(Math.max(0, (au.duration || 0) - (au.currentTime || 0)) + 0.15);
+        }
         sfx.setNoKill(false);
       } catch (_) {
       }
@@ -11298,8 +11374,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       if (this.jobKey === "gm_might") {
         if (!this._fxGate || this.time.now - this._fxGate > 240) {
           this._fxGate = this.time.now;
-          this.fx.tornado(this.player.x, this.player.y + 10, 5);
-          sfx.tornado();
+          if (Math.random() < 0.5) {
+            this.fx.tornado(this.player.x, this.player.y + 10, 5);
+            sfx.tornado();
+          } else {
+            this.fx.crack(this.player.x, this.player.y + 26);
+          }
         }
         return;
       }
@@ -11450,10 +11530,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       if (attachFoe(this, spr, id)) spr.clearTint();
       spr.body.setCircle(def.r, spr.width / 2 - def.r, spr.height - def.r);
       spr.hpR = def.r;
-      spr.speedBase = def.speed * (1 + RUN.spdPerMin * min);
+      spr.speedBase = def.speed * (1 + RUN.spdPerMin * min) * this.diff.spd * this.ease;
       const pace = 1 + DDA.pace * learn.momentum();
-      spr.maxHp = def.hp * (1 + RUN.hpPerMin * min * pace) * (1 + RUN.hpPerLevel * this.level);
-      spr.atk = def.atk * (1 + RUN.atkPerMin * min * pace);
+      spr.maxHp = def.hp * (1 + RUN.hpPerMin * min * pace) * (1 + RUN.hpPerLevel * this.level) * this.diff.hp * this.ease;
+      spr.atk = def.atk * (1 + RUN.atkPerMin * min * pace) * this.diff.atk * this.ease;
       spr.hp = spr.maxHp;
       spr.xp = def.xp;
       spr.isBoss = !!def.boss;
@@ -13650,7 +13730,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     } catch (_) {
     }
   };
-  document.addEventListener("pointerdown", goFullscreen, { once: true });
+  var IS_TOUCH = (navigator.maxTouchPoints || 0) > 0 || matchMedia("(pointer: coarse)").matches;
+  if (IS_TOUCH && window.innerWidth < 1200) {
+    document.addEventListener("pointerdown", goFullscreen, { once: true });
+  }
   document.addEventListener("fullscreenchange", () => setTimeout(fitCanvas, 120));
   document.addEventListener("webkitfullscreenchange", () => setTimeout(fitCanvas, 120));
   window.addEventListener("resize", fitCanvas);
@@ -13883,6 +13966,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       }
       done = true;
       s.fx.tornado(s.player.x, s.player.y + 10, 5);
+      s.fx.crack(s.player.x, s.player.y + 26);
       setTimeout(() => {
         window.__stepOff = true;
       }, 130);

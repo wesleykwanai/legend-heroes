@@ -189,7 +189,18 @@ export class GameScene extends Phaser.Scene {
     // ★ 音效：All Might 技能太密 → 整體 30%，且完全不播擊殺音
     try {
       sfx.setJob(this.jobKey);
+      // ★ 難度旋鈕：預設 hard（用戶反映第一玩就撐完 5 分鐘）。?diff=easy|normal|hard 可即時切換。
+      //   All Might 係用戶專用角色，另外乘 MIGHT_EASE 放淡，唔受難度影響。
+      const DQ = { easy: { hp: 0.8, atk: 0.8, spd: 0.95 }, normal: { hp: 1, atk: 1, spd: 1 }, hard: { hp: 1.4, atk: 1.25, spd: 1.07 } };
+      const dq = (new URLSearchParams(location.search).get('diff') || 'hard').toLowerCase();
+      this.diff = DQ[dq] || DQ.hard;
+      this.ease = this.jobKey === 'gm_might' ? 0.5 : 1;
       sfx.setScale(this.jobKey === 'gm_might' ? 0.3 : 1);
+      // ★ 入場曲 allmight.mp3 還在播時，SMASH 台詞要排到它播完之後
+      const au = window.__GM_UNLOCK_AUDIO;
+      if (this.jobKey === 'gm_might' && au && !au.ended) {
+        sfx.holdSmash(Math.max(0, (au.duration || 0) - (au.currentTime || 0)) + 0.15);
+      }
       sfx.setNoKill(false);   // 擊殺音已還原，不再對 All Might 靜音
     } catch (_) { /* 音效不可弄髒開局 */ }
     // ★ 音效總音量：All Might 技能太密，整體壓到 45%（音樂不受影響）
@@ -703,8 +714,13 @@ export class GameScene extends Phaser.Scene {
     if (this.jobKey === 'gm_might') {
       if (!this._fxGate || this.time.now - this._fxGate > 240) {
         this._fxGate = this.time.now;
-        this.fx.tornado(this.player.x, this.player.y + 10, 5);
-        sfx.tornado();
+        // 兩種地面效果隨機出一種：一圈龍捲風，或者腳下地裂（原本兩者都有，後來只剩龍捲風）
+        if (Math.random() < 0.5) {
+          this.fx.tornado(this.player.x, this.player.y + 10, 5);
+          sfx.tornado();
+        } else {
+          this.fx.crack(this.player.x, this.player.y + 26);
+        }
       }
       return;
     }
@@ -860,12 +876,12 @@ export class GameScene extends Phaser.Scene {
     // ★ 貼圖變了，高度也變了 → 碰撞圓要重新貼在腳底，唔可以置中
     spr.body.setCircle(def.r, spr.width / 2 - def.r, spr.height - def.r);
     spr.hpR = def.r;
-    spr.speedBase = def.speed * (1 + RUN.spdPerMin * min);
+    spr.speedBase = def.speed * (1 + RUN.spdPerMin * min) * this.diff.spd * this.ease;
     // 隱藏式難度：學生答題吃力就放淡、順手就加濃（唔會顯示任何提示）
     const pace = 1 + DDA.pace * learn.momentum();
     // ★ VS 公式：時間因子 × 等級因子。單靠時間永遠追不上玩家的乘算成長。
-    spr.maxHp = def.hp * (1 + RUN.hpPerMin * min * pace) * (1 + RUN.hpPerLevel * this.level);
-    spr.atk = def.atk * (1 + RUN.atkPerMin * min * pace);   // ★ pace 要算進攻擊力，唔好被下一行蓋掉
+    spr.maxHp = def.hp * (1 + RUN.hpPerMin * min * pace) * (1 + RUN.hpPerLevel * this.level) * this.diff.hp * this.ease;
+    spr.atk = def.atk * (1 + RUN.atkPerMin * min * pace) * this.diff.atk * this.ease;   // ★ pace 要算進攻擊力，唔好被下一行蓋掉
     spr.hp = spr.maxHp;
     spr.xp = def.xp;
     spr.isBoss = !!def.boss;

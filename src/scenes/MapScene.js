@@ -1,6 +1,6 @@
 import { FONT, btn, center, uiScale } from '../ui/widgets.js';
 import { MAPS } from '../data/maps.js';
-import { getBank } from '../systems/bank.js';
+import { getBank, MAP_BANK, GRADE_LABEL } from '../systems/bank.js';
 import { DW, DH } from '../ui/design.js';
 
 const UI = 1280, UIH = 720;
@@ -116,7 +116,7 @@ export class MapScene extends Phaser.Scene {
         fontFamily: FONT, fontSize: '18px', color: '#a9bcdd', align: 'center',
       }).setOrigin(0.5);
 
-      const count = tight ? null : this.add.text(W / 2 - 18, -H / 2 + 22, getBank(m.id).list.length + ' 題', {
+      const count = tight ? null : this.add.text(W / 2 - 18, -H / 2 + 22, (GRADE_LABEL[MAP_BANK[m.id]] || '') + ' · ' + getBank(m.id).list.length + ' 題', {
         fontFamily: FONT, fontSize: '16px', color: '#6d80a8',
       }).setOrigin(1, 0.5);   // 貼卡片右上角（色帶內），唔再擠在第 4 行
 

@@ -27,6 +27,13 @@ const GAP = [2, 3, 6, 12, 24];   // box 0..4：相隔幾多次出題機會就再
 
 let cache = null;
 
+// ★ 一局之內唔可以重複出題：用一個「本局已出過」集合。
+//   300 條題目抽 10 次本來都唔應該撞（生日悖論下約 15%），但如果地圖只用某一單元
+//   （例如只得 12 條），隨機抽就一定會撞。這個集合把「本局重複」直接歸零。
+const runSeen = new Set();
+export function beginRun() { runSeen.clear(); }
+export function runSeenSet() { return runSeen; }
+
 function blank() { return { served: 0, items: {} }; }
 
 function read() {
@@ -83,6 +90,10 @@ export const learn = {
       if (hard.length) pool = hard;
     }
 
+    // 本局未出過的題優先；全部出過才回收（避免長局冇題）
+    const unseen = pool.filter(q => !runSeen.has(q.id));
+    if (unseen.length) pool = unseen;
+
     const due = [], fresh = [], rest = [];
     for (const q of pool) {
       const r = st.items[q.id];
@@ -110,10 +121,14 @@ export const learn = {
     return rand(rest.length ? rest : pool);         // 全部剛問過，隨機
   },
 
+  // 只把那條題目標記為「本局已用」，不改動學習統計
+  reserve(id) { if (id) runSeen.add(id); },
+
   // 記錄一次作答（correct = true/false）
   record(id, correct) {
     const st = me();
     st.served++;
+    runSeen.add(id);
     const r = st.items[id] || (st.items[id] = { box: 0, ok: 0, no: 0, streak: 0, lastAt: 0 });
     r.lastAt = st.served;
     if (correct) {

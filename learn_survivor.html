@@ -8415,6 +8415,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   var KEY3 = "learn_survivor_progress_v1";
   var GAP = [2, 3, 6, 12, 24];
   var cache = null;
+  var runSeen = /* @__PURE__ */ new Set();
+  function beginRun() {
+    runSeen.clear();
+  }
+  function runSeenSet() {
+    return runSeen;
+  }
   function blank() {
     return { served: 0, items: {} };
   }
@@ -8476,6 +8483,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         const hard = pool.filter((q2) => (q2.lv || 1) >= 2);
         if (hard.length) pool = hard;
       }
+      const unseen = pool.filter((q2) => !runSeen.has(q2.id));
+      if (unseen.length) pool = unseen;
       const due = [], fresh = [], rest = [];
       for (const q2 of pool) {
         const r = st.items[q2.id];
@@ -8500,10 +8509,15 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       if (fresh.length) return rand(fresh);
       return rand(rest.length ? rest : pool);
     },
+    // 只把那條題目標記為「本局已用」，不改動學習統計
+    reserve(id) {
+      if (id) runSeen.add(id);
+    },
     // 記錄一次作答（correct = true/false）
     record(id, correct) {
       const st = me();
       st.served++;
+      runSeen.add(id);
       const r = st.items[id] || (st.items[id] = { box: 0, ok: 0, no: 0, streak: 0, lastAt: 0 });
       r.lastAt = st.served;
       if (correct) {
@@ -10791,6 +10805,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.rng = makeRng(this.seed);
       this.running = true;
       this.paused = false;
+      beginRun();
       this.elapsed = 0;
       this.formCounter = 0;
       this.ms = 0;
@@ -13046,7 +13061,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.idx = 0;
       this.ok = 0;
       const bank = currentBank();
-      const pool = (bank && bank.list || []).slice();
+      const all = (bank && bank.list || []).slice();
+      const seen = runSeenSet();
+      const fresh = all.filter((q2) => !seen.has(q2.id));
+      const pool = fresh.length >= 5 ? fresh : all;
       for (let i = pool.length - 1; i > 0; i--) {
         const j = Math.random() * (i + 1) | 0;
         [pool[i], pool[j]] = [pool[j], pool[i]];

@@ -6,7 +6,7 @@
 //   ③ 有「放棄」出口 → 唔會強迫小朋友答題，答不出也可以結束
 //   ④ 題目照樣寫入錯題簿（learn.record）→ 復活用的題也是有效練習
 import { FONT, btn, dim, center, uiScale } from '../ui/widgets.js';
-import { currentBank, learn } from '../systems/learning.js';
+import { currentBank, learn, runSeenSet } from '../systems/learning.js';
 import { REVIVE } from '../data/config.js';
 import { sfx } from '../systems/sfx.js';
 import { hud } from '../ui/hud.js';
@@ -23,7 +23,11 @@ export class ReviveScene extends Phaser.Scene {
 
     // 抽 5 條互不重複的題目（唔用 learn.pick，避免一次抽多題打亂間隔重複的排程計數）
     const bank = currentBank();
-    const pool = ((bank && bank.list) || []).slice();
+    const all = ((bank && bank.list) || []).slice();
+    const seen = runSeenSet();
+    // 先只用本局未出過的題；真的不夠（例如地圖題庫很小）才退回全部
+    const fresh = all.filter(q => !seen.has(q.id));
+    const pool = (fresh.length >= 5 ? fresh : all);
     for (let i = pool.length - 1; i > 0; i--) {
       const j = (Math.random() * (i + 1)) | 0;
       [pool[i], pool[j]] = [pool[j], pool[i]];

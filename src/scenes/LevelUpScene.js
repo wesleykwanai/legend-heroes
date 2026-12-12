@@ -2,7 +2,7 @@ import { FONT, dim, center, btn, uiScale } from '../ui/widgets.js';
 import { SKILLS, rollChoices } from '../data/skills.js';
 import { sfx } from '../systems/sfx.js';
 import { hud } from '../ui/hud.js';
-import { currentBank } from '../systems/learning.js';
+import { currentBank, learn } from '../systems/learning.js';
 import { load, spendTicket } from '../save.js';
 
 const UI = 1280, UIH = 720;
@@ -41,7 +41,14 @@ function wordChallenge(a) {
   const list = (baak && baak.list) || [];
   if (list.length < a) return null;
 
-  const q = list[Math.floor(Math.random() * list.length)];
+  // ★ 用 learn.pick()：同一局內不會重複、並會跟間隔重複與難度調整。
+  //   舊版直接 Math.random() 抽 → 300 條都一樣會撞，而且完全繞過去重機制。
+  let q = null;
+  for (let t = 0; t < 8; t++) {
+    const cand = learn.pick();
+    if (cand && Array.isArray(cand.a) && cand.a.length >= a && cand.k != null) { q = cand; break; }
+  }
+  if (!q) q = list[Math.floor(Math.random() * list.length)];
   if (!q || !Array.isArray(q.a) || q.a.length < a || q.k == null) return null;
 
   const opts = q.a.map((text, i) => ({ text, correct: i === q.k }));
@@ -49,6 +56,7 @@ function wordChallenge(a) {
     const j = Math.floor(Math.random() * (i + 1));
     [opts[i], opts[j]] = [opts[j], opts[i]];
   }
+  learn.reserve(q.id);           // 只標記本局已用，不改動學習統計
   return { prompt: q.q, options: opts.slice(0, a) };
 }
 

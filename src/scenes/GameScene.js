@@ -2,7 +2,7 @@ import { WORLD, RUN, PLAYER, XP, DMG, THEME } from '../data/config.js';
 import { JOBS } from '../data/jobs.js';
 import { getMap } from '../data/maps.js';
 import { getForm } from '../data/forms.js';
-import { learn, setBank } from '../systems/learning.js';
+import { learn, setBank, beginRun } from '../systems/learning.js';
 import { ENEMIES } from '../data/enemies.js';
 import { SKILLS, rollChoices } from '../data/skills.js';
 import { PROMOTE, CLASSES } from '../data/classes.js';
@@ -113,6 +113,7 @@ export class GameScene extends Phaser.Scene {
     // ── 執行狀態 ──
     this.running = true;
     this.paused = false;
+    beginRun();   // 本局題目去重歸零
     this.elapsed = 0;      // 秒
     this.formCounter = 0;  // 形態技能計數器（每 N 下觸發）
     this.ms = 0;           // 毫秒（自管時鐘，唔受 scene pause 影響）

@@ -305,8 +305,12 @@ export class GameScene extends Phaser.Scene {
     // 目標視野：1100×620 世界像素。桌面大螢幕可以放大，窄手機必須縮細，
     // 否則 390px 闊的手機只看到 390 個世界像素——怪一出來就已經貼到身。
     // 只走固定級距，不任意取整：像素風在 0.5 / 1 / 2 倍最清，其餘保留中間檔避免大幅跳變。
-    const w = DW, h = DH;   // 設計單位（高恆為 720）
-    const raw = Math.min(w / 1100, h / 620);
+    // ★ 目標視野（世界單位）跟畫布的 CSS 寬度走：
+    //   大螢幕 1100、中螢幕 900、手機 700 → 手機上主角同怪物都會放大約 1.5 倍。
+    //   實機（Android 980×297、dpr 2.6）之前固定 1100，主角只有 15 CSS px，細到睇唔清。
+    const cssW = (window.__fit && window.__fit.css && window.__fit.css[0]) || DW;
+    const target = cssW >= 1050 ? 1100 : cssW >= 780 ? 900 : 700;
+    const raw = DW / target;
     const LADDER = [0.5, 0.75, 1, 1.5, 2, 3, 4];
     let z = LADDER[0];
     for (const s of LADDER) if (s <= raw + 0.001) z = s;

@@ -180,7 +180,9 @@ const fitCanvas = () => {
   const q = new URLSearchParams(location.search).get('fit');
   const act = window.game && window.game.scene && window.game.scene.getScenes(true)[0];
   const inGame = !!(act && act.scene && act.scene.key === 'Game');
-  const FILL = q === 'fill' || (q !== 'exact' && inGame);
+  // 實機數據（Android 橫向）：viewport 980×297 = 3.3:1。填滿會裁走 46% 世界高度，
+  // 玩家看不到上下敵人 —— 所以預設回復完整顯示；想試填滿就加 ?fit=fill。
+  const FILL = q === 'fill';
   const k = FILL ? Math.max(vw / DW, vh / DH) : Math.min(vw / DW, vh / DH);
   const cw = Math.round(DW * k), ch = Math.round(DH * k);
   const c = window.game.canvas;
@@ -254,7 +256,7 @@ if (location.search.includes('diag')) {
 // 任何一步次序或時機錯（尤其是開機階段）就會被切；整套刪掉。
 const updateDomScale = () => {
   const w = window.innerWidth || DW, h = window.innerHeight || DH;
-  const ui = Math.max(0.72, Math.min(1.15, Math.min(w / DW, h / DH)));
+  const ui = Math.max(0.85, Math.min(1.15, Math.min(w / DW, h / DH)));   // 手機上 HUD／按鈕唔好縮得太細
   document.documentElement.style.setProperty('--ui', ui.toFixed(3));
   window.__fit = {
     w, h,

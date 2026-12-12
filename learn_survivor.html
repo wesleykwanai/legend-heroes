@@ -10953,8 +10953,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       hud.update(this.hudData());
     }
     fitCamera() {
-      const w = DW, h = DH;
-      const raw = Math.min(w / 1100, h / 620);
+      const cssW = window.__fit && window.__fit.css && window.__fit.css[0] || DW;
+      const target = cssW >= 1050 ? 1100 : cssW >= 780 ? 900 : 700;
+      const raw = DW / target;
       const LADDER = [0.5, 0.75, 1, 1.5, 2, 3, 4];
       let z = LADDER[0];
       for (const s of LADDER) if (s <= raw + 1e-3) z = s;
@@ -13614,7 +13615,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     const q2 = new URLSearchParams(location.search).get("fit");
     const act = window.game && window.game.scene && window.game.scene.getScenes(true)[0];
     const inGame = !!(act && act.scene && act.scene.key === "Game");
-    const FILL = q2 === "fill" || q2 !== "exact" && inGame;
+    const FILL = q2 === "fill";
     const k = FILL ? Math.max(vw / DW, vh / DH) : Math.min(vw / DW, vh / DH);
     const cw = Math.round(DW * k), ch = Math.round(DH * k);
     const c = window.game.canvas;
@@ -13679,7 +13680,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   }
   var updateDomScale = () => {
     const w = window.innerWidth || DW, h = window.innerHeight || DH;
-    const ui = Math.max(0.72, Math.min(1.15, Math.min(w / DW, h / DH)));
+    const ui = Math.max(0.85, Math.min(1.15, Math.min(w / DW, h / DH)));
     document.documentElement.style.setProperty("--ui", ui.toFixed(3));
     window.__fit = {
       w,

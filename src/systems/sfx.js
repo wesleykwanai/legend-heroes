@@ -159,7 +159,7 @@ const JOB_SAMPLE = {
 
 const bufCache = new Map();
 let smashSrc = null;        // All Might SMASH 正在播的那一條（要接住，否則會被 GC）
-let smashQueued = false;    // 正在播時又觸發 → 排隊，播完這句再播下一句（不中斷）
+let smashFree = 0;          // 下一句最早可以開始的 audio clock 時間（秒）
 let jobScale = 1;           // 角色音量係數（All Might 0.3：他的技能太密）
 let curJob = '';            // 當前角色 key：以下所有「收緊」只對 gm_might 生效
 const isMight = () => curJob === 'gm_might';
@@ -303,23 +303,23 @@ export const sfx = {
       if (!alt) return false;
       pick = alt; buf = bufCache.get(alt);
     }
-    if (smashSrc) { smashQueued = true; return false; }   // 排隊：播完手上這句才播下一句
+    // ★ 用排程時間軸：每句都由 ctx.currentTime 起算，排在上句播完之後才開始。
+    //   舊版靠 onended 接力 —— 手機省電／切換音效裝置時 onended 偶爾不觸發，
+    //   結果「一句冇播完就冇下一句」。時間軸排程不需要任何 callback。
+    const now = c.currentTime;
+    const startAt = Math.max(now + 0.02, smashFree);
+    const left = buf.duration - LINES[pick].off;
+    if (startAt - now > 6) return false;          // 積壓超過 6 秒就丟棄，避免連環播
     try {
       const src = c.createBufferSource();
       src.buffer = buf;
       const g = c.createGain();
       g.gain.value = LINES[pick].gain;
       src.connect(g).connect(c.destination);
-      src.onended = () => {
-        if (smashSrc === src) smashSrc = null;
-        // ★ 一句播完整才接下一句：台詞永不被我剪斷
-        if (smashQueued) { smashQueued = false; setTimeout(() => this.smash(), 60); }
-      };
-      // ★ 原檔前 0.5 秒是靜音、3.5 秒後是空尾巴（實測 RMS）→ 由 0.5 秒開始、只取 3 秒，
-      //   否則每次攻擊都要等半秒才聽到聲音。
-      // 實測：Detroit 第一個響音在 0.53s（前面全靜音）；USoS 由 0.00s 就開始 → 不可以剪頭
-      src.start(c.currentTime, LINES[pick].off);   // 由 off 播到檔尾，不剪斷
-      smashSrc = src;      // ★ 接住它，否則播到一半可能被 GC 收走（過往教訓）
+      src.start(startAt, LINES[pick].off);        // 由 off 播到檔尾，不剪斷
+      smashFree = startAt + left;                 // 這句獨佔到播完為止
+      smashSrc = src;
+      src.onended = () => { if (smashSrc === src) smashSrc = null; };
       return true;
     } catch (_) { return false; }
   },

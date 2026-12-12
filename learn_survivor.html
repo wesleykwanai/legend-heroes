@@ -334,7 +334,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   };
   var bufCache = /* @__PURE__ */ new Map();
   var smashSrc = null;
-  var smashQueued = false;
+  var smashFree = 0;
   var jobScale = 1;
   var curJob = "";
   var isMight = () => curJob === "gm_might";
@@ -464,25 +464,22 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         pick2 = alt;
         buf = bufCache.get(alt);
       }
-      if (smashSrc) {
-        smashQueued = true;
-        return false;
-      }
+      const now = c.currentTime;
+      const startAt = Math.max(now + 0.02, smashFree);
+      const left = buf.duration - LINES[pick2].off;
+      if (startAt - now > 6) return false;
       try {
         const src = c.createBufferSource();
         src.buffer = buf;
         const g = c.createGain();
         g.gain.value = LINES[pick2].gain;
         src.connect(g).connect(c.destination);
+        src.start(startAt, LINES[pick2].off);
+        smashFree = startAt + left;
+        smashSrc = src;
         src.onended = () => {
           if (smashSrc === src) smashSrc = null;
-          if (smashQueued) {
-            smashQueued = false;
-            setTimeout(() => this.smash(), 60);
-          }
         };
-        src.start(c.currentTime, LINES[pick2].off);
-        smashSrc = src;
         return true;
       } catch (_) {
         return false;
@@ -13554,6 +13551,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       }
       const cam = scene.cameras && scene.cameras.main;
       if (!cam) return;
+      setTimeout(() => {
+        if (window.fitCanvas) window.fitCanvas();
+      }, 0);
       if (scene.scene.key === "Game") {
         if (scene.fitCamera) scene.fitCamera();
         return;
@@ -13611,7 +13611,11 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     const vv = window.visualViewport;
     const vw = Math.max(1, Math.round(vv ? vv.width : window.innerWidth));
     const vh = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
-    const k = Math.min(vw / DW, vh / DH);
+    const q2 = new URLSearchParams(location.search).get("fit");
+    const act = window.game && window.game.scene && window.game.scene.getScenes(true)[0];
+    const inGame = !!(act && act.scene && act.scene.key === "Game");
+    const FILL = q2 === "fill" || q2 !== "exact" && inGame;
+    const k = FILL ? Math.max(vw / DW, vh / DH) : Math.min(vw / DW, vh / DH);
     const cw = Math.round(DW * k), ch = Math.round(DH * k);
     const c = window.game.canvas;
     if (!c) return;
@@ -13624,6 +13628,30 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   };
   window.fitCanvas = fitCanvas;
   fitCanvas();
+  var fsTried = false;
+  var goFullscreen = () => {
+    if (fsTried) return;
+    fsTried = true;
+    try {
+      const el = document.documentElement;
+      const rq = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (rq) {
+        const p = rq.call(el);
+        if (p && p.then) p.then(() => {
+          try {
+            if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape");
+          } catch (_) {
+          }
+          setTimeout(fitCanvas, 120);
+        }).catch(() => {
+        });
+      }
+    } catch (_) {
+    }
+  };
+  document.addEventListener("pointerdown", goFullscreen, { once: true });
+  document.addEventListener("fullscreenchange", () => setTimeout(fitCanvas, 120));
+  document.addEventListener("webkitfullscreenchange", () => setTimeout(fitCanvas, 120));
   window.addEventListener("resize", fitCanvas);
   window.addEventListener("orientationchange", () => setTimeout(fitCanvas, 150));
   if (window.visualViewport) window.visualViewport.addEventListener("resize", fitCanvas);

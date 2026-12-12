@@ -108,6 +108,8 @@ Phaser.Scenes.SceneManager.prototype.create = function (scene) {
     }
     const cam = scene.cameras && scene.cameras.main;
     if (!cam) return;
+    // 每次換場景重新算畫布尺寸（遊戲中會切到「填滿」模式）
+    setTimeout(() => { if (window.fitCanvas) window.fitCanvas(); }, 0);
     if (scene.scene.key === 'Game') { if (scene.fitCamera) scene.fitCamera(); return; }
     cam.setSize(scene.scale.width, scene.scale.height);
     cam.setZoom(OS);
@@ -172,7 +174,14 @@ const fitCanvas = () => {
   const vv = window.visualViewport;
   const vw = Math.max(1, Math.round(vv ? vv.width : window.innerWidth));
   const vh = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
-  const k = Math.min(vw / DW, vh / DH);
+  // 預設：完整顯示（等比塞入，可能有黑邊）
+  // ?fit=fill：放大到填滿整個畫面（畫面邊緣會被裁走，但字最大）
+  // 選單頁：完整顯示（版面不會被裁）；遊戲中：填滿（HUD 是 DOM，裁不到 HUD）
+  const q = new URLSearchParams(location.search).get('fit');
+  const act = window.game && window.game.scene && window.game.scene.getScenes(true)[0];
+  const inGame = !!(act && act.scene && act.scene.key === 'Game');
+  const FILL = q === 'fill' || (q !== 'exact' && inGame);
+  const k = FILL ? Math.max(vw / DW, vh / DH) : Math.min(vw / DW, vh / DH);
   const cw = Math.round(DW * k), ch = Math.round(DH * k);
   const c = window.game.canvas;
   if (!c) return;
@@ -185,6 +194,28 @@ const fitCanvas = () => {
 };
 window.fitCanvas = fitCanvas;
 fitCanvas();
+
+// ── 全螢幕：手機橫向時瀏覽器工具列佔掉 1/3 高度，全螢幕後可大 25–30% ──
+// 必須在「用戶手勢」內呼叫，所以綁在第一次點擊。
+let fsTried = false;
+const goFullscreen = () => {
+  if (fsTried) return;
+  fsTried = true;
+  try {
+    const el = document.documentElement;
+    const rq = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (rq) {
+      const p = rq.call(el);
+      if (p && p.then) p.then(() => {
+        try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape'); } catch (_) {}
+        setTimeout(fitCanvas, 120);
+      }).catch(() => {});
+    }
+  } catch (_) { /* 桌面／不支援就算了 */ }
+};
+document.addEventListener('pointerdown', goFullscreen, { once: true });
+document.addEventListener('fullscreenchange', () => setTimeout(fitCanvas, 120));
+document.addEventListener('webkitfullscreenchange', () => setTimeout(fitCanvas, 120));
 window.addEventListener('resize', fitCanvas);
 window.addEventListener('orientationchange', () => setTimeout(fitCanvas, 150));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fitCanvas);

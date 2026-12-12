@@ -130,7 +130,7 @@ window.game = new Phaser.Game({
   scale: {
     // ★ 由 Phaser 自己揾最適合的解析度：設計高度固定 720，寬度跟視窗比例，
     //   FIT 會把畫布等比縮放至剛好填滿視窗（寬高縮放比相同，所以冇黑邊、冇拉伸）。
-    mode: Phaser.Scale.FIT,
+    mode: Phaser.Scale.NONE,   // ★ 自己計尺寸（見下面 fitCanvas），不用 Phaser 量父容器
     autoCenter: Phaser.Scale.CENTER_BOTH,
     // expandParent 會令 Phaser 用畫布尺寸去改父容器，再影響下一次計算 → 尺寸會越縮越細。
     // 父容器 #game 已經是視窗大小，不需要它去動。
@@ -161,6 +161,60 @@ window.game = new Phaser.Game({
 // pixelArt:true 令 Phaser 加上 image-rendering:pixelated，結果文字全部變成鋸齒。
 // 貼圖是 1:1 繪製，改成 auto 只影響最終 blit，像素圖不會模糊，字則變平滑。
 if (window.game.canvas) window.game.canvas.style.imageRendering = 'auto';
+
+// ── 畫布尺寸：自己算，不信 Phaser 對父容器的量測 ─────────────
+// 症狀（Android 實機）：遊戲只佔畫面中間一小塊，左右大量空位；有時畫布比視窗更闊。
+// 根因：Scale.FIT 用「父容器量到的尺寸」做等比縮放，而手機瀏覽器在網址欄伸縮、
+//       轉向、首次佈局時父容器的量測會停留在舊值（headless 亦測到同一現象：
+//       window 800×365 但 FIT 算出只有 474×267）。
+// 現在改為直接讀 visualViewport（無則 innerWidth/Height），等比算出畫布 CSS 尺寸並置中。
+const fitCanvas = () => {
+  const vv = window.visualViewport;
+  const vw = Math.max(1, Math.round(vv ? vv.width : window.innerWidth));
+  const vh = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
+  const k = Math.min(vw / DW, vh / DH);
+  const cw = Math.round(DW * k), ch = Math.round(DH * k);
+  const c = window.game.canvas;
+  if (!c) return;
+  c.style.display = 'block';
+  c.style.width = cw + 'px';
+  c.style.height = ch + 'px';
+  c.style.marginLeft = Math.round((vw - cw) / 2) + 'px';
+  c.style.marginTop = Math.round((vh - ch) / 2) + 'px';
+  window.__fit = { vw, vh, css: [cw, ch], k: +k.toFixed(4) };
+};
+window.fitCanvas = fitCanvas;
+fitCanvas();
+window.addEventListener('resize', fitCanvas);
+window.addEventListener('orientationchange', () => setTimeout(fitCanvas, 150));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fitCanvas);
+// 手機瀏覽器（Android Chrome）在網址欄收合、轉向、進入全螢幕時，尺寸會遲 0.3–1.5 秒才穩定。
+// 開機後補做幾次，否則會沿用第一次量到的舊尺寸。
+[60, 200, 500, 1000, 1800, 3000].forEach(t => setTimeout(fitCanvas, t));
+
+// ── ?diag=1：把實際量到的尺寸印在畫面上（實機排查用）──────────
+if (location.search.includes('diag')) {
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:0;bottom:0;z-index:99999;background:#000c;color:#9fe;'
+    + 'font:16px/1.5 ui-monospace,monospace;padding:8px 10px;white-space:pre;pointer-events:none';
+  document.body.appendChild(d);
+  const paint = () => {
+    const vv = window.visualViewport;
+    d.textContent = [
+      `innerW×H  = ${window.innerWidth} × ${window.innerHeight}`,
+      `visualVP  = ${vv ? Math.round(vv.width) + ' × ' + Math.round(vv.height) : 'n/a'}`,
+      `dpr       = ${window.devicePixelRatio}`,
+      `canvas css= ${window.game.canvas.style.width} × ${window.game.canvas.style.height}`,
+      `canvas buf= ${window.game.canvas.width} × ${window.game.canvas.height}`,
+      `OS        = ${OS}`,
+      `screen    = ${screen.width} × ${screen.height}`,
+    ].join('\n');
+  };
+  paint();
+  window.addEventListener('resize', paint);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', paint);
+  setInterval(paint, 800);
+}
 
 // ── 縮放：完全交給 Phaser Scale.FIT ───────────────────────
 // 設計空間永遠 1280×720；FIT 負責等比縮放＋置中，畫布永遠不會超出視窗，

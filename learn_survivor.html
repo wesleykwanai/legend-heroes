@@ -10284,6 +10284,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   function mightSmash(scene, x, y) {
     if (!scene || !scene.time) return false;
     if (scene.time.now < nextAt) return false;
+    if (sfx.smashBusy()) return false;
     if (Math.random() > CHANCE) return false;
     const key = KEYS[Math.random() * KEYS.length | 0];
     if (!scene.textures.exists(key)) return false;

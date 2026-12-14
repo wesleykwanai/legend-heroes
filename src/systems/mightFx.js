@@ -33,6 +33,8 @@ export function loadMightFx(scene) {
 export function mightSmash(scene, x, y) {
   if (!scene || !scene.time) return false;
   if (scene.time.now < nextAt) return false;
+  // ★ 台詞仲未講完（USoS 有 8 秒）→ 這一輪唔出字。字同聲永远一起出現，一句接一句。
+  if (sfx.smashBusy()) return false;
   if (Math.random() > CHANCE) return false;
 
   const key = KEYS[(Math.random() * KEYS.length) | 0];

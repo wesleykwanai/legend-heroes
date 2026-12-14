@@ -65,6 +65,11 @@
  #hud #share:active{background:rgba(40,60,100,.9)}
 
  /* 靜音鍵（課室必備：老師一聲就可以全靜）*/
+ #hud #leave{position:absolute;right:76px;bottom:80px;width:52px;height:52px;border-radius:14px;
+    background:rgba(10,16,32,.78);border:1px solid rgba(255,255,255,.22);color:#eaf1ff;
+    font-size:14px;font-weight:800;letter-spacing:1px;cursor:pointer;pointer-events:auto}
+ #hud #leave:active{background:rgba(90,40,60,.9)}
+ #hud #leave.armed{background:rgba(140,50,70,.95);border-color:#ff8fa6}
  #hud #mute{position:absolute;right:76px;bottom:16px;width:52px;height:52px;border-radius:14px;
  background:rgba(10,16,32,.78);border:1px solid rgba(255,255,255,.22);color:#9fd8ff;
  font-size:20px;line-height:1;cursor:pointer;pointer-events:auto}
@@ -161,6 +166,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     <button id="share" title="分享進度連結（換機／換瀏覽器時用）">⤴</button>
  <button id="mute" title="開／關聲音">🔊</button>
 <button id="pause">II</button>
+<button id="leave" title="離開遊戲">離開</button>
     <div id="msg"></div>
 <div id="combo"></div>
   </div>
@@ -458,8 +464,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         //   如果由 0 秒播，等於播了最細聲的一段 → 聽起來像冇聲，這就是之前「太細聲」的真因。
         might_smash: { off: 0.5, gain: 0.32 },
         // Detroit SMASH   RMS −14.6dB
-        might_usos: { off: 5, gain: 0.45 },
-        // United States   最響 5.5s（−12dB）
+        might_usos: { off: 0, gain: 0.45 },
+        // United States — 由頭播（用戶要求）
         might_carolina: { off: 0.5, gain: 0.52 }
         // Carolina Smash  RMS −18.9dB
       };
@@ -10977,6 +10983,27 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.chests = new Chests(this);
       this.input.keyboard.on("keydown-ESC", () => this.togglePause());
       document.getElementById("pause").onclick = () => this.togglePause();
+      const lv = document.getElementById("leave");
+      if (lv) {
+        lv.textContent = "\u96E2\u958B";
+        lv.classList.remove("armed");
+        let armed = 0;
+        lv.onclick = () => {
+          if (Date.now() - armed < 3e3) {
+            this.quitToTitle();
+            return;
+          }
+          armed = Date.now();
+          lv.textContent = "\u78BA\u5B9A?";
+          lv.classList.add("armed");
+          this.time.delayedCall(3e3, () => {
+            if (lv) {
+              lv.textContent = "\u96E2\u958B";
+              lv.classList.remove("armed");
+            }
+          });
+        };
+      }
       this.spawner = new Spawner(this);
       this.fitCamera();
       this.scale.on("resize", this.fitCamera, this);
@@ -12065,6 +12092,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.stick.show();
       this.fissures.refill();
       this.checkPending();
+    }
+    quitToTitle() {
+      this.running = false;
+      this.player.setVelocity(0, 0);
+      this.stick.hide();
+      this.scene.stop("Game");
+      this.scene.start("Title");
     }
     togglePause() {
       if (!this.running) return;
@@ -13727,31 +13761,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   };
   window.fitCanvas = fitCanvas;
   fitCanvas();
-  var fsTried = false;
-  var goFullscreen = () => {
-    if (fsTried) return;
-    fsTried = true;
-    try {
-      const el = document.documentElement;
-      const rq = el.requestFullscreen || el.webkitRequestFullscreen;
-      if (rq) {
-        const p = rq.call(el);
-        if (p && p.then) p.then(() => {
-          try {
-            if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape");
-          } catch (_) {
-          }
-          setTimeout(fitCanvas, 120);
-        }).catch(() => {
-        });
-      }
-    } catch (_) {
-    }
-  };
-  var IS_TOUCH = (navigator.maxTouchPoints || 0) > 0 || matchMedia("(pointer: coarse)").matches;
-  if (IS_TOUCH && window.innerWidth < 1200) {
-    document.addEventListener("pointerdown", goFullscreen, { once: true });
-  }
   document.addEventListener("fullscreenchange", () => setTimeout(fitCanvas, 120));
   document.addEventListener("webkitfullscreenchange", () => setTimeout(fitCanvas, 120));
   window.addEventListener("resize", fitCanvas);

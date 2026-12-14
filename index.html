@@ -65,6 +65,11 @@
  #hud #share:active{background:rgba(40,60,100,.9)}
 
  /* 靜音鍵（課室必備：老師一聲就可以全靜）*/
+ #hud #leave{position:absolute;right:76px;bottom:80px;width:52px;height:52px;border-radius:14px;
+    background:rgba(10,16,32,.78);border:1px solid rgba(255,255,255,.22);color:#eaf1ff;
+    font-size:14px;font-weight:800;letter-spacing:1px;cursor:pointer;pointer-events:auto}
+ #hud #leave:active{background:rgba(90,40,60,.9)}
+ #hud #leave.armed{background:rgba(140,50,70,.95);border-color:#ff8fa6}
  #hud #mute{position:absolute;right:76px;bottom:16px;width:52px;height:52px;border-radius:14px;
  background:rgba(10,16,32,.78);border:1px solid rgba(255,255,255,.22);color:#9fd8ff;
  font-size:20px;line-height:1;cursor:pointer;pointer-events:auto}
@@ -161,6 +166,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     <button id="share" title="分享進度連結（換機／換瀏覽器時用）">⤴</button>
  <button id="mute" title="開／關聲音">🔊</button>
 <button id="pause">II</button>
+<button id="leave" title="離開遊戲">離開</button>
     <div id="msg"></div>
 <div id="combo"></div>
   </div>
@@ -174,6 +180,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     window.addEventListener('unhandledrejection', e => window.__errs.push('promise: ' + String(e.reason)));
   </script>
   <script src="assets/phaser.min.js"></script>
-  <script defer src="assets/app.js?v=210"></script>
+  <script defer src="assets/app.js?v=211"></script>
 </body>
 </html>

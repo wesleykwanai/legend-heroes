@@ -243,6 +243,20 @@ export class GameScene extends Phaser.Scene {
     this.chests = new Chests(this);
     this.input.keyboard.on('keydown-ESC', () => this.togglePause());
     document.getElementById('pause').onclick = () => this.togglePause();
+    // 離開：不用先叫暫停。第一次點變成「確定?」，3 秒内再點才真的走。
+    const lv = document.getElementById('leave');
+    if (lv) {
+      lv.textContent = '離開'; lv.classList.remove('armed');
+      let armed = 0;
+      lv.onclick = () => {
+        if (Date.now() - armed < 3000) { this.quitToTitle(); return; }
+        armed = Date.now();
+        lv.textContent = '確定?'; lv.classList.add('armed');
+        this.time.delayedCall(3000, () => {
+          if (lv) { lv.textContent = '離開'; lv.classList.remove('armed'); }
+        });
+      };
+    }
 
     // ── 出怪 ──
     this.spawner = new Spawner(this);
@@ -1456,6 +1470,14 @@ export class GameScene extends Phaser.Scene {
     this.stick.show();
     this.fissures.refill();
     this.checkPending();
+  }
+
+  quitToTitle() {
+    this.running = false;
+    this.player.setVelocity(0, 0);
+    this.stick.hide();
+    this.scene.stop('Game');
+    this.scene.start('Title');
   }
 
   togglePause() {

@@ -197,29 +197,8 @@ const fitCanvas = () => {
 window.fitCanvas = fitCanvas;
 fitCanvas();
 
-// ── 全螢幕：手機橫向時瀏覽器工具列佔掉 1/3 高度，全螢幕後可大 25–30% ──
-// 必須在「用戶手勢」內呼叫，所以綁在第一次點擊。
-let fsTried = false;
-const goFullscreen = () => {
-  if (fsTried) return;
-  fsTried = true;
-  try {
-    const el = document.documentElement;
-    const rq = el.requestFullscreen || el.webkitRequestFullscreen;
-    if (rq) {
-      const p = rq.call(el);
-      if (p && p.then) p.then(() => {
-        try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape'); } catch (_) {}
-        setTimeout(fitCanvas, 120);
-      }).catch(() => {});
-    }
-  } catch (_) { /* 桌面／不支援就算了 */ }
-};
-// ★ 只在觸控裝置自動全螢幕。PC（有滑鼠／大螢幕）唔應該被搶全螢幕。
-const IS_TOUCH = (navigator.maxTouchPoints || 0) > 0 || matchMedia('(pointer: coarse)').matches;
-if (IS_TOUCH && window.innerWidth < 1200) {
-  document.addEventListener('pointerdown', goFullscreen, { once: true });
-}
+// ★ 已移除自動全螢幕：用戶要求唔好自己搶全螢幕（桌面／平板都一樣）。
+//   若日後想加「全螢幕」按鈕，必須由用戶主動點，唔可以掛在第一次 pointerdown。
 document.addEventListener('fullscreenchange', () => setTimeout(fitCanvas, 120));
 document.addEventListener('webkitfullscreenchange', () => setTimeout(fitCanvas, 120));
 window.addEventListener('resize', fitCanvas);

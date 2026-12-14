@@ -13968,6 +13968,65 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       document.body.dataset.probe = JSON.stringify({ n: objs.length, objs: objs.slice(0, 40) });
     }, 33);
   }
+  if (location.search.includes("test=stuck")) {
+    const out = document.createElement("pre");
+    out.id = "qa";
+    out.style.cssText = "position:fixed;left:0;top:0;z-index:99999;color:#0f0;background:#000;font:12px monospace;padding:4px;white-space:pre";
+    document.body.appendChild(out);
+    const log = [];
+    const say = (m) => {
+      log.push(m);
+      out.textContent = log.join("\n");
+    };
+    let stage = 0;
+    let t0 = 0;
+    const key = (type, code, kc) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code, keyCode: kc, which: kc, bubbles: true }));
+    setInterval(() => {
+      const g = window.game;
+      if (!g || !g.scene) return;
+      const s = g.scene.getScene("Game");
+      if (stage === 0) {
+        if (!g.scene.isActive("Title")) return;
+        g.scene.start("Game", { job: "swordsman", map: "forest" });
+        stage = 1;
+        return;
+      }
+      if (!s || !s.scene.isActive() || !s.player) return;
+      if (stage === 1) {
+        s.openLevelUp = () => {
+        };
+        if (location.search.includes("nofix")) s.clearStuckInput = () => {
+        };
+        if (location.search.includes("stick")) {
+          s.stick.enabled = true;
+          s.stick.active = true;
+          s.stick.vec.x = 1;
+          s.stick.vec.y = 0;
+          say("\u6A21\u5F0F\uFF1A\u6416\u687F\u6B98\u7559\uFF08\u6A21\u64EC\u907A\u5931 pointerup\uFF09");
+        } else {
+          key("keydown", "ArrowRight", 39);
+        }
+        t0 = performance.now();
+        stage = 2;
+        setTimeout(() => {
+          say("A) \u6309\u53F3\u9375\u5F8C vx = " + Math.round(s.player.body.velocity.x));
+          s.scene.pause();
+          key("keyup", "ArrowRight", 39);
+          setTimeout(() => {
+            s.scene.resume();
+            setTimeout(() => {
+              const vx = Math.round(s.player.body.velocity.x);
+              say("B) \u56DE\u5FA9\u4E4B\u5F8C vx = " + vx);
+              say(vx === 0 ? "RESULT: PASS\uFF08\u5514\u6703\u81EA\u5DF1\u884C\uFF09" : "RESULT: FAIL\uFF08\u4ECD\u7136\u5361\u4F4F " + vx + "\uFF09");
+              say("stuckInput=" + (typeof s.clearStuckInput === "function" ? "yes" : "no") + " keyRight=" + (s.keys && s.keys.right ? s.keys.right.isDown : "?"));
+              window.__stepOff = true;
+            }, 400);
+          }, 300);
+        }, 600);
+        stage = 3;
+      }
+    }, 60);
+  }
   if (location.search.includes("demo=torn")) {
     let done = false;
     setInterval(() => {

@@ -426,6 +426,64 @@ if (location.search.includes('probe=feet')) {
   }, 33);
 }
 
+// ── QA 用：?test=stuck 自動驗「彈窗之後角色會唔會自己一直行」──
+//   流程：入局 → 按下右鍵 → 暫停場景（模擬彈窗）→ 暫停中放開右鍵（這一吓會遺失）
+//        → 回復 → 讀 velocity.x。0 = 修好；>0 = 仍然卡住。
+if (location.search.includes('test=stuck')) {
+  const out = document.createElement('pre');
+  out.id = 'qa';
+  out.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;color:#0f0;background:#000;font:12px monospace;padding:4px;white-space:pre';
+  document.body.appendChild(out);
+  const log = [];
+  const say = (m) => { log.push(m); out.textContent = log.join('\n'); };
+  let stage = 0; let t0 = 0;
+  const key = (type, code, kc) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code, keyCode: kc, which: kc, bubbles: true }));
+  setInterval(() => {
+    const g = window.game;
+    if (!g || !g.scene) return;
+    const s = g.scene.getScene('Game');
+    if (stage === 0) {
+      if (!g.scene.isActive('Title')) return;
+      g.scene.start('Game', { job: 'swordsman', map: 'forest' });
+      stage = 1;
+      return;
+    }
+    if (!s || !s.scene.isActive() || !s.player) return;
+    if (stage === 1) {
+      s.openLevelUp = () => {};
+      // 控制組：?test=stuck&nofix=1 把修正函式覆蓋成空函式，用來證明測試抓得到 bug
+      if (location.search.includes('nofix')) s.clearStuckInput = () => {};
+      if (location.search.includes('stick')) {
+        // 模擬「觸控搖桿 lost pointerup」：手指舉起時事件落在彈窗上，canvas 收不到
+        s.stick.enabled = true;
+        s.stick.active = true;
+        s.stick.vec.x = 1; s.stick.vec.y = 0;
+        say('模式：搖桿殘留（模擬遺失 pointerup）');
+      } else {
+        key('keydown', 'ArrowRight', 39);
+      }
+      t0 = performance.now(); stage = 2;
+      setTimeout(() => {
+        say('A) 按右鍵後 vx = ' + Math.round(s.player.body.velocity.x));
+        s.scene.pause();                       // 模擬升級／答題彈窗
+        key('keyup', 'ArrowRight', 39);        // ★ 彈窗期間放開 → Phaser 收不到
+        setTimeout(() => {
+          s.scene.resume();                    // 回復
+          setTimeout(() => {
+            const vx = Math.round(s.player.body.velocity.x);
+            say('B) 回復之後 vx = ' + vx);
+            say(vx === 0 ? 'RESULT: PASS（唔會自己行）' : 'RESULT: FAIL（仍然卡住 ' + vx + '）');
+            say('stuckInput=' + (typeof s.clearStuckInput === 'function' ? 'yes' : 'no')
+              + ' keyRight=' + (s.keys && s.keys.right ? s.keys.right.isDown : '?'));
+            window.__stepOff = true;           // 凍住，方便截圖
+          }, 400);
+        }, 300);
+      }, 600);
+      stage = 3;
+    }
+  }, 60);
+}
+
 // ── QA 用：?demo=torn 在主角身邊放一圈龍捲風並凍住（驗動畫外觀）──
 if (location.search.includes('demo=torn')) {
   let done = false;

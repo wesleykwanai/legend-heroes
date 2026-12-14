@@ -262,7 +262,13 @@ export class GameScene extends Phaser.Scene {
     // 任何彈窗（升級／答題／石室／暫停）都會 pause 本場景 → HUD 收起來，
     // 否則 HP 條同連擊數字會壓在彈窗上面。resume 時一定還原。
     this.events.on('pause', () => hud.show(false));
-    this.events.on('resume', () => hud.show(true));
+    // ★ 彈窗期間場景 pause，Phaser 的 Key 物件收不到 keyup → 回來後 isDown 永遠 true，
+    //   角色就會自己一路行到地圖角落（用戶報的「無止境行去角落」）。每次 resume 清一次按鍵。
+    this.events.on('resume', () => {
+      hud.show(true);
+      this.clearStuckInput();
+    });
+    this.game.events.on('blur', this.clearStuckInput, this);
 
     this.events.once('shutdown', () => {
       this.scale.off('resize', this.fitCamera, this);
@@ -310,6 +316,17 @@ export class GameScene extends Phaser.Scene {
     this.pRing.setDepth(this.player.y + 149);
 
     hud.update(this.hudData());
+  }
+
+  /** 清掉「卡住」的輸入：pause／切視窗／彈窗之後，按鍵與搖桿狀態都可能是舊的 */
+  clearStuckInput() {
+    try { if (this.input.keyboard) this.input.keyboard.resetKeys(); } catch (_) {}
+    if (this.stick) {
+      this.stick.active = false;
+      this.stick.pid = null;
+      this.stick.vec.x = 0;
+      this.stick.vec.y = 0;
+    }
   }
 
   fitCamera() {
@@ -1427,6 +1444,7 @@ export class GameScene extends Phaser.Scene {
   resumeRun() {
     this.paused = false;
     this.running = true;
+    this.clearStuckInput();
     // ★ 黑洞把人吸細、鏡頭拉近之後，若直接跳去石室／商店，返來就會「人變細、鏡頭壞」。
     //   所有暫停類場景回來都經這裡，一次還原最穩陣。
     if (this.player) {

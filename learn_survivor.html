@@ -10991,7 +10991,11 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         ));
       }
       this.events.on("pause", () => hud.show(false));
-      this.events.on("resume", () => hud.show(true));
+      this.events.on("resume", () => {
+        hud.show(true);
+        this.clearStuckInput();
+      });
+      this.game.events.on("blur", this.clearStuckInput, this);
       this.events.once("shutdown", () => {
         this.scale.off("resize", this.fitCamera, this);
         this.stick.hide();
@@ -11027,6 +11031,19 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.player.setDepth(this.player.y + 150);
       this.pRing.setDepth(this.player.y + 149);
       hud.update(this.hudData());
+    }
+    /** 清掉「卡住」的輸入：pause／切視窗／彈窗之後，按鍵與搖桿狀態都可能是舊的 */
+    clearStuckInput() {
+      try {
+        if (this.input.keyboard) this.input.keyboard.resetKeys();
+      } catch (_) {
+      }
+      if (this.stick) {
+        this.stick.active = false;
+        this.stick.pid = null;
+        this.stick.vec.x = 0;
+        this.stick.vec.y = 0;
+      }
     }
     fitCamera() {
       const cssW = window.__fit && window.__fit.css && window.__fit.css[0] || DW;
@@ -12038,6 +12055,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     resumeRun() {
       this.paused = false;
       this.running = true;
+      this.clearStuckInput();
       if (this.player) {
         this.player.setScale(1).setAlpha(1);
         if (this.player.clearTint) this.player.clearTint();

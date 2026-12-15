@@ -133,6 +133,13 @@ export class GameScene extends Phaser.Scene {
     this._campX = undefined;
     this._campY = undefined;
     this._fxGate = 0;
+    // ★ 跨局殘留：buffs / 衝擊幀 / 頓帧都是「只寫一次」的狀態，上一局留下的會拖進下一局
+    this.buffs = {};
+    this._impact = null;
+    this._impactT = 0;
+    this._impactMs = 0;
+    this._hitstopUntil = 0;
+    this.dmgSeq = 0;
     this.kills = 0;
     this.killBy = {};   // 逐種怪物的擊殺數，結算頁用
     // 連擊：COMBO 毫秒內有再擊殺就累積，斷了就歸零

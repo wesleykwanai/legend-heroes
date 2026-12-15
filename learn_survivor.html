@@ -2686,12 +2686,19 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   // src/systems/pfx.js
   var PFX = {
     hit: { dir: "impacts_hit-spark", scale: 0.5, ox: 0.5, oy: 0.5 },
-    death: { dir: "spawn_shatter-death", scale: 0.45, ox: 0.5, oy: 0.6 },
-    chest: { dir: "pickups_chest-open", scale: 0.7, ox: 0.5, oy: 0.9 },
-    levelup: { dir: "ui_level-up", scale: 0.5, ox: 0.5, oy: 0.85 },
+    // 可見 98px → 49px ≈ 小怪
+    death: { dir: "spawn_shatter-death", scale: 0.55, ox: 0.5, oy: 0.6 },
+    // 可見 128px → 70px
+    chest: { dir: "pickups_chest-open", scale: 0.8, ox: 0.5, oy: 0.9 },
+    // 可見 79px → 63px（木箱 40）
+    levelup: { dir: "ui_level-up", scale: 0.53, ox: 0.5, oy: 0.85 },
+    // 可見 154px → 82px ≈ 主角×1.7
     frost: { dir: "ice_frost-nova", scale: 1.5, ox: 0.5, oy: 0.5 },
-    portal: { dir: "arcane_portal", scale: 0.55, ox: 0.5, oy: 0.92 },
+    // 實際由半徑計：半徑×2 / 125
+    portal: { dir: "arcane_portal", scale: 1, ox: 0.5, oy: 0.92 },
+    // 可見 117px ≈ 王 96 寬
     hole: { dir: "shadow_black-hole", scale: 1.2, ox: 0.5, oy: 0.5 }
+    // 可見 82px → 98px ≈ 舊黑洞 96
   };
   var DIR2 = "assets/fx/";
   var MAX_LIVE = 24;
@@ -11597,7 +11604,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           }
         }
         if (this.jobKey !== "gm_might") this.fx.ring(px2, py, radius, tint, { decal: radius >= 130 });
-        if (anim) this.pfx(anim, px2, py, { scale: radius * 2 / 144, depth: py - 1 });
+        if (anim) this.pfx(anim, px2, py, { scale: radius * 2 / 125, depth: py - 1 });
         this.fx.chips(px2, py, radius >= 130 ? 9 : 4, tint);
       };
       if (delay > 0) {
@@ -11925,7 +11932,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.bumpCombo();
       sfx.kill(e.isBoss);
       this.spark(e.x, e.y, e.isBoss ? 16765517 : 16777215);
-      this.pfx("death", e.x, e.y, { scale: e.isBoss ? 1.2 : 0.45, depth: e.y - 1 });
+      this.pfx("death", e.x, e.y, { scale: e.isBoss ? 1.2 : 0.55, depth: e.y - 1 });
       this.fx.chips(e.x, e.y, e.isBoss ? 14 : 4, e.isBoss ? 16765517 : 14209216);
       if (!e.isBoss) this.cameras.main.shake(60, 28e-4);
       this.dropXp(e.x, e.y, e.xp * this.comboMul());

@@ -858,7 +858,7 @@ export class GameScene extends Phaser.Scene {
       }
       // All Might 不要白色範圍圓（用戶指定）；傷害照舊，只去掉圓圈
       if (this.jobKey !== 'gm_might') this.fx.ring(px, py, radius, tint, { decal: radius >= 130 });
-      if (anim) this.pfx(anim, px, py, { scale: (radius * 2) / 144, depth: py - 1 });
+      if (anim) this.pfx(anim, px, py, { scale: (radius * 2) / 125, depth: py - 1 });
       this.fx.chips(px, py, radius >= 130 ? 9 : 4, tint);
     };
 
@@ -1226,7 +1226,7 @@ export class GameScene extends Phaser.Scene {
     this.bumpCombo();
     sfx.kill(e.isBoss);
     this.spark(e.x, e.y, e.isBoss ? 0xffd24d : 0xffffff);
-    this.pfx('death', e.x, e.y, { scale: e.isBoss ? 1.2 : 0.45, depth: e.y - 1 });
+    this.pfx('death', e.x, e.y, { scale: e.isBoss ? 1.2 : 0.55, depth: e.y - 1 });
     this.fx.chips(e.x, e.y, e.isBoss ? 14 : 4, e.isBoss ? 0xffd24d : 0xd8d0c0);
     if (!e.isBoss) this.cameras.main.shake(60, 0.0028);   // 每一隻雜兵死都有一下微震
     this.dropXp(e.x, e.y, e.xp * this.comboMul());

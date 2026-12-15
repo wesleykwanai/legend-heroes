@@ -2,14 +2,17 @@
 // 用法：BootScene preload 叫 preloadPfx(this)，create 叫 buildPfx(this)；
 //       遊戲中 pfx(scene, 'hit', x, y) 就播一次，播完自動銷毀。
 // ★ 全部通用特效一律唔套落 All Might（jobKey === 'gm_might'）——佢係用戶專屬角色。
+// scale 一律對照遊戲原有尺寸定：主角/小怪 48×56、大怪 72×84、王 96×112、
+// 木箱 40×32、黑洞 96×96、fx_ring 128（直徑 116）。
+// 備註：下面 scale 係用「可見內容 bbox」而不是整格尺寸計（tools/pfx_pack.py 已底部置中）。
 export const PFX = {
-  hit:      { dir: 'impacts_hit-spark',   scale: 0.5,  ox: 0.5, oy: 0.5 },
-  death:    { dir: 'spawn_shatter-death', scale: 0.45, ox: 0.5, oy: 0.6 },
-  chest:    { dir: 'pickups_chest-open',  scale: 0.7,  ox: 0.5, oy: 0.9 },
-  levelup:  { dir: 'ui_level-up',         scale: 0.5,  ox: 0.5, oy: 0.85 },
-  frost:    { dir: 'ice_frost-nova',      scale: 1.5,  ox: 0.5, oy: 0.5 },
-  portal:   { dir: 'arcane_portal',       scale: 0.55, ox: 0.5, oy: 0.92 },
-  hole:     { dir: 'shadow_black-hole',   scale: 1.2,  ox: 0.5, oy: 0.5 },
+  hit:      { dir: 'impacts_hit-spark',   scale: 0.5,  ox: 0.5, oy: 0.5 },   // 可見 98px → 49px ≈ 小怪
+  death:    { dir: 'spawn_shatter-death', scale: 0.55, ox: 0.5, oy: 0.6 },   // 可見 128px → 70px
+  chest:    { dir: 'pickups_chest-open',  scale: 0.8,  ox: 0.5, oy: 0.9 },   // 可見 79px → 63px（木箱 40）
+  levelup:  { dir: 'ui_level-up',         scale: 0.53, ox: 0.5, oy: 0.85 },  // 可見 154px → 82px ≈ 主角×1.7
+  frost:    { dir: 'ice_frost-nova',      scale: 1.5,  ox: 0.5, oy: 0.5 },   // 實際由半徑計：半徑×2 / 125
+  portal:   { dir: 'arcane_portal',       scale: 1.0,  ox: 0.5, oy: 0.92 },  // 可見 117px ≈ 王 96 寬
+  hole:     { dir: 'shadow_black-hole',   scale: 1.2,  ox: 0.5, oy: 0.5 },   // 可見 82px → 98px ≈ 舊黑洞 96
 };
 const DIR = 'assets/fx/';
 const MAX_LIVE = 24;   // 同屏太多会拖慢弱機（iPad）

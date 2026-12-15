@@ -85,7 +85,7 @@ export class BlackHole {
     if (left < 1800) {
       // 消失前急速拉扯
       this.cur.spr.setAlpha(0.4 + 0.6 * Math.abs(Math.sin(s.time.now / 90)));
-      this.cur.spr.setScale(1 + (1800 - left) / 1800 * 0.5);
+      this.cur.spr.setScale((this.cur.base || 1) * (1 + (1800 - left) / 1800 * 0.5));
     }
 
     if (s.running) {
@@ -106,10 +106,16 @@ export class BlackHole {
     const x = Phaser.Math.Clamp(p.x + Math.cos(a) * r, 200, WORLD.w - 200);
     const y = Phaser.Math.Clamp(p.y + Math.sin(a) * r, 200, WORLD.h - 200);
 
-    const spr = s.add.image(x, y, TEX).setDepth(3).setScale(0.2).setAlpha(0);
-    s.tweens.add({ targets: spr, alpha: 1, scale: 1, duration: 520, ease: 'Back.out' });
-    s.tweens.add({ targets: spr, angle: 360, duration: 6000, repeat: -1 });
-    this.cur = { spr, born: s.time.now };
+    // pixelfx 黑洞動畫（shadow/black-hole）；All Might 不套通用特效，用原本程式畫版
+    const anim = s.jobKey !== 'gm_might' && s.anims.exists('pfx_hole');
+    const base = anim ? 1.2 : 1;
+    const spr = anim
+      ? s.add.sprite(x, y, 'pfx_hole').play({ key: 'pfx_hole', repeat: -1 }).setDepth(3)
+      : s.add.image(x, y, TEX).setDepth(3);
+    spr.setScale(base * 0.2).setAlpha(0);
+    s.tweens.add({ targets: spr, alpha: 1, scale: base, duration: 520, ease: 'Back.out' });
+    if (!anim) s.tweens.add({ targets: spr, angle: 360, duration: 6000, repeat: -1 });
+    this.cur = { spr, born: s.time.now, base };
     hud.toast('黑洞出現了！跟著紫色箭頭走過去', 2200);
   }
 

@@ -3,7 +3,7 @@
 ## pixelfx.io — pixel art VFX (MIT)
 
 `assets/fx/impacts_hit-spark`, `spawn_shatter-death`, `pickups_chest-open`,
-`ui_level-up`, `ice_frost-nova`, `arcane_portal`
+`ui_level-up`, `ice_frost-nova`, `arcane_portal`, `shadow_black-hole`
 
 - Source: https://pixelfx.io/ (effects library, MIT)
 - Copyright (c) 2026 Patch (Hugo Duprez) and pixelfx contributors

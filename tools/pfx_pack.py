@@ -9,6 +9,7 @@ TARGET = 34          # 目標格數
 SCALE = {            # 額外縮細（NEAREST，像素圖硬邊）
     'ice_frost-nova': 0.5,
     'pickups_chest-open': 0.5,
+    'shadow_black-hole': 0.5,
 }
 
 def pack(name):

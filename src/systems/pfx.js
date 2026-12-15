@@ -9,6 +9,7 @@ export const PFX = {
   levelup:  { dir: 'ui_level-up',         scale: 0.5,  ox: 0.5, oy: 0.85 },
   frost:    { dir: 'ice_frost-nova',      scale: 1.5,  ox: 0.5, oy: 0.5 },
   portal:   { dir: 'arcane_portal',       scale: 0.55, ox: 0.5, oy: 0.92 },
+  hole:     { dir: 'shadow_black-hole',   scale: 1.2,  ox: 0.5, oy: 0.5 },
 };
 const DIR = 'assets/fx/';
 const MAX_LIVE = 24;   // 同屏太多会拖慢弱機（iPad）

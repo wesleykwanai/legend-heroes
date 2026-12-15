@@ -121,6 +121,18 @@ export class GameScene extends Phaser.Scene {
     this.invulnUntil = 0;
     this.revives = 0;        // 本局已用復活次數
     this.dying = false;      // 防止同一幀重複觸發死亡流程
+    // ★ 必須每局重置：Phaser 重用同一個 Scene 實例，上一局 finish() 把 finished 設成 true 後
+    //   永遠不再歸零 → 之後每一局 onDeath() / finish() / 升級 全部 early-return，
+    //   就會變成「血量去到 0 都唔會死、又唔會升級」的無敵狀態。
+    this.finished = false;
+    this.striking = false;
+    this.bossKills = 0;
+    this.animT = 0;
+    this._surgeAt = 0;
+    this._campAt = 0;
+    this._campX = undefined;
+    this._campY = undefined;
+    this._fxGate = 0;
     this.kills = 0;
     this.killBy = {};   // 逐種怪物的擊殺數，結算頁用
     // 連擊：COMBO 毫秒內有再擊殺就累積，斷了就歸零

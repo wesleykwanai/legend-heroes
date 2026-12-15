@@ -410,7 +410,7 @@ export const SKILLS = {
     desc: lv => `範圍減速 45%　傷害 ${Math.round((0.65 + 0.15 * lv) * 100)}%`,
     cast: (s, lv) => s.blast({
       radius: 120 + 10 * lv, tex: 'fx_ring', tint: 0x7fe3ff,
-      slow: 0.45, slowMs: 2600,
+      slow: 0.45, slowMs: 2600, anim: 'frost',
       dmg: s.atkPower() * (0.65 + 0.15 * lv),
     }),
   },

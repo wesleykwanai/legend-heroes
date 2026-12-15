@@ -17,6 +17,7 @@ import { BlackHole } from '../systems/blackhole.js';
 import { Q, sampleFrame } from '../systems/perf.js';
 import { attachHero, tickHero, heroAttack, heroHurt, heroDie, heroIdleKey, preloadHero } from '../systems/heroArt.js';
 import { loadMightFx, mightSmash } from '../systems/mightFx.js';
+import { pfx } from '../systems/pfx.js';
 import { buildHeroTextures } from '../systems/art.js';
 import { attachFoe } from '../systems/monsterArt.js';
 import { bossTex } from '../systems/bossArt.js';
@@ -839,7 +840,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   // 範圍爆炸
-  blast({ x, y, radius, dmg, knock = 0, tex = 'fx_ring', tint = 0xbfe9ff, slow, slowMs = 0, delay = 0, dot = 0, dotMs = 0 }) {
+  blast({ x, y, radius, dmg, knock = 0, tex = 'fx_ring', tint = 0xbfe9ff, slow, slowMs = 0, delay = 0, dot = 0, dotMs = 0, anim }) {
     try { sfx.blast(); } catch (_) {}
     const px = x === undefined ? this.player.x : x;
     const py = y === undefined ? this.player.y : y;
@@ -857,6 +858,7 @@ export class GameScene extends Phaser.Scene {
       }
       // All Might 不要白色範圍圓（用戶指定）；傷害照舊，只去掉圓圈
       if (this.jobKey !== 'gm_might') this.fx.ring(px, py, radius, tint, { decal: radius >= 130 });
+      if (anim) this.pfx(anim, px, py, { scale: (radius * 2) / 144, depth: py - 1 });
       this.fx.chips(px, py, radius >= 130 ? 9 : 4, tint);
     };
 
@@ -969,13 +971,27 @@ export class GameScene extends Phaser.Scene {
     return spr;
   }
 
+  // 通用特效（pixelfx）：All Might 唔食任何通用特效 —— 佢有自己嘅 SMASH。
+  pfx(key, x, y, opt) {
+    if (this.jobKey === 'gm_might') return null;
+    return pfx(this, key, x, y, opt);
+  }
+
   spawnBoss(i) {
     // ★ 一張地圖只有一種王：每一隻都係該圖指定的，唔會輪替。
     const id = (this.map && this.map.boss) || BOSS_IDS[i] || 'demon';
     const b = this.spawnEnemy(id, undefined, undefined);
     if (!b) return;
-    this.cameras.main.shake(400, 0.008);
-    hud.toast(`⚠ ${ENEMIES[id].name} 出現了！`, 2600);
+    // 傳送門：王先在門裡，半秒後才現身（portal 24 格 @30fps ≈ 0.8 秒）
+    const show = () => {
+      if (!b.active) return;
+      b.setVisible(true); b.body.enable = true;
+      this.cameras.main.shake(400, 0.008);
+      hud.toast(`⚠ ${ENEMIES[id].name} 出現了！`, 2600);
+    };
+    if (this.jobKey === 'gm_might' || !this.pfx('portal', b.x, b.y, { depth: b.y - 1 })) { show(); return; }
+    b.setVisible(false); b.body.enable = false;
+    this.time.delayedCall(420, show);
   }
 
   tickEnemies(dt) {
@@ -1118,6 +1134,7 @@ export class GameScene extends Phaser.Scene {
     // 效果是每一擊都「咬得住」，但不會拖慢整局節奏。
     if (e.hp > 0) this.hitstop(18);
     this.dmgNumber(e.x, e.y - e.displayHeight * 0.35, Math.round(dmg), crit);
+    this.pfx('hit', e.x, e.y - e.displayHeight * 0.3, { scale: crit ? 0.62 : 0.5, depth: e.y + 1 });
     if (crit) this.cameras.main.shake(70, 0.0035);
     e.setTintFill(0xffffff);
     // ★ 唔可以加 `if (e.active)` 閘：敵人被打死會即刻回收（active=false），
@@ -1209,6 +1226,7 @@ export class GameScene extends Phaser.Scene {
     this.bumpCombo();
     sfx.kill(e.isBoss);
     this.spark(e.x, e.y, e.isBoss ? 0xffd24d : 0xffffff);
+    this.pfx('death', e.x, e.y, { scale: e.isBoss ? 1.2 : 0.45, depth: e.y - 1 });
     this.fx.chips(e.x, e.y, e.isBoss ? 14 : 4, e.isBoss ? 0xffd24d : 0xd8d0c0);
     if (!e.isBoss) this.cameras.main.shake(60, 0.0028);   // 每一隻雜兵死都有一下微震
     this.dropXp(e.x, e.y, e.xp * this.comboMul());
@@ -1321,6 +1339,7 @@ export class GameScene extends Phaser.Scene {
       this.level++;
       this.pendingLevels++;
       this.fx.levelUp(this.player);
+      this.pfx('levelup', this.player.x, this.player.y, { depth: this.player.y + 2 });
       sfx.levelup();
       need = this.xpNeedFor();
     }

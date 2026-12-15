@@ -80,8 +80,25 @@ if (fs.existsSync(FX_DIR)) {
   }
 }
 
+// ── pixelfx 特效包（assets/fx/<名>/pack.png + pack.json）內嵌 ──
+const pfxData = {};
+let nPfx = 0;
+for (const d of (fs.existsSync(FX_DIR) ? fs.readdirSync(FX_DIR) : [])) {
+  const dir = path.join(FX_DIR, d);
+  if (!fs.statSync(dir).isDirectory()) continue;
+  pfxData[d] = {};
+  for (const f of ['pack.png', 'pack.json']) {
+    const p = path.join(dir, f);
+    if (!fs.existsSync(p)) continue;
+    pfxData[d][f] = f.endsWith('.png')
+      ? 'data:image/png;base64,' + fs.readFileSync(p).toString('base64')
+      : fs.readFileSync(p, 'utf8');
+    nPfx++;
+  }
+}
+
 if (nImg === 0) { console.error('[!] 找不到角色圖，單檔會缺少角色。'); process.exit(1); }
-console.log('     內嵌角色 ' + nImg + ' 張、怪物 ' + nFoe + ' 張、音效 ' + nSfx + ' 個、特效 ' + nFx + ' 張');
+console.log('     內嵌角色 ' + nImg + ' 張、怪物 ' + nFoe + ' 張、音效 ' + nSfx + ' 個、特效 ' + nFx + ' 張、pixelfx ' + nPfx + ' 檔');
 
 const bundle = safe(fs.readFileSync(TMP, 'utf8'));
 const phaser = safe(fs.readFileSync(path.join(ROOT, 'assets', 'phaser.min.js'), 'utf8'));
@@ -93,7 +110,8 @@ const before = html.length;
 html = html.replace(
   /<script src="assets\/phaser\.min\.js"><\/script>\s*<script[^>]*src="assets\/app\.js[^"]*"[^>]*><\/script>/,
   '<script>window.__HERO_DATA=' + JSON.stringify(heroData) + ';window.__FOE_DATA=' + JSON.stringify(foeData) +
-  ';window.__SFX_DATA=' + JSON.stringify(sfxData) + ';window.__FX_DATA=' + JSON.stringify(fxData) + ';</script>\n' +
+  ';window.__SFX_DATA=' + JSON.stringify(sfxData) + ';window.__FX_DATA=' + JSON.stringify(fxData) +
+  ';window.__PFX_DATA=' + JSON.stringify(pfxData) + ';</script>\n' +
   '<script>\n' + phaser + '\n</script>\n' +
   // 包在 DOMContentLoaded 內：classic script 會在解析途中就執行，
   // 而原本的 type="module" 是延後執行。差異會令 Phaser 的 ScaleManager 讀不到父容器。

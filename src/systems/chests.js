@@ -6,6 +6,7 @@ import { hud } from '../ui/hud.js';
 import { sfx } from './sfx.js';
 import { SKILLS } from '../data/skills.js';
 import { WORLD } from '../data/config.js';
+import { pfx } from './pfx.js';
 
 const TEX = 'chest_wood';
 const TEX_OPEN = 'chest_wood_open';
@@ -117,6 +118,7 @@ export class Chests {
     c.done = true;
     const s = this.s;
     c.spr.setTexture(TEX_OPEN);
+    if (s.jobKey !== 'gm_might') pfx(s, 'chest', c.spr.x, c.spr.y, { depth: c.spr.y + 1 });
     sfx.gold();
     s.tweens.add({ targets: c.spr, alpha: 0, duration: 500, delay: 400, onComplete: () => c.spr.destroy() });
     this.list = this.list.filter(o => o !== c);

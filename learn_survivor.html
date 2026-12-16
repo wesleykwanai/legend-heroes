@@ -10308,7 +10308,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         this.cur = null;
         cam.zoomTo(1, 260);
         s.tweens.add({ targets: flash, alpha: 0, duration: 240, onComplete: () => flash.destroy() });
-        this.goMini();
+        if (Math.random() < 0.5) this.goStoneRoom();
+        else this.goMini();
       });
     }
     // ── 迷你地圖：秘境 ──

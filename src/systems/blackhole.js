@@ -178,8 +178,10 @@ export class BlackHole {
       cam.zoomTo(1, 260);
       s.tweens.add({ targets: flash, alpha: 0, duration: 240, onComplete: () => flash.destroy() });
 
-      // 黑洞 → 迷你地圖（秘境）。試煉之間改由霧門進入。
-      this.goMini();
+      // 黑洞：一半入石室（試煉之間類房間）、一半入六個秘境之一。
+      // 霧門只專屬試煉之間，唔會開秘境。
+      if (Math.random() < 0.5) this.goStoneRoom();
+      else this.goMini();
     });
   }
 

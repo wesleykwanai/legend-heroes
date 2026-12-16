@@ -14,6 +14,7 @@ import { Fissure } from '../systems/fissure.js';
 import { clears } from '../systems/board.js';
 import { Crates } from '../systems/crates.js';
 import { BlackHole } from '../systems/blackhole.js';
+import { MistGate } from '../systems/mistgate.js';
 import { Q, sampleFrame } from '../systems/perf.js';
 import { attachHero, tickHero, heroAttack, heroHurt, heroDie, heroIdleKey, preloadHero } from '../systems/heroArt.js';
 import { loadMightFx, mightSmash } from '../systems/mightFx.js';
@@ -260,6 +261,7 @@ export class GameScene extends Phaser.Scene {
     this.fissures = new Fissure(this);
     this.crates = new Crates(this);
     this.blackhole = new BlackHole(this);
+    this.mistgate = new MistGate(this);
     this.chests = new Chests(this);
     this.input.keyboard.on('keydown-ESC', () => this.togglePause());
     document.getElementById('pause').onclick = () => this.togglePause();
@@ -325,6 +327,7 @@ export class GameScene extends Phaser.Scene {
     this.fissures.update();
     this.crates.update();
     this.blackhole.update();
+    this.mistgate.update();
     this.chests.update();
 
     // 連擊斷了

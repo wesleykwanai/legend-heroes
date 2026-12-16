@@ -10353,6 +10353,160 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     }
   };
 
+  // src/systems/mistgate.js
+  var LIFE3 = 15e3;
+  var ENTER_R = 60;
+  var GAP_MS = [52e3, 72e3];
+  var BEARER_MS = [3e4, 45e3];
+  var MIN_DIST2 = 240;
+  var MAX_DIST2 = 620;
+  function makeTexture4(scene) {
+    if (scene.textures.exists("mist_ring")) return;
+    const S3 = 72, c = S3 / 2;
+    const g = scene.make.graphics({ x: 0, y: 0, add: false });
+    for (let i = 6; i >= 1; i--) {
+      g.lineStyle(2, 12577279, 0.1 + (6 - i) * 0.06);
+      g.strokeCircle(c, c, (c - 3) * (i / 6));
+    }
+    g.generateTexture("mist_ring", S3, S3);
+    g.destroy();
+  }
+  var MistGate = class {
+    constructor(scene) {
+      this.s = scene;
+      this.cur = null;
+      this.busy = false;
+      this.gap = Phaser.Math.Between(GAP_MS[0], GAP_MS[1]);
+      this.bearerIn = Phaser.Math.Between(BEARER_MS[0], BEARER_MS[1]);
+      this.bearer = null;
+      makeTexture4(scene);
+      const badge = scene.add.container(0, 0).setDepth(999997).setVisible(false);
+      const disc = scene.add.circle(0, 0, 15, 729136, 0.92).setStrokeStyle(2, 12577279, 0.95);
+      const label = scene.add.text(0, 0, "\u9727\u9580", {
+        fontFamily: 'system-ui, "Microsoft JhengHei", sans-serif',
+        fontSize: "13px",
+        color: "#dff3ff",
+        fontStyle: "bold"
+      }).setOrigin(0.5);
+      badge.add([disc, label]);
+      this.arrow = badge;
+    }
+    update() {
+      const s = this.s;
+      if (!s.player || !s.player.active || this.busy) return;
+      const dt = Math.min(200, s.game.loop.delta || 16);
+      if (!this.cur) {
+        this.gap -= dt;
+        if (this.gap <= 0) {
+          this.gap = Phaser.Math.Between(GAP_MS[0], GAP_MS[1]);
+          if (s.running) this.spawn();
+        }
+      }
+      if (!this.bearer || !this.bearer.active || this.bearer.hp <= 0) {
+        if (this.bearer && (!this.bearer.active || this.bearer.hp <= 0)) {
+          const bx = this.bearer.x, by = this.bearer.y;
+          this.bearer = null;
+          this.bearerIn = Phaser.Math.Between(BEARER_MS[0], BEARER_MS[1]);
+          if (s.running && !this.cur) this.spawn(bx, by, "\u9727\u884C\u8005\u5012\u4E0B\u4E86 \u2014\u2014 \u9727\u9580\u958B\u5728\u7260\u5012\u4E0B\u7684\u5730\u65B9");
+        } else {
+          this.bearerIn -= dt;
+          if (this.bearerIn <= 0 && s.running) this.markBearer();
+        }
+      }
+      if (this.bearer?.mistRing) this.bearer.mistRing.setPosition(this.bearer.x, this.bearer.y);
+      if (!this.cur) {
+        this.arrow.setVisible(false);
+        return;
+      }
+      const age = s.time.now - this.cur.born;
+      const left = LIFE3 - age;
+      if (left <= 0) {
+        this.vanish();
+        return;
+      }
+      if (left < 2e3) this.cur.spr.setAlpha(0.35 + 0.65 * Math.abs(Math.sin(s.time.now / 110)));
+      if (s.running) {
+        const d = Phaser.Math.Distance.Between(this.cur.x, this.cur.y, s.player.x, s.player.y);
+        this.arrow.setPosition(s.player.x, s.player.y - 104).setVisible(d > ENTER_R);
+        if (d < ENTER_R) this.enter();
+      }
+    }
+    /** 揀一隻普通怪做「霧行者」（身上有霧） */
+    markBearer() {
+      const s = this.s;
+      const list = (s.enemies?.getChildren() || []).filter((e2) => e2.active && e2.visible && e2 !== this.bearer && !e2.isBoss);
+      if (!list.length) {
+        this.bearerIn = 6e3;
+        return;
+      }
+      const e = list[Phaser.Math.Between(0, list.length - 1)];
+      this.bearer = e;
+      this.bearerIn = Phaser.Math.Between(BEARER_MS[0], BEARER_MS[1]);
+      if (s.textures.exists("mist_ring")) {
+        const ring2 = s.add.image(e.x, e.y, "mist_ring").setDepth(e.depth + 1).setAlpha(0.75).setScale(0.9);
+        e.once("destroy", () => ring2.destroy());
+        e.mistRing = ring2;
+      }
+      e.setTint(12577279);
+    }
+    spawn(x, y, msg) {
+      const s = this.s;
+      if (this.cur) return;
+      if (x == null) {
+        const p = s.player;
+        const a = Math.random() * Math.PI * 2;
+        const r = Phaser.Math.Between(MIN_DIST2, MAX_DIST2);
+        x = Phaser.Math.Clamp(p.x + Math.cos(a) * r, 200, WORLD.w - 200);
+        y = Phaser.Math.Clamp(p.y + Math.sin(a) * r, 200, WORLD.h - 200);
+      }
+      const anim = s.anims.exists("pfx_portal");
+      const spr = anim ? s.add.sprite(x, y, "pfx_portal").setOrigin(0.5, 0.92).setDepth(3).play({ key: "pfx_portal", repeat: -1 }) : s.add.image(x, y, "mist_ring").setDepth(3);
+      spr.setScale(0.4).setAlpha(0);
+      s.tweens.add({ targets: spr, alpha: 1, scale: anim ? 1.05 : 1.4, duration: 420, ease: "Back.out" });
+      this.cur = { spr, born: s.time.now, x, y };
+      hud.toast(msg || "\u9727\u9580\u51FA\u73FE\u4E86\uFF01\u8D70\u5165\u53BB\u53EF\u4EE5\u9032\u300C\u8A66\u7149\u4E4B\u9593\u300D", 2400);
+    }
+    vanish() {
+      const s = this.s, spr = this.cur.spr;
+      this.cur = null;
+      this.arrow.setVisible(false);
+      s.tweens.add({ targets: spr, alpha: 0, scale: 0.2, duration: 280, onComplete: () => spr.destroy() });
+    }
+    enter() {
+      if (this.busy || !this.cur) return;
+      this.busy = true;
+      const s = this.s;
+      const spr = this.cur.spr;
+      this.cur = null;
+      this.arrow.setVisible(false);
+      s.running = false;
+      s.player.setVelocity(0, 0);
+      if (s.stick) s.stick.hide();
+      const flash = s.add.rectangle(s.cameras.main.width / 2, s.cameras.main.height / 2, 4e3, 4e3, 12577279, 0).setScrollFactor(0).setDepth(9999999);
+      s.tweens.add({ targets: flash, alpha: 1, duration: 300 });
+      s.tweens.add({ targets: s.player, alpha: 0.2, scale: 0.4, duration: 340 });
+      s.tweens.add({ targets: spr, alpha: 0, duration: 340 });
+      s.time.delayedCall(420, () => {
+        flash.destroy();
+        spr.destroy();
+        s.player.setAlpha(1).setScale(1);
+        s.scene.pause();
+        s.scene.launch("StoneRoom", { game: s });
+        this.busy = false;
+      });
+    }
+    destroy() {
+      if (this.cur) {
+        this.cur.spr.destroy();
+        this.cur = null;
+      }
+      if (this.bearer?.mistRing) {
+        this.bearer.mistRing.destroy();
+        this.bearer.mistRing = null;
+      }
+    }
+  };
+
   // src/systems/mightFx.js
   var KEYS = ["fx_smash1", "fx_smash2", "fx_smash3"];
   var GAP2 = 3e3;
@@ -10608,7 +10762,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
   var TEX4 = "chest_wood";
   var TEX_OPEN = "chest_wood_open";
   var MAX_ALIVE = 2;
-  var LIFE3 = 6e4;
+  var LIFE4 = 6e4;
   var RARE_MS2 = [26e3, 42e3];
   var NEAR = 78;
   function block(g, x, y, w, h, color) {
@@ -10655,7 +10809,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const dt = Math.min(200, s.game.loop.delta || 16);
       for (let i = this.list.length - 1; i >= 0; i--) {
         const c = this.list[i];
-        if (s.time.now - c.born > LIFE3) {
+        if (s.time.now - c.born > LIFE4) {
           s.tweens.add({ targets: c.spr, alpha: 0, duration: 300, onComplete: () => c.spr.destroy() });
           this.list.splice(i, 1);
         }
@@ -11084,6 +11238,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.fissures = new Fissure(this);
       this.crates = new Crates(this);
       this.blackhole = new BlackHole(this);
+      this.mistgate = new MistGate(this);
       this.chests = new Chests(this);
       this.input.keyboard.on("keydown-ESC", () => this.togglePause());
       document.getElementById("pause").onclick = () => this.togglePause();
@@ -11146,6 +11301,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.fissures.update();
       this.crates.update();
       this.blackhole.update();
+      this.mistgate.update();
       this.chests.update();
       if (this.combo > 0 && this.ms > this.comboUntil) {
         this.combo = 0;
@@ -12707,7 +12863,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.drawRoom(c);
       const veil = this.add.rectangle(0, 0, 4e3, 4e3, 0, 1).setDepth(-1);
       this.tweens.add({ targets: veil, alpha: 0, duration: 620, onComplete: () => veil.destroy() });
-      c.add(this.add.text(0, WALL_TOP - 46, "\u77F3\u3000\u5BA4", {
+      c.add(this.add.text(0, WALL_TOP - 46, "\u8A66 \u7149 \u4E4B \u9593", {
         fontFamily: FONT,
         fontSize: "30px",
         color: "#e8d8b0",

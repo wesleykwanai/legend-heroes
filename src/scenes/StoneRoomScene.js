@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  石室：被黑洞吸進去之後的隨機結果 B。
+//  試煉之間：走入霧門之後進入的房間（5 題，答對 3 = 全部技能 +1）
 //  橫向像素房間（側視）：玩家只可以左右行，行到傳說寶箱前面 → E 或點擊開箱 → 5 條問題。
 //  答對 ≥3 = 及格 → 全部已擁有技能 +1 級
 //  不及格        → 隨機 1 個技能 -1 級
@@ -60,7 +60,7 @@ export class StoneRoomScene extends Phaser.Scene {
     const veil = this.add.rectangle(0, 0, 4000, 4000, 0x000000, 1).setDepth(-1);
     this.tweens.add({ targets: veil, alpha: 0, duration: 620, onComplete: () => veil.destroy() });
 
-    c.add(this.add.text(0, WALL_TOP - 46, '石　室', {
+    c.add(this.add.text(0, WALL_TOP - 46, '試 煉 之 間', {
       fontFamily: FONT, fontSize: '30px', color: '#e8d8b0', fontStyle: 'bold',
     }).setOrigin(0.5));
 

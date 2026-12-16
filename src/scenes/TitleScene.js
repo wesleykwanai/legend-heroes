@@ -63,6 +63,11 @@ export class TitleScene extends Phaser.Scene {
       });
     }, { size: '18px', color: 0x4a3a10, hover: 0x6a5418, stroke: 0xffd24d }));
 
+    // 序章入口：同今日挑戰一樣獨立 overlay，唔入 center() 的容器
+    const topL = this.add.container(118, 54);
+    topL.add(btn(this, 0, 0, 180, 56, '序章', () => this.scene.start('Lore'),
+      { size: '18px', color: 0x2a3550, hover: 0x3a4763, stroke: 0x8fa8d8 }));
+
     const best = rec.best > 0
       ? `最佳存活 ${Math.floor(rec.best / 60)} 分 ${rec.best % 60} 秒　·　最高擊殺 ${rec.bestKill}　·　勝場 ${rec.wins}/${rec.runs}`
       : '未有紀錄 —— 第一次玩？';

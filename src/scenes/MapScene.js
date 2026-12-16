@@ -73,7 +73,7 @@ export class MapScene extends Phaser.Scene {
     const c = this.add.container(0, 0).setScale(S);
     center(this, c);
 
-    c.add(this.add.text(-600, -330, '選擇科目地圖', {
+    c.add(this.add.text(-600, -330, '輪迴九門 · 擇一而入', {
       fontFamily: FONT, fontSize: '42px', color: '#eaf1ff', fontStyle: 'bold',
     }).setOrigin(0, 0.5));
 
@@ -112,8 +112,8 @@ export class MapScene extends Phaser.Scene {
         fontFamily: FONT, fontSize: tight ? '44px' : '34px', color: '#eaf1ff', fontStyle: 'bold',
       }).setOrigin(0.5);
 
-      const blurb = tight ? null : this.add.text(0, -H / 2 + 154, m.blurb, {
-        fontFamily: FONT, fontSize: '18px', color: '#a9bcdd', align: 'center',
+      const blurb = tight ? null : this.add.text(0, -H / 2 + 154, m.inscription || m.blurb, {
+        fontFamily: FONT, fontSize: '17px', color: '#9fb3d8', align: 'center',
       }).setOrigin(0.5);
 
       const count = tight ? null : this.add.text(W / 2 - 18, -H / 2 + 22, (GRADE_LABEL[MAP_BANK[m.id]] || '') + ' · ' + getBank(m.id).list.length + ' 題', {
@@ -136,7 +136,7 @@ export class MapScene extends Phaser.Scene {
       c.add(this.add.container(x, y, parts));
     });
 
-    c.add(this.add.text(0, 325, '先選去邊個世界，再選你的職業', {
+    c.add(this.add.text(0, 325, '九門並列，無有先後　·　門擇人', {
       fontFamily: FONT, fontSize: '19px', color: '#6d80a8',
     }).setOrigin(0.5));
   }

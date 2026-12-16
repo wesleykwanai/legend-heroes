@@ -211,10 +211,10 @@ export class GameScene extends Phaser.Scene {
     // ★ 音效：All Might 技能太密 → 整體 30%，且完全不播擊殺音
     try {
       sfx.setJob(this.jobKey);
-      // ★ 難度旋鈕：預設 hard（用戶反映第一玩就撐完 5 分鐘）。?diff=easy|normal|hard 可即時切換。
+      // ★ 難度旋鈕：預設 normal（用戶 2026-12 決定：hard 之下唔玩 bonus 根本贏不了）。?diff=easy|normal|hard 可即時切換。
       //   All Might 係用戶專用角色，另外乘 MIGHT_EASE 放淡，唔受難度影響。
       const DQ = { easy: { hp: 0.8, atk: 0.8, spd: 0.95 }, normal: { hp: 1, atk: 1, spd: 1 }, hard: { hp: 1.4, atk: 1.25, spd: 1.07 } };
-      const dq = (new URLSearchParams(location.search).get('diff') || 'hard').toLowerCase();
+      const dq = (new URLSearchParams(location.search).get('diff') || 'normal').toLowerCase();
       this.diff = DQ[dq] || DQ.hard;
       this.ease = this.jobKey === 'gm_might' ? 0.5 : 1;
       sfx.setScale(this.jobKey === 'gm_might' ? 0.3 : 1);

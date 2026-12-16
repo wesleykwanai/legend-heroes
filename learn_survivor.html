@@ -9952,11 +9952,25 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.t += dt;
       for (const k of r.hz) this[`hz_${k}`]?.(dt);
     }
-    hurt(dmg) {
+    /** pct = 最大生命百分比（3 = 3%）；用 pct 而唔係固定數，跟進度（生命 300→1000）都一樣痛 */
+    hurt(pct) {
       const s = this.s;
       if (s.ms < (this.hurtT || 0)) return;
       this.hurtT = s.ms + 600;
-      s.onTouch(s.player, { atk: dmg, active: true });
+      const dmg = Math.max(4, Math.round((s.st && s.st.maxHp || 300) * pct / 100));
+      s.onTouch({ atk: dmg, active: true });
+    }
+    /** 慢速機關（hz_slow）用：SubMapScene 冇 buffStat，直接查 */
+    speedMul() {
+      return this.hz.slowUntil > this.t ? 0.55 : 1;
+    }
+    /** 直接搬玩家（Arcade body 要 reset 才會跟） */
+    moveTo(x, y) {
+      const s = this.s;
+      x = Phaser.Math.Clamp(x, 30, WORLD.w - 30);
+      y = Phaser.Math.Clamp(y, 30, WORLD.h - 30);
+      if (s.player.body?.reset) s.player.body.reset(x, y);
+      else s.player.setPosition(x, y);
     }
     // ── 機關 ──
     hz_dark() {
@@ -9975,9 +9989,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       s.tweens.add({ targets: w, alpha: 0.5, duration: 500, yoyo: true });
       s.time.delayedCall(850, () => {
         w.destroy();
-        if (this.realm !== s.subRealm) return;
+        if (!this.realm || !s.scene.isActive()) return;
         s.ringFx?.(x, y, 62, this.realm.bad);
-        if (Phaser.Math.Distance.Between(x, y, s.player.x, s.player.y) < 62) this.hurt(10);
+        if (Phaser.Math.Distance.Between(x, y, s.player.x, s.player.y) < 62) this.hurt(3);
       });
     }
     hz_push() {
@@ -9986,8 +10000,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       if (this.hz.pT > 0) return;
       this.hz.pT = 9;
       const a = Math.random() * Math.PI * 2;
-      s.player.x = Phaser.Math.Clamp(s.player.x + Math.cos(a) * 80, 60, 4e3);
-      s.player.y = Phaser.Math.Clamp(s.player.y + Math.sin(a) * 80, 60, 4e3);
+      this.moveTo(s.player.x + Math.cos(a) * 80, s.player.y + Math.sin(a) * 80);
       s.cameras.main.shake(180, 5e-3);
     }
     hz_shove() {
@@ -9996,15 +10009,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       if (this.hz.sT > 0) return;
       this.hz.sT = 3.4;
       const a = Math.random() * Math.PI * 2;
-      s.player.x += Math.cos(a) * 60;
-      s.player.y += Math.sin(a) * 60;
+      this.moveTo(s.player.x + Math.cos(a) * 60, s.player.y + Math.sin(a) * 60);
     }
     hz_slow() {
-      const s = this.s;
       this.hz.lT = (this.hz.lT ?? 4) - 1 / 60;
       if (this.hz.lT > 0) return;
       this.hz.lT = 5;
-      s.buffStat("spd", -0.45, 2200);
+      this.hz.slowUntil = this.t + 2.2;
     }
     hz_zones() {
       const s = this.s;
@@ -10017,7 +10028,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         this.zones.push({ x, y, r: 58, until: this.t + 2.6, g });
       }
       for (const z of this.zones) {
-        if (Phaser.Math.Distance.Between(z.x, z.y, s.player.x, s.player.y) < z.r) this.hurt(6);
+        if (Phaser.Math.Distance.Between(z.x, z.y, s.player.x, s.player.y) < z.r) this.hurt(2);
         if (this.t > z.until) {
           z.g.destroy();
           z.dead = true;
@@ -10027,21 +10038,19 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     }
     hz_sweep() {
       const s = this.s;
-      const ang = this.t * 1.6;
-      const len = 460;
-      const x2 = s.player.x + Math.cos(ang) * len, y2 = s.player.y + Math.sin(ang) * len;
+      const cx = WORLD.w / 2, cy = WORLD.h / 2;
+      const ang = this.t * 1.4, len = Math.max(WORLD.w, WORLD.h);
+      const dx = Math.cos(ang), dy = Math.sin(ang);
+      const x1 = cx - dx * len, y1 = cy - dy * len, x2 = cx + dx * len, y2 = cy + dy * len;
       if (!this.sweep) this.sweep = s.add.graphics().setDepth(3);
       this.sweep.clear();
       this.sweep.lineStyle(10, this.realm.bad, 0.8);
       this.sweep.beginPath();
-      this.sweep.moveTo(s.player.x, s.player.y);
+      this.sweep.moveTo(x1, y1);
       this.sweep.lineTo(x2, y2);
       this.sweep.strokePath();
-      const px2 = s.player.x, py = s.player.y;
-      const vx = x2 - s.player.x, vy = y2 - s.player.y;
-      const tt = Math.max(0, Math.min(1, ((px2 - s.player.x) * vx + (py - s.player.y) * vy) / (vx * vx + vy * vy)));
-      const qx = s.player.x + vx * tt, qy = s.player.y + vy * tt;
-      if (Math.hypot(px2 - qx, py - qy) < 20) this.hurt(10);
+      const dist = Math.abs((s.player.x - x1) * dy - (s.player.y - y1) * dx);
+      if (dist < 22) this.hurt(3);
     }
     hz_pages() {
       const s = this.s;
@@ -10557,7 +10566,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       s.scene.launch("SubMap", {
         realm: randomRealm(),
         job: s.jobKey,
-        stats: { atk: s.atk, spd: s.spd, maxHp: s.maxHp }
+        // ★ GameScene 冇 `this.atk` / `this.spd`（攻擊係 atkPower()；速度係 base.speed × 加成）。
+        //   之前傳 undefined → 秘境內 atk = NaN → 打怪永遠唔死；spd = NaN → 角色唔行得。
+        stats: {
+          atk: s.atkPower ? s.atkPower() : s.base.atk,
+          spd: s.base.speed * (1 + (s.mods?.spdPct || 0)),
+          maxHp: s.maxHp
+        }
       });
       s.scene.pause();
     }
@@ -11438,7 +11453,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       try {
         sfx.setJob(this.jobKey);
         const DQ = { easy: { hp: 0.8, atk: 0.8, spd: 0.95 }, normal: { hp: 1, atk: 1, spd: 1 }, hard: { hp: 1.4, atk: 1.25, spd: 1.07 } };
-        const dq = (new URLSearchParams(location.search).get("diff") || "hard").toLowerCase();
+        const dq = (new URLSearchParams(location.search).get("diff") || "normal").toLowerCase();
         this.diff = DQ[dq] || DQ.hard;
         this.ease = this.jobKey === "gm_might" ? 0.5 : 1;
         sfx.setScale(this.jobKey === "gm_might" ? 0.3 : 1);
@@ -13116,6 +13131,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       };
       this.fitRoom();
       this.scale.on("resize", this.fitRoom);
+      this.events.once("shutdown", () => this.scale.off("resize", this.fitRoom));
       this.drawRoom(c);
       const veil = this.add.rectangle(0, 0, 4e3, 4e3, 0, 1).setDepth(-1);
       this.tweens.add({ targets: veil, alpha: 0, duration: 620, onComplete: () => veil.destroy() });
@@ -13209,9 +13225,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         this.tweens.add({ targets: this.hero, alpha: 0.28, duration: 200 });
         this.ask();
       });
-    }
-    shutdown() {
-      this.scale.off("resize", this.fitRoom);
     }
     dots() {
       let s = "";
@@ -13419,7 +13432,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
 
   // src/scenes/SubMapScene.js
   var BOSS_MIN = 40;
-  var BOSS_MAX = 60;
+  var BOSS_MAX = 55;
   var HARD_AT = 70;
   var SubMapScene = class extends Phaser.Scene {
     constructor() {
@@ -13472,7 +13485,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.hpBar = this.add.rectangle(0, 0, 220, 14, 0, 0.6).setOrigin(0, 0).setScrollFactor(0).setDepth(95e4);
       this.hpFill = this.add.rectangle(0, 0, 220, 14, 5230714).setOrigin(0, 0).setScrollFactor(0).setDepth(950001);
       this.keys = this.input.keyboard.addKeys({ up: "W", down: "S", left: "A", right: "D" });
-      this.stick = this.registry.get("stick") || null;
+      this.stick = this.scene.get("Game")?.stick || null;
       this.cameras.main.fadeIn(240, 0, 0, 0);
       sfx.boss?.();
     }
@@ -13480,18 +13493,18 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const def = ENEMIES[id];
       if (!def) return null;
       const a = Math.random() * Math.PI * 2;
-      const rad = 420 + Math.random() * 120;
+      const rad = isBoss ? 260 + Math.random() * 100 : 420 + Math.random() * 120;
       const x = Phaser.Math.Clamp(this.player.x + Math.cos(a) * rad, 40, WORLD.w - 40);
       const y = Phaser.Math.Clamp(this.player.y + Math.sin(a) * rad, 40, WORLD.h - 40);
       const spr = this.enemies.create(x, y, "e_" + id);
       if (!spr) return null;
       spr.setOrigin(0.5, 1).setDepth(y).setTint(this.map.foeTint);
       spr.body.setCircle(def.r, spr.width / 2 - def.r, spr.height - def.r);
-      const mul = isBoss ? 8 : 1;
-      spr.maxHp = def.hp * mul * 0.9;
+      const A2 = this.st.atk || 20, HM = this.st.maxHp || 300;
+      spr.maxHp = isBoss ? A2 * 10 : Math.max(8, Math.min(def.hp * 0.9, A2 * 3));
       spr.hp = spr.maxHp;
-      spr.atk = def.atk * (isBoss ? 1.6 : 1);
-      spr.speed = def.speed * (isBoss ? 0.8 : 1);
+      spr.atk = isBoss ? Math.max(def.atk, Math.round(HM * 0.05)) : Math.max(5, Math.round(HM * 0.018));
+      spr.speed = def.speed;
       spr.isBoss = !!isBoss;
       spr.foeId = id;
       return spr;
@@ -13511,12 +13524,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.ms = (this.ms || 0) + delta;
       this.t += dt;
       const p = this.player;
-      const k = this.keys, sp = this.st.spd * (this.map.id ? 1 : 1);
+      const k = this.keys, sp = this.st.spd * this.hz.speedMul();
       let vx = 0, vy = 0;
-      if (k.left.isDown || this.stick?.x < -0.2) vx -= 1;
-      if (k.right.isDown || this.stick?.x > 0.2) vx += 1;
-      if (k.up.isDown || this.stick?.y < -0.2) vy -= 1;
-      if (k.down.isDown || this.stick?.y > 0.2) vy += 1;
+      const sv = this.stick && this.stick.active ? this.stick.vec : null;
+      if (k.left.isDown || sv && sv.x < -0.2) vx -= 1;
+      if (k.right.isDown || sv && sv.x > 0.2) vx += 1;
+      if (k.up.isDown || sv && sv.y < -0.2) vy -= 1;
+      if (k.down.isDown || sv && sv.y > 0.2) vy += 1;
       const len = Math.hypot(vx, vy) || 1;
       p.setVelocity(vx / len * sp, vy / len * sp);
       tickHero(p, vx / len, vy / len);
@@ -13547,7 +13561,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.hitCd -= dt;
       if (this.hitCd <= 0) {
         let best = null, bd = 130;
-        (this.enemies.getChildren() || []).forEach((e) => {
+        if (this.boss && this.boss.active && Phaser.Math.Distance.Between(p.x, p.y, this.boss.x, this.boss.y) < bd) {
+          best = this.boss;
+        } else (this.enemies.getChildren() || []).forEach((e) => {
           if (!e.active) return;
           const d = Phaser.Math.Distance.Between(p.x, p.y, e.x, e.y);
           if (d < bd) {
@@ -13578,6 +13594,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     end(won, why = "") {
       if (this.done) return;
       this.done = true;
+      this.won = won;
       const parent = this.scene.get("Game");
       this.player.setVelocity(0, 0);
       this.hz.destroy();
@@ -13591,9 +13608,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.cameras.main.fadeOut(300, 0, 0, 0);
       this.time.delayedCall(340, () => {
         this.scene.stop();
-        if (parent && parent.scene.isPaused("Game")) parent.scene.resume("Game");
+        const modal = parent && (parent.scene.isActive("LevelUp") || parent.scene.isActive("Quiz") || parent.scene.isActive("Pause"));
         if (parent) {
-          parent.resumeRun();
+          if (!modal) parent.resumeRun();
           parent.grantInvuln(1e4);
         }
       });

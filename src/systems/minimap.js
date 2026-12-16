@@ -7,7 +7,8 @@ import { hud } from '../ui/hud.js';
 import { sfx } from './sfx.js';
 
 const R0 = 320;                 // 初始半徑
-const BOSS_AT = 14;             // 14 秒出小王
+const BOSS_MIN = 40, BOSS_MAX = 60;   // 小王在 40–60 秒之間出現
+const HARD_AT = 70;                  // 70 秒秘境關閉（未打贏就無獎勵返回）
 
 export const REALMS = [
   { id: 'firefly', name: '螢火之林', floor: 0x0e1e14, edge: 0x8ff0a0,
@@ -49,7 +50,8 @@ export class MiniArena {
     const cx = s.player.x, cy = s.player.y;
     const c = {
       def, t: 0, cx, cy, r: R0,
-      nextSpawn: 0.5, spawned: 0, boss: null, bossAt: BOSS_AT,
+      nextSpawn: 0.5, spawned: 0, boss: null,
+      bossAt: Phaser.Math.Between(BOSS_MIN, BOSS_MAX) * 1, hardAt: HARD_AT,
       zones: [], warns: [], hz: {}, hurtT: 0, sweepG: null, ov: null, pages: [],
     };
     this.cur = c;
@@ -93,8 +95,8 @@ export class MiniArena {
     }
 
     // 出小怪
-    if (c.t >= c.nextSpawn && c.spawned < 10) {
-      c.nextSpawn = c.t + 1.1;
+    if (c.t >= c.nextSpawn && c.spawned < 26) {
+      c.nextSpawn = c.t + 1.5;
       c.spawned++;
       const a = Math.random() * Math.PI * 2, rr = c.r * 0.8;
       const id = c.def.foes[Phaser.Math.Between(0, c.def.foes.length - 1)];
@@ -108,6 +110,7 @@ export class MiniArena {
       hud.toast('小王出現了！', 1600);
     }
     if (c.boss && (!c.boss.active || c.boss.hp <= 0)) { this.finish(true); return; }
+    if (c.t >= c.hardAt) { hud.toast('秘境崩塌了，返回原地（無獎勵）', 2200); this.finish(false); return; }
 
     for (const k of c.def.hz) this[`hz_${k}`]?.(c, dt);
   }

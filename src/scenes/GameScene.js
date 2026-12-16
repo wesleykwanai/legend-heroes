@@ -324,7 +324,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.running) return;
     const dt = Math.min(delta, 60) / 1000;
     sampleFrame(delta);        // 自適應畫質：慢就自動降級（只降不升）
-    this.elapsed += dt;
+    if (!this.mini || !this.mini.cur) this.elapsed += dt;   // 秘境時間唔計入 5 分鐘上限
 
     this.ms += delta;
     this.fissures.update();

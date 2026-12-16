@@ -10515,7 +10515,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
 
   // src/systems/minimap.js
   var R0 = 320;
-  var BOSS_AT = 14;
+  var BOSS_MIN = 40;
+  var BOSS_MAX = 60;
+  var HARD_AT = 70;
   var REALMS = [
     {
       id: "firefly",
@@ -10603,7 +10605,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         nextSpawn: 0.5,
         spawned: 0,
         boss: null,
-        bossAt: BOSS_AT,
+        bossAt: Phaser.Math.Between(BOSS_MIN, BOSS_MAX) * 1,
+        hardAt: HARD_AT,
         zones: [],
         warns: [],
         hz: {},
@@ -10648,8 +10651,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         s.player.y = c.cy + dy * k;
         this.hurt(4);
       }
-      if (c.t >= c.nextSpawn && c.spawned < 10) {
-        c.nextSpawn = c.t + 1.1;
+      if (c.t >= c.nextSpawn && c.spawned < 26) {
+        c.nextSpawn = c.t + 1.5;
         c.spawned++;
         const a = Math.random() * Math.PI * 2, rr = c.r * 0.8;
         const id = c.def.foes[Phaser.Math.Between(0, c.def.foes.length - 1)];
@@ -10662,6 +10665,11 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       }
       if (c.boss && (!c.boss.active || c.boss.hp <= 0)) {
         this.finish(true);
+        return;
+      }
+      if (c.t >= c.hardAt) {
+        hud.toast("\u79D8\u5883\u5D29\u584C\u4E86\uFF0C\u8FD4\u56DE\u539F\u5730\uFF08\u7121\u734E\u52F5\uFF09", 2200);
+        this.finish(false);
         return;
       }
       for (const k of c.def.hz) this[`hz_${k}`]?.(c, dt);
@@ -11602,7 +11610,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       if (!this.running) return;
       const dt = Math.min(delta, 60) / 1e3;
       sampleFrame(delta);
-      this.elapsed += dt;
+      if (!this.mini || !this.mini.cur) this.elapsed += dt;
       this.ms += delta;
       this.fissures.update();
       this.crates.update();

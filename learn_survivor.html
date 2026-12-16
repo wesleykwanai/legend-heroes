@@ -10530,9 +10530,23 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         this.cur = null;
         cam.zoomTo(1, 260);
         s.tweens.add({ targets: flash, alpha: 0, duration: 240, onComplete: () => flash.destroy() });
-        if (Math.random() < 0.5) this.goStoneRoom();
-        else this.goMini();
+        this.goRandomOutcome();
       });
+    }
+    // ── 黑洞隨機去處 ──
+    //   開局頭 1 分鐘（elapsed < 60）：只有 2 種 —— 原圖隨機位置 / 石室
+    //   1 分鐘之後：8 種等機率 —— 原圖隨機位置、石室、六個秘境
+    goRandomOutcome() {
+      const s = this.s;
+      if (s.elapsed < 60) {
+        if (Math.random() < 0.5) this.goStoneRoom();
+        else this.goTeleport();
+        return;
+      }
+      const r = Math.floor(Math.random() * 8);
+      if (r === 0) this.goTeleport();
+      else if (r === 1) this.goStoneRoom();
+      else this.goMini();
     }
     // ── 秘境：傳送入另一張完整但短的地圖（SubMapScene） ──
     goMini() {
@@ -10563,7 +10577,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       s.cameras.main.centerOn(x, y);
       hud.toast(`\u88AB\u4E1F\u5230\u5730\u5716\u53E6\u4E00\u8655\u3000-${lost} HP`, 2200);
       this.resume();
-      s.grantInvuln(15e3);
+      s.grantInvuln(1e4);
     }
     // ── B：石室 ──
     goStoneRoom() {
@@ -13398,7 +13412,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       if (this.game_) {
         if (this.game_.blackhole) this.game_.blackhole.busy = false;
         this.game_.resumeRun();
-        this.game_.grantInvuln(15e3);
+        this.game_.grantInvuln(1e4);
       }
     }
   };
@@ -13580,7 +13594,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         if (parent && parent.scene.isPaused("Game")) parent.scene.resume("Game");
         if (parent) {
           parent.resumeRun();
-          parent.grantInvuln(15e3);
+          parent.grantInvuln(1e4);
         }
       });
     }

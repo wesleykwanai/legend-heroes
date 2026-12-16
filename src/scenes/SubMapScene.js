@@ -194,7 +194,7 @@ export class SubMapScene extends Phaser.Scene {
       this.scene.stop();
       if (parent && parent.scene.isPaused('Game')) parent.scene.resume('Game');
       // 無敵只限「返到原本那張圖」之後 —— 秘境裡面一律不給無敵。
-      if (parent) { parent.resumeRun(); parent.grantInvuln(15000); }
+      if (parent) { parent.resumeRun(); parent.grantInvuln(10000); }
     });
   }
 }

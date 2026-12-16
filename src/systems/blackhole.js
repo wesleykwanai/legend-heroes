@@ -179,11 +179,23 @@ export class BlackHole {
       cam.zoomTo(1, 260);
       s.tweens.add({ targets: flash, alpha: 0, duration: 240, onComplete: () => flash.destroy() });
 
-      // 黑洞：一半入石室（試煉之間類房間）、一半入六個秘境之一。
-      // 霧門只專屬試煉之間，唔會開秘境。
-      if (Math.random() < 0.5) this.goStoneRoom();
-      else this.goMini();
+      this.goRandomOutcome();
     });
+  }
+
+  // ── 黑洞隨機去處 ──
+  //   開局頭 1 分鐘（elapsed < 60）：只有 2 種 —— 原圖隨機位置 / 石室
+  //   1 分鐘之後：8 種等機率 —— 原圖隨機位置、石室、六個秘境
+  goRandomOutcome() {
+    const s = this.s;
+    if (s.elapsed < 60) {
+      if (Math.random() < 0.5) this.goStoneRoom(); else this.goTeleport();
+      return;
+    }
+    const r = Math.floor(Math.random() * 8);
+    if (r === 0) this.goTeleport();
+    else if (r === 1) this.goStoneRoom();
+    else this.goMini();
   }
 
   // ── 秘境：傳送入另一張完整但短的地圖（SubMapScene） ──
@@ -218,7 +230,7 @@ export class BlackHole {
 
     hud.toast(`被丟到地圖另一處　-${lost} HP`, 2200);
     this.resume();
-    s.grantInvuln(15000);          // 離開黑洞 15 秒無敵
+    s.grantInvuln(10000);          // 離開黑洞 10 秒無敵
   }
 
   // ── B：石室 ──

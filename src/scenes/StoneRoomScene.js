@@ -355,7 +355,7 @@ export class StoneRoomScene extends Phaser.Scene {
     if (this.game_) {
       if (this.game_.blackhole) this.game_.blackhole.busy = false;
       this.game_.resumeRun();
-      this.game_.grantInvuln(15000);     // 離開石室 15 秒無敵，唔會一返去就被打死
+      this.game_.grantInvuln(10000);     // 離開石室 10 秒無敵，唔會一返去就被打死
     }
   }
 }

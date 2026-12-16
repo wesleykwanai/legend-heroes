@@ -15,7 +15,6 @@ import { clears } from '../systems/board.js';
 import { Crates } from '../systems/crates.js';
 import { BlackHole } from '../systems/blackhole.js';
 import { MistGate } from '../systems/mistgate.js';
-import { MiniArena } from '../systems/minimap.js';
 import { Q, sampleFrame } from '../systems/perf.js';
 import { attachHero, tickHero, heroAttack, heroHurt, heroDie, heroIdleKey, preloadHero } from '../systems/heroArt.js';
 import { loadMightFx, mightSmash } from '../systems/mightFx.js';
@@ -264,7 +263,6 @@ export class GameScene extends Phaser.Scene {
     this.crates = new Crates(this);
     this.blackhole = new BlackHole(this);
     this.mistgate = new MistGate(this);
-    this.mini = new MiniArena(this);
     this.chests = new Chests(this);
     this.input.keyboard.on('keydown-ESC', () => this.togglePause());
     document.getElementById('pause').onclick = () => this.togglePause();
@@ -324,14 +322,13 @@ export class GameScene extends Phaser.Scene {
     if (!this.running) return;
     const dt = Math.min(delta, 60) / 1000;
     sampleFrame(delta);        // 自適應畫質：慢就自動降級（只降不升）
-    if (!this.mini || !this.mini.cur) this.elapsed += dt;   // 秘境時間唔計入 5 分鐘上限
+    this.elapsed += dt;
 
     this.ms += delta;
     this.fissures.update();
     this.crates.update();
     this.blackhole.update();
     this.mistgate.update();
-    this.mini.update(dt);
     this.chests.update();
 
     // 連擊斷了
@@ -348,7 +345,7 @@ export class GameScene extends Phaser.Scene {
     this.tickBullets();
     this.tickGems(dt);
     this.tickRegen(dt);
-    if (!this.mini.cur) this.spawner.update(this.elapsed, dt);
+    this.spawner.update(this.elapsed, dt);
 
     // 2.5D 遮擋排序：靠近畫面下方的物件畫在上面。
     // ★ 主角 +40：擊退移除後怪物會直接疊在身上，同 y 的怪物會搶先畫、把主角淹沒。

@@ -9861,6 +9861,228 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     }
   };
 
+  // src/systems/minimap.js
+  var REALMS = [
+    {
+      id: "firefly",
+      name: "\u87A2\u706B\u4E4B\u6797",
+      mapId: "forest",
+      foes: ["wisp", "sprout", "beetle"],
+      boss: "fungus",
+      hz: ["dark", "meteor", "push"],
+      bad: 9433248,
+      reward: { kind: "atk", text: "\u653B\u64CA +10%" }
+    },
+    {
+      id: "clock",
+      name: "\u9418\u6A13\u4E4B\u5167",
+      mapId: "castle",
+      foes: ["toy", "tesla", "bottle"],
+      boss: "tesla",
+      hz: ["push", "sweep", "slow"],
+      bad: 16766090,
+      reward: { kind: "cd", text: "\u6280\u80FD\u51B7\u537B -15%" }
+    },
+    {
+      id: "lava",
+      name: "\u7194\u5CA9\u6D6E\u53F0",
+      mapId: "lava",
+      foes: ["wisp", "brute", "dragonling"],
+      boss: "brute",
+      hz: ["meteor", "zones", "slow"],
+      bad: 16740419,
+      reward: { kind: "hp", text: "\u751F\u547D\u4E0A\u9650 +15%" }
+    },
+    {
+      id: "ice",
+      name: "\u788E\u51B0\u6E56",
+      mapId: "ice",
+      foes: ["crab", "bat", "ghost"],
+      boss: "ghost",
+      hz: ["shove", "zones", "slow"],
+      bad: 10475775,
+      reward: { kind: "spd", text: "\u79FB\u52D5\u901F\u5EA6 +12%" }
+    },
+    {
+      id: "sand",
+      name: "\u6C99\u4E4B\u4E95",
+      mapId: "desert",
+      foes: ["worm", "terracotta", "spider"],
+      boss: "terracotta",
+      hz: ["zones", "dark", "meteor"],
+      bad: 15257498,
+      reward: { kind: "level", text: "\u7ACB\u5373\u5347\u4E00\u7D1A" }
+    },
+    {
+      id: "library",
+      name: "\u6C89\u66F8\u5EAB",
+      mapId: "abyss",
+      foes: ["paper", "ink", "pot"],
+      boss: "ink",
+      hz: ["pages", "push", "slow"],
+      bad: 12560639,
+      reward: { kind: "skill", text: "\u96A8\u6A5F\u6280\u80FD +1 \u7D1A" }
+    }
+  ];
+  function randomRealm() {
+    return REALMS[Math.floor(Math.random() * REALMS.length)];
+  }
+  var SubHazards = class {
+    constructor(scene) {
+      this.s = scene;
+      this.realm = null;
+      this.t = 0;
+      this.hz = {};
+      this.zones = [];
+      this.pages = [];
+      this.ov = null;
+      this.sweep = null;
+      this.parts = [];
+    }
+    start(realm) {
+      this.realm = realm;
+      this.t = 0;
+      this.hz = {};
+      const s = this.s;
+      hud.toast(`\u79D8\u5883\uFF1A\u300C${realm.name}\u300D\u2014\u2014 \u6490 40\u201370 \u79D2`, 2600);
+    }
+    update(dt) {
+      const r = this.realm;
+      if (!r) return;
+      this.t += dt;
+      for (const k of r.hz) this[`hz_${k}`]?.(dt);
+    }
+    hurt(dmg) {
+      const s = this.s;
+      if (s.ms < (this.hurtT || 0)) return;
+      this.hurtT = s.ms + 600;
+      s.onTouch(s.player, { atk: dmg, active: true });
+    }
+    // ── 機關 ──
+    hz_dark() {
+      const s = this.s;
+      if (!this.ov) this.ov = s.add.rectangle(0, 0, 4e3, 4e3, 0, 0).setScrollFactor(0).setDepth(9e5);
+      this.ov.setAlpha(Math.max(0, 0.5 + 0.42 * Math.sin(this.t * 1.15)));
+    }
+    hz_meteor() {
+      const s = this.s;
+      this.hz.mT = (this.hz.mT ?? 1.5) - 1 / 60;
+      if (this.hz.mT > 0) return;
+      this.hz.mT = 2.2;
+      const a = Math.random() * Math.PI * 2, rr = 60 + Math.random() * 300;
+      const x = s.player.x + Math.cos(a) * rr, y = s.player.y + Math.sin(a) * rr;
+      const w = s.add.circle(x, y, 62, this.realm.bad, 0.18).setStrokeStyle(3, this.realm.bad, 0.7).setDepth(4);
+      s.tweens.add({ targets: w, alpha: 0.5, duration: 500, yoyo: true });
+      s.time.delayedCall(850, () => {
+        w.destroy();
+        if (this.realm !== s.subRealm) return;
+        s.ringFx?.(x, y, 62, this.realm.bad);
+        if (Phaser.Math.Distance.Between(x, y, s.player.x, s.player.y) < 62) this.hurt(10);
+      });
+    }
+    hz_push() {
+      const s = this.s;
+      this.hz.pT = (this.hz.pT ?? 6) - 1 / 60;
+      if (this.hz.pT > 0) return;
+      this.hz.pT = 9;
+      const a = Math.random() * Math.PI * 2;
+      s.player.x = Phaser.Math.Clamp(s.player.x + Math.cos(a) * 80, 60, 4e3);
+      s.player.y = Phaser.Math.Clamp(s.player.y + Math.sin(a) * 80, 60, 4e3);
+      s.cameras.main.shake(180, 5e-3);
+    }
+    hz_shove() {
+      const s = this.s;
+      this.hz.sT = (this.hz.sT ?? 3) - 1 / 60;
+      if (this.hz.sT > 0) return;
+      this.hz.sT = 3.4;
+      const a = Math.random() * Math.PI * 2;
+      s.player.x += Math.cos(a) * 60;
+      s.player.y += Math.sin(a) * 60;
+    }
+    hz_slow() {
+      const s = this.s;
+      this.hz.lT = (this.hz.lT ?? 4) - 1 / 60;
+      if (this.hz.lT > 0) return;
+      this.hz.lT = 5;
+      s.buffStat("spd", -0.45, 2200);
+    }
+    hz_zones() {
+      const s = this.s;
+      this.hz.zT = (this.hz.zT ?? 1) - 1 / 60;
+      if (this.hz.zT <= 0) {
+        this.hz.zT = 3;
+        const a = Math.random() * Math.PI * 2, rr = 80 + Math.random() * 240;
+        const x = s.player.x + Math.cos(a) * rr, y = s.player.y + Math.sin(a) * rr;
+        const g = s.add.circle(x, y, 58, this.realm.bad, 0.22).setStrokeStyle(2, this.realm.bad, 0.6).setDepth(3);
+        this.zones.push({ x, y, r: 58, until: this.t + 2.6, g });
+      }
+      for (const z of this.zones) {
+        if (Phaser.Math.Distance.Between(z.x, z.y, s.player.x, s.player.y) < z.r) this.hurt(6);
+        if (this.t > z.until) {
+          z.g.destroy();
+          z.dead = true;
+        }
+      }
+      this.zones = this.zones.filter((z) => !z.dead);
+    }
+    hz_sweep() {
+      const s = this.s;
+      const ang = this.t * 1.6;
+      const len = 460;
+      const x2 = s.player.x + Math.cos(ang) * len, y2 = s.player.y + Math.sin(ang) * len;
+      if (!this.sweep) this.sweep = s.add.graphics().setDepth(3);
+      this.sweep.clear();
+      this.sweep.lineStyle(10, this.realm.bad, 0.8);
+      this.sweep.beginPath();
+      this.sweep.moveTo(s.player.x, s.player.y);
+      this.sweep.lineTo(x2, y2);
+      this.sweep.strokePath();
+      const px2 = s.player.x, py = s.player.y;
+      const vx = x2 - s.player.x, vy = y2 - s.player.y;
+      const tt = Math.max(0, Math.min(1, ((px2 - s.player.x) * vx + (py - s.player.y) * vy) / (vx * vx + vy * vy)));
+      const qx = s.player.x + vx * tt, qy = s.player.y + vy * tt;
+      if (Math.hypot(px2 - qx, py - qy) < 20) this.hurt(10);
+    }
+    hz_pages() {
+      const s = this.s;
+      this.hz.gT = (this.hz.gT ?? 0.6) - 1 / 60;
+      if (this.hz.gT > 0) return;
+      this.hz.gT = 1.4;
+      const y = Phaser.Math.Between(50, 670);
+      const g = s.add.rectangle(1400, y, 260, 78, 725024, 0.86).setScrollFactor(0).setDepth(900001);
+      this.pages.push(g);
+      s.tweens.add({ targets: g, x: -160, duration: 3600, onComplete: () => g.destroy() });
+    }
+    destroy() {
+      this.ov?.destroy();
+      this.sweep?.destroy();
+      this.zones.forEach((z) => z.g?.destroy());
+      this.pages.forEach((p) => p?.destroy());
+      this.zones = [];
+      this.pages = [];
+      this.ov = null;
+      this.sweep = null;
+      this.realm = null;
+    }
+  };
+  function applyRealmReward(parent, realm) {
+    const r = realm.reward;
+    if (!parent.miniBonus) parent.miniBonus = { atkPct: 0, cdPct: 0, hpPct: 0, spdPct: 0 };
+    if (r.kind === "atk") parent.miniBonus.atkPct += 0.1;
+    else if (r.kind === "cd") parent.miniBonus.cdPct -= 0.15;
+    else if (r.kind === "hp") parent.miniBonus.hpPct += 0.15;
+    else if (r.kind === "spd") parent.miniBonus.spdPct += 0.12;
+    else if (r.kind === "level") parent.gainXp?.(parent.xpNeedFor(parent.level));
+    else if (r.kind === "skill") {
+      const keys = Object.keys(parent.owned || {});
+      if (keys.length) {
+        const k = keys[Math.floor(Math.random() * keys.length)];
+        parent.applySkill(k, (parent.owned[k] || 1) + 1);
+      }
+    }
+    parent.recomputeStats?.();
+  }
+
   // src/systems/music.js
   var MOODS = {
     field: { bpm: 132, mel: 0.055, bass: 0.115, kick: 0.3, snare: 0.1, hat: 0.022, swing: 0 },
@@ -10312,13 +10534,18 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         else this.goMini();
       });
     }
-    // ── 迷你地圖：秘境 ──
+    // ── 秘境：傳送入另一張完整但短的地圖（SubMapScene） ──
     goMini() {
       const s = this.s;
       clearTimeout(this.deadline);
       this.busy = false;
       this.resume();
-      if (s.mini) s.mini.enter();
+      s.scene.launch("SubMap", {
+        realm: randomRealm(),
+        job: s.jobKey,
+        stats: { atk: s.atk, spd: s.spd, maxHp: s.maxHp }
+      });
+      s.scene.pause();
     }
     // ── A：隨機傳送，扣 10% 生命 ──
     goTeleport() {
@@ -10511,312 +10738,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         this.bearer.mistRing.destroy();
         this.bearer.mistRing = null;
       }
-    }
-  };
-
-  // src/systems/minimap.js
-  var R0 = 320;
-  var BOSS_MIN = 40;
-  var BOSS_MAX = 60;
-  var HARD_AT = 70;
-  var REALMS = [
-    {
-      id: "firefly",
-      name: "\u87A2\u706B\u4E4B\u6797",
-      floor: 925204,
-      edge: 9433248,
-      foes: ["wisp", "sprout", "beetle"],
-      boss: "fungus",
-      hz: ["dark", "meteor", "push"],
-      bad: 9433248,
-      reward: { kind: "atk", text: "\u653B\u64CA +10%" }
-    },
-    {
-      id: "clock",
-      name: "\u9418\u6A13\u4E4B\u5167",
-      floor: 1709072,
-      edge: 16766090,
-      foes: ["toy", "tesla", "bottle"],
-      boss: "tesla",
-      hz: ["push", "sweep", "slow"],
-      bad: 16766090,
-      reward: { kind: "cd", text: "\u6280\u80FD\u51B7\u537B -15%" }
-    },
-    {
-      id: "lava",
-      name: "\u7194\u5CA9\u6D6E\u53F0",
-      floor: 2756362,
-      edge: 16751181,
-      foes: ["wisp", "brute", "dragonling"],
-      boss: "brute",
-      hz: ["meteor", "shrink", "zones"],
-      bad: 16740419,
-      reward: { kind: "hp", text: "\u751F\u547D\u4E0A\u9650 +15%" }
-    },
-    {
-      id: "ice",
-      name: "\u788E\u51B0\u6E56",
-      floor: 858662,
-      edge: 10475775,
-      foes: ["crab", "bat", "ghost"],
-      boss: "ghost",
-      hz: ["shove", "zones", "slow"],
-      bad: 10475775,
-      reward: { kind: "spd", text: "\u79FB\u52D5\u901F\u5EA6 +12%" }
-    },
-    {
-      id: "sand",
-      name: "\u6C99\u4E4B\u4E95",
-      floor: 2366480,
-      edge: 15257498,
-      foes: ["worm", "terracotta", "spider"],
-      boss: "terracotta",
-      hz: ["shrink", "dark", "meteor"],
-      bad: 15257498,
-      reward: { kind: "level", text: "\u7ACB\u5373\u5347\u4E00\u7D1A" }
-    },
-    {
-      id: "library",
-      name: "\u6C89\u66F8\u5EAB",
-      floor: 1314854,
-      edge: 12560639,
-      foes: ["paper", "ink", "pot"],
-      boss: "ink",
-      hz: ["pages", "push", "slow"],
-      bad: 12560639,
-      reward: { kind: "skill", text: "\u96A8\u6A5F\u6280\u80FD +1 \u7D1A" }
-    }
-  ];
-  var MiniArena = class {
-    constructor(scene) {
-      this.s = scene;
-      this.cur = null;
-    }
-    enter(id) {
-      const s = this.s;
-      if (this.cur) return;
-      const def = REALMS.find((r) => r.id === id) || REALMS[Phaser.Math.Between(0, REALMS.length - 1)];
-      const cx = s.player.x, cy = s.player.y;
-      const c = {
-        def,
-        t: 0,
-        cx,
-        cy,
-        r: R0,
-        nextSpawn: 0.5,
-        spawned: 0,
-        boss: null,
-        bossAt: Phaser.Math.Between(BOSS_MIN, BOSS_MAX) * 1,
-        hardAt: HARD_AT,
-        zones: [],
-        warns: [],
-        hz: {},
-        hurtT: 0,
-        sweepG: null,
-        ov: null,
-        pages: []
-      };
-      this.cur = c;
-      (s.enemies?.getChildren() || []).forEach((e) => {
-        if (!e.active) return;
-        e.setActive(false).setVisible(false);
-        if (e.body) e.body.enable = false;
-      });
-      (s.bullets?.getChildren?.() || []).forEach((b) => {
-        if (b.active) {
-          b.setActive(false).setVisible(false);
-          if (b.body) b.body.enable = false;
-        }
-      });
-      c.floor = s.add.ellipse(cx, cy, R0 * 2, R0 * 2, def.floor, 0.94).setDepth(1);
-      c.ring = s.add.circle(cx, cy, R0).setStrokeStyle(7, def.edge, 0.85).setDepth(2);
-      s.cameras.main.flash(260, 255, 255, 255);
-      sfx.boss?.();
-      hud.toast(`\u79D8\u5883\uFF1A\u300C${def.name}\u300D\u2014\u2014 \u5B88\u4F4F\uFF0C\u6253\u9000\u5C0F\u738B`, 2600);
-    }
-    hurt(dmg) {
-      const s = this.s;
-      if (s.ms < this.cur.hurtT) return;
-      this.cur.hurtT = s.ms + 600;
-      s.onTouch(s.player, { atk: dmg, active: true });
-    }
-    update(dt) {
-      const s = this.s, c = this.cur;
-      if (!c) return;
-      c.t += dt;
-      const dx = s.player.x - c.cx, dy = s.player.y - c.cy;
-      const d = Math.hypot(dx, dy);
-      if (d > c.r) {
-        const k = c.r / d;
-        s.player.x = c.cx + dx * k;
-        s.player.y = c.cy + dy * k;
-        this.hurt(4);
-      }
-      if (c.t >= c.nextSpawn && c.spawned < 26) {
-        c.nextSpawn = c.t + 1.5;
-        c.spawned++;
-        const a = Math.random() * Math.PI * 2, rr = c.r * 0.8;
-        const id = c.def.foes[Phaser.Math.Between(0, c.def.foes.length - 1)];
-        s.spawnEnemy(id, c.cx + Math.cos(a) * rr, c.cy + Math.sin(a) * rr);
-      }
-      if (!c.boss && c.t >= c.bossAt) {
-        const a = Math.random() * Math.PI * 2;
-        c.boss = s.spawnEnemy(c.def.boss, c.cx + Math.cos(a) * c.r * 0.6, c.cy + Math.sin(a) * c.r * 0.6, true);
-        hud.toast("\u5C0F\u738B\u51FA\u73FE\u4E86\uFF01", 1600);
-      }
-      if (c.boss && (!c.boss.active || c.boss.hp <= 0)) {
-        this.finish(true);
-        return;
-      }
-      if (c.t >= c.hardAt) {
-        hud.toast("\u79D8\u5883\u5D29\u584C\u4E86\uFF0C\u8FD4\u56DE\u539F\u5730\uFF08\u7121\u734E\u52F5\uFF09", 2200);
-        this.finish(false);
-        return;
-      }
-      for (const k of c.def.hz) this[`hz_${k}`]?.(c, dt);
-    }
-    // ── 環境機關 ────────────────────────────────
-    hz_dark(c) {
-      const s = this.s;
-      if (!c.ov) c.ov = s.add.rectangle(0, 0, 4e3, 4e3, 0, 0).setScrollFactor(0).setDepth(9e5);
-      const a = 0.55 + 0.4 * Math.sin(c.t * 1.15);
-      c.ov.setAlpha(Math.max(0, a));
-    }
-    hz_meteor(c) {
-      const s = this.s;
-      c.hz.meteorT = (c.hz.meteorT ?? 1.5) - 1 / 60;
-      if (c.hz.meteorT <= 0) {
-        c.hz.meteorT = 2.2;
-        const a = Math.random() * Math.PI * 2, rr = Math.random() * c.r * 0.85;
-        const x = c.cx + Math.cos(a) * rr, y = c.cy + Math.sin(a) * rr;
-        const w = s.add.circle(x, y, 62, c.def.bad, 0.18).setStrokeStyle(3, c.def.bad, 0.7).setDepth(4);
-        s.tweens.add({ targets: w, alpha: 0.5, duration: 500, yoyo: true });
-        s.time.delayedCall(850, () => {
-          w.destroy();
-          if (!this.cur) return;
-          s.ringFx?.(x, y, 62, c.def.bad);
-          if (Phaser.Math.Distance.Between(x, y, s.player.x, s.player.y) < 62) this.hurt(10);
-        });
-      }
-    }
-    hz_push(c) {
-      const s = this.s;
-      c.hz.pushT = (c.hz.pushT ?? 6) - 1 / 60;
-      if (c.hz.pushT <= 0) {
-        c.hz.pushT = 9;
-        const a = Math.atan2(s.player.y - c.cy, s.player.x - c.cx) || 0;
-        const nx = s.player.x + Math.cos(a) * 70, ny = s.player.y + Math.sin(a) * 70;
-        s.player.x = Math.min(c.cx + c.r, Math.max(c.cx - c.r, nx));
-        s.player.y = Math.min(c.cy + c.r, Math.max(c.cy - c.r, ny));
-        s.cameras.main.shake(180, 5e-3);
-        hud.toast("\u88AB\u9707\u958B\u4E86\uFF01", 1e3);
-      }
-    }
-    hz_shove(c) {
-      const s = this.s;
-      c.hz.shoveT = (c.hz.shoveT ?? 3) - 1 / 60;
-      if (c.hz.shoveT <= 0) {
-        c.hz.shoveT = 3.4;
-        const a = Math.random() * Math.PI * 2;
-        s.player.x += Math.cos(a) * 55;
-        s.player.y += Math.sin(a) * 55;
-      }
-    }
-    hz_slow(c) {
-      const s = this.s;
-      c.hz.slowT = (c.hz.slowT ?? 4) - 1 / 60;
-      if (c.hz.slowT <= 0) {
-        c.hz.slowT = 5;
-        s.buffStat("spd", -0.45, 2200);
-      }
-    }
-    hz_shrink(c) {
-      c.r = Math.max(R0 * 0.55, R0 - c.t * 6);
-      c.ring.setRadius(c.r);
-    }
-    hz_sweep(c) {
-      const s = this.s;
-      if (!c.sweepG) c.sweepG = s.add.graphics().setDepth(3);
-      const ang = c.t * 2.1;
-      const x2 = c.cx + Math.cos(ang) * c.r, y2 = c.cy + Math.sin(ang) * c.r;
-      c.sweepG.clear();
-      c.sweepG.lineStyle(10, c.def.bad, 0.8);
-      c.sweepG.beginPath();
-      c.sweepG.moveTo(c.cx, c.cy);
-      c.sweepG.lineTo(x2, y2);
-      c.sweepG.strokePath();
-      const px2 = s.player.x, py = s.player.y;
-      const vx = x2 - c.cx, vy = y2 - c.cy;
-      const t = Math.max(0, Math.min(1, ((px2 - c.cx) * vx + (py - c.cy) * vy) / (vx * vx + vy * vy)));
-      const qx = c.cx + vx * t, qy = c.cy + vy * t;
-      if (Math.hypot(px2 - qx, py - qy) < 20) this.hurt(10);
-    }
-    hz_zones(c) {
-      const s = this.s;
-      c.hz.zoneT = (c.hz.zoneT ?? 1) - 1 / 60;
-      if (c.hz.zoneT <= 0) {
-        c.hz.zoneT = 3;
-        const a = Math.random() * Math.PI * 2, rr = Math.random() * c.r * 0.7;
-        const x = c.cx + Math.cos(a) * rr, y = c.cy + Math.sin(a) * rr;
-        const g = s.add.circle(x, y, 58, c.def.bad, 0.22).setStrokeStyle(2, c.def.bad, 0.6).setDepth(3);
-        c.zones.push({ x, y, r: 58, until: c.t + 2.6, g });
-      }
-      for (const z of c.zones) {
-        if (Phaser.Math.Distance.Between(z.x, z.y, s.player.x, s.player.y) < z.r) this.hurt(6);
-        if (c.t > z.until) {
-          z.g.destroy();
-          z.dead = true;
-        }
-      }
-      c.zones = c.zones.filter((z) => !z.dead);
-    }
-    hz_pages(c) {
-      const s = this.s;
-      c.hz.pageT = (c.hz.pageT ?? 0.6) - 1 / 60;
-      if (c.hz.pageT <= 0) {
-        c.hz.pageT = 1.4;
-        const y = Phaser.Math.Between(50, 670);
-        const g = s.add.rectangle(1400, y, 260, 78, 725024, 0.86).setScrollFactor(0).setDepth(900001);
-        c.pages.push(g);
-        s.tweens.add({ targets: g, x: -160, duration: 3600, onComplete: () => g.destroy() });
-      }
-      c.pages = c.pages.filter((p) => p.active);
-    }
-    // ── 完場 ────────────────────────────────
-    finish(win) {
-      const s = this.s, c = this.cur;
-      if (!c) return;
-      this.cur = null;
-      c.floor?.destroy();
-      c.ring?.destroy();
-      c.ov?.destroy();
-      c.sweepG?.destroy();
-      c.zones.forEach((z) => z.g?.destroy());
-      c.pages.forEach((p) => p?.destroy());
-      (s.enemies?.getChildren() || []).forEach((e) => {
-        if (!e.active) return;
-        e.setActive(false).setVisible(false);
-        if (e.body) e.body.enable = false;
-      });
-      if (!win) return;
-      const r = c.def.reward;
-      if (!s.miniBonus) s.miniBonus = { atkPct: 0, cdPct: 0, hpPct: 0, spdPct: 0 };
-      if (r.kind === "atk") s.miniBonus.atkPct += 0.1;
-      else if (r.kind === "cd") s.miniBonus.cdPct -= 0.15;
-      else if (r.kind === "hp") s.miniBonus.hpPct += 0.15;
-      else if (r.kind === "spd") s.miniBonus.spdPct += 0.12;
-      else if (r.kind === "level") {
-        s.gainXp?.(s.xpNeedFor(s.level));
-      } else if (r.kind === "skill") {
-        const keys = Object.keys(s.owned || {});
-        if (keys.length) {
-          const k = keys[Phaser.Math.Between(0, keys.length - 1)];
-          s.applySkill(k, (s.owned[k] || 1) + 1);
-        }
-      }
-      s.recomputeStats?.();
-      s.cameras.main.flash(240, 200, 255, 220);
-      hud.toast(`\u79D8\u5883\u901A\u904E\uFF01\u734E\u52F5\uFF1A${r.text}`, 2600);
     }
   };
 
@@ -11553,7 +11474,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.crates = new Crates(this);
       this.blackhole = new BlackHole(this);
       this.mistgate = new MistGate(this);
-      this.mini = new MiniArena(this);
       this.chests = new Chests(this);
       this.input.keyboard.on("keydown-ESC", () => this.togglePause());
       document.getElementById("pause").onclick = () => this.togglePause();
@@ -11611,13 +11531,12 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       if (!this.running) return;
       const dt = Math.min(delta, 60) / 1e3;
       sampleFrame(delta);
-      if (!this.mini || !this.mini.cur) this.elapsed += dt;
+      this.elapsed += dt;
       this.ms += delta;
       this.fissures.update();
       this.crates.update();
       this.blackhole.update();
       this.mistgate.update();
-      this.mini.update(dt);
       this.chests.update();
       if (this.combo > 0 && this.ms > this.comboUntil) {
         this.combo = 0;
@@ -11630,7 +11549,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.tickBullets();
       this.tickGems(dt);
       this.tickRegen(dt);
-      if (!this.mini.cur) this.spawner.update(this.elapsed, dt);
+      this.spawner.update(this.elapsed, dt);
       this.player.setDepth(this.player.y + 150);
       this.pRing.setDepth(this.player.y + 149);
       hud.update(this.hudData());
@@ -13484,6 +13403,189 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     }
   };
 
+  // src/scenes/SubMapScene.js
+  var BOSS_MIN = 40;
+  var BOSS_MAX = 60;
+  var HARD_AT = 70;
+  var SubMapScene = class extends Phaser.Scene {
+    constructor() {
+      super("SubMap");
+    }
+    init(data) {
+      this.realm = data.realm;
+      this.job = data.job || "warrior";
+      this.st = data.stats || { atk: 20, spd: 190, maxHp: 300 };
+      this.hp = this.st.maxHp;
+      this.won = false;
+      this.done = false;
+      this.t = 0;
+      this.bossAt = Phaser.Math.Between(BOSS_MIN, BOSS_MAX);
+      this.boss = null;
+      this.nextSpawn = 0.6;
+      this.spawned = 0;
+      this.hitCd = 0;
+      this.hurtCd = 0;
+      this.dead = false;
+    }
+    preload() {
+      preloadHero(this);
+    }
+    create() {
+      const map = getMap(this.realm.mapId) || getMap("forest");
+      this.map = map;
+      this.physics.world.setBounds(0, 0, WORLD.w, WORLD.h);
+      this.add.tileSprite(0, 0, WORLD.w, WORLD.h, "gnd_" + map.id).setOrigin(0).setDepth(0);
+      this.cameras.main.setBackgroundColor(map.theme.bg);
+      this.cameras.main.setBounds(0, 0, WORLD.w, WORLD.h);
+      const px2 = WORLD.w * 0.5, py = WORLD.h * 0.5;
+      this.player = this.physics.add.sprite(px2, py, "p_" + this.job);
+      this.player.setCollideWorldBounds(true);
+      this.player.setOrigin(0.5, 0.9);
+      this.heroArt = attachHero(this, this.player, this.job);
+      this.cameras.main.startFollow(this.player, true, 0.15, 0.15);
+      this.cameras.main.setZoom(Phaser.Math.Clamp(this.scale.width / 1e3, 0.85, 1.3));
+      this.enemies = this.physics.add.group();
+      this.physics.add.overlap(this.player, this.enemies, (_p, e) => this.onTouch(e), null, this);
+      this.hz = new SubHazards(this);
+      this.hz.start(this.realm);
+      this.txt = this.add.text(20, 16, "", {
+        fontFamily: "system-ui, sans-serif",
+        fontSize: "20px",
+        color: "#ffffff",
+        stroke: "#000",
+        strokeThickness: 4
+      }).setScrollFactor(0).setDepth(95e4);
+      this.hpBar = this.add.rectangle(0, 0, 220, 14, 0, 0.6).setOrigin(0, 0).setScrollFactor(0).setDepth(95e4);
+      this.hpFill = this.add.rectangle(0, 0, 220, 14, 5230714).setOrigin(0, 0).setScrollFactor(0).setDepth(950001);
+      this.keys = this.input.keyboard.addKeys({ up: "W", down: "S", left: "A", right: "D" });
+      this.stick = this.registry.get("stick") || null;
+      this.cameras.main.fadeIn(240, 0, 0, 0);
+      sfx.boss?.();
+    }
+    spawnFoe(id, isBoss) {
+      const def = ENEMIES[id];
+      if (!def) return null;
+      const a = Math.random() * Math.PI * 2;
+      const rad = 420 + Math.random() * 120;
+      const x = Phaser.Math.Clamp(this.player.x + Math.cos(a) * rad, 40, WORLD.w - 40);
+      const y = Phaser.Math.Clamp(this.player.y + Math.sin(a) * rad, 40, WORLD.h - 40);
+      const spr = this.enemies.create(x, y, "e_" + id);
+      if (!spr) return null;
+      spr.setOrigin(0.5, 1).setDepth(y).setTint(this.map.foeTint);
+      spr.body.setCircle(def.r, spr.width / 2 - def.r, spr.height - def.r);
+      const mul = isBoss ? 8 : 1;
+      spr.maxHp = def.hp * mul * 0.9;
+      spr.hp = spr.maxHp;
+      spr.atk = def.atk * (isBoss ? 1.6 : 1);
+      spr.speed = def.speed * (isBoss ? 0.8 : 1);
+      spr.isBoss = !!isBoss;
+      spr.foeId = id;
+      return spr;
+    }
+    onTouch(e) {
+      if (this.dead || this.done) return;
+      if (this.ms < this.hurtCd) return;
+      this.hurtCd = this.ms + 600;
+      this.hp -= e.atk || 8;
+      this.player.setTint(16744576);
+      this.time.delayedCall(160, () => this.player?.clearTint?.());
+      if (this.hp <= 0) this.end(false, "\u5012\u4E0B");
+    }
+    update(_time, delta) {
+      if (this.done) return;
+      const dt = Math.min(delta, 60) / 1e3;
+      this.ms = (this.ms || 0) + delta;
+      this.t += dt;
+      const p = this.player;
+      const k = this.keys, sp = this.st.spd * (this.map.id ? 1 : 1);
+      let vx = 0, vy = 0;
+      if (k.left.isDown || this.stick?.x < -0.2) vx -= 1;
+      if (k.right.isDown || this.stick?.x > 0.2) vx += 1;
+      if (k.up.isDown || this.stick?.y < -0.2) vy -= 1;
+      if (k.down.isDown || this.stick?.y > 0.2) vy += 1;
+      const len = Math.hypot(vx, vy) || 1;
+      p.setVelocity(vx / len * sp, vy / len * sp);
+      tickHero(p, vx / len, vy / len);
+      if (this.t >= this.nextSpawn && this.spawned < 30) {
+        this.nextSpawn = this.t + 1.5;
+        this.spawned++;
+        const f = this.realm.foes;
+        this.spawnFoe(f[Phaser.Math.Between(0, f.length - 1)], false);
+      }
+      if (!this.boss && this.t >= this.bossAt) {
+        this.boss = this.spawnFoe(this.realm.boss, true);
+        hud.toast("\u5C0F\u738B\u51FA\u73FE\u4E86\uFF01", 1600);
+      }
+      if (this.boss && (!this.boss.active || this.boss.hp <= 0)) {
+        this.end(true);
+        return;
+      }
+      if (this.t >= HARD_AT) {
+        this.end(false, "\u79D8\u5883\u5D29\u584C");
+        return;
+      }
+      (this.enemies.getChildren() || []).forEach((e) => {
+        if (!e.active) return;
+        const a = Math.atan2(p.y - e.y, p.x - e.x);
+        e.setVelocity(Math.cos(a) * e.speed, Math.sin(a) * e.speed);
+        e.setDepth(e.y);
+      });
+      this.hitCd -= dt;
+      if (this.hitCd <= 0) {
+        let best = null, bd = 130;
+        (this.enemies.getChildren() || []).forEach((e) => {
+          if (!e.active) return;
+          const d = Phaser.Math.Distance.Between(p.x, p.y, e.x, e.y);
+          if (d < bd) {
+            bd = d;
+            best = e;
+          }
+        });
+        if (best) {
+          this.hitCd = 0.42;
+          heroAttack(p);
+          best.hp -= this.st.atk;
+          best.setTintFill(16777215);
+          this.time.delayedCall(70, () => best?.clearTint?.());
+          if (best.hp <= 0) {
+            best.setActive(false).setVisible(false);
+            best.body.enable = false;
+          }
+        }
+      }
+      this.hz.update(dt);
+      const left = Math.max(0, Math.round(HARD_AT - this.t));
+      this.txt.setText(`\u79D8\u5883\u300C${this.realm.name}\u300D\u3000${left}s\u3000${this.boss ? "\u5C0F\u738B\u5DF2\u51FA\u73FE" : "\u5C0F\u738B\u6F5B\u4F0F\u4E2D"}`);
+      const w = Math.max(0, 220 * (this.hp / this.st.maxHp));
+      this.hpFill.width = w;
+      this.hpBar.setPosition(20, 52);
+      this.hpFill.setPosition(20, 52);
+    }
+    end(won, why = "") {
+      if (this.done) return;
+      this.done = true;
+      const parent = this.scene.get("Game");
+      this.player.setVelocity(0, 0);
+      this.hz.destroy();
+      if (won) {
+        applyRealmReward(parent, this.realm);
+        hud.toast(`\u79D8\u5883\u300C${this.realm.name}\u300D\u5B8C\u6210 \u2014\u2014 ${this.realm.reward.text}`, 3e3);
+        sfx.levelup?.();
+      } else {
+        hud.toast(`${why}\uFF1A\u7121\u734E\u52F5\u8FD4\u56DE`, 2400);
+      }
+      this.cameras.main.fadeOut(300, 0, 0, 0);
+      this.time.delayedCall(340, () => {
+        this.scene.stop();
+        if (parent && parent.scene.isPaused("Game")) parent.scene.resume("Game");
+        if (parent) {
+          parent.resumeRun();
+          parent.grantInvuln(15e3);
+        }
+      });
+    }
+  };
+
   // src/scenes/PauseScene.js
   var PauseScene = class extends Phaser.Scene {
     constructor() {
@@ -14421,6 +14523,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       BestiaryScene,
       ShopScene,
       StoneRoomScene,
+      SubMapScene,
       LoreScene
     ]
   });

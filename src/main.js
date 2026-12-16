@@ -9,6 +9,7 @@ import { GameScene } from './scenes/GameScene.js';
 import { LevelUpScene } from './scenes/LevelUpScene.js';
 import { QuizScene } from './scenes/QuizScene.js';
 import { StoneRoomScene } from './scenes/StoneRoomScene.js';
+import { SubMapScene } from './scenes/SubMapScene.js';
 import { PauseScene } from './scenes/PauseScene.js';
 import { ResultScene } from './scenes/ResultScene.js';
 import { ReviveScene } from './scenes/ReviveScene.js';
@@ -151,7 +152,7 @@ window.game = new Phaser.Game({
   scene: [
     BootScene, TitleScene, MapScene, SelectScene, ReportScene,
     GameScene, LevelUpScene, QuizScene, PauseScene, ResultScene, ReviveScene,
-    BestiaryScene, ShopScene, StoneRoomScene, LoreScene,
+    BestiaryScene, ShopScene, StoneRoomScene, SubMapScene, LoreScene,
   ],
 });
 

@@ -6,6 +6,7 @@
 // ══════════════════════════════════════════════════════════════
 import { WORLD } from '../data/config.js';
 import { hud } from '../ui/hud.js';
+import { randomRealm } from './minimap.js';
 import { music } from './music.js';
 import { DW, DH } from '../ui/design.js';
 
@@ -185,13 +186,17 @@ export class BlackHole {
     });
   }
 
-  // ── 迷你地圖：秘境 ──
+  // ── 秘境：傳送入另一張完整但短的地圖（SubMapScene） ──
   goMini() {
     const s = this.s;
     clearTimeout(this.deadline);
     this.busy = false;
     this.resume();
-    if (s.mini) s.mini.enter();
+    s.scene.launch('SubMap', {
+      realm: randomRealm(), job: s.jobKey,
+      stats: { atk: s.atk, spd: s.spd, maxHp: s.maxHp },
+    });
+    s.scene.pause();
   }
 
   // ── A：隨機傳送，扣 10% 生命 ──

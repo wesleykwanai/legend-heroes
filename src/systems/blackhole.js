@@ -12,7 +12,7 @@ import { DW, DH } from '../ui/design.js';
 const TEX = 'bh_void';
 const LIFE = 25000;                 // 存在 25 秒後消失（用戶要求 20–30 秒，留足夠時間走過去）
 const SUCK_R = 66;                  // 吸入半徑
-const RARE_MS = [24000, 40000];     // 出現間隔（低機率）
+const RARE_MS = [45000, 70000];     // 出現間隔（低機率）
 const MIN_DIST = 220;               // 不在玩家腳下生成
 const MAX_DIST = 620;               // 但要在附近
 
@@ -178,10 +178,18 @@ export class BlackHole {
       cam.zoomTo(1, 260);
       s.tweens.add({ targets: flash, alpha: 0, duration: 240, onComplete: () => flash.destroy() });
 
-      const pick = Math.random() < 0.5 ? 'A' : 'B';
-      if (pick === 'A') this.goTeleport();
-      else this.goStoneRoom();
+      // 黑洞 → 迷你地圖（秘境）。試煉之間改由霧門進入。
+      this.goMini();
     });
+  }
+
+  // ── 迷你地圖：秘境 ──
+  goMini() {
+    const s = this.s;
+    clearTimeout(this.deadline);
+    this.busy = false;
+    this.resume();
+    if (s.mini) s.mini.enter();
   }
 
   // ── A：隨機傳送，扣 10% 生命 ──

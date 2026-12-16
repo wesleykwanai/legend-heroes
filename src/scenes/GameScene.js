@@ -15,6 +15,7 @@ import { clears } from '../systems/board.js';
 import { Crates } from '../systems/crates.js';
 import { BlackHole } from '../systems/blackhole.js';
 import { MistGate } from '../systems/mistgate.js';
+import { MiniArena } from '../systems/minimap.js';
 import { Q, sampleFrame } from '../systems/perf.js';
 import { attachHero, tickHero, heroAttack, heroHurt, heroDie, heroIdleKey, preloadHero } from '../systems/heroArt.js';
 import { loadMightFx, mightSmash } from '../systems/mightFx.js';
@@ -126,6 +127,7 @@ export class GameScene extends Phaser.Scene {
     //   永遠不再歸零 → 之後每一局 onDeath() / finish() / 升級 全部 early-return，
     //   就會變成「血量去到 0 都唔會死、又唔會升級」的無敵狀態。
     this.finished = false;
+    this.miniBonus = null;      // 秘境獎勵（本局有效）
     this.striking = false;
     this.bossKills = 0;
     this.animT = 0;
@@ -262,6 +264,7 @@ export class GameScene extends Phaser.Scene {
     this.crates = new Crates(this);
     this.blackhole = new BlackHole(this);
     this.mistgate = new MistGate(this);
+    this.mini = new MiniArena(this);
     this.chests = new Chests(this);
     this.input.keyboard.on('keydown-ESC', () => this.togglePause());
     document.getElementById('pause').onclick = () => this.togglePause();
@@ -328,6 +331,7 @@ export class GameScene extends Phaser.Scene {
     this.crates.update();
     this.blackhole.update();
     this.mistgate.update();
+    this.mini.update(dt);
     this.chests.update();
 
     // 連擊斷了
@@ -344,7 +348,7 @@ export class GameScene extends Phaser.Scene {
     this.tickBullets();
     this.tickGems(dt);
     this.tickRegen(dt);
-    this.spawner.update(this.elapsed, dt);
+    if (!this.mini.cur) this.spawner.update(this.elapsed, dt);
 
     // 2.5D 遮擋排序：靠近畫面下方的物件畫在上面。
     // ★ 主角 +40：擊退移除後怪物會直接疊在身上，同 y 的怪物會搶先畫、把主角淹沒。
@@ -529,6 +533,13 @@ export class GameScene extends Phaser.Scene {
     for (const [k, lv] of Object.entries(this.owned)) {
       const d = SKILLS[k];
       if (d && d.add) d.add(this.mods, lv);
+    }
+    if (this.miniBonus) {
+      const mb = this.miniBonus;
+      this.mods.atkPct += mb.atkPct || 0;
+      this.mods.cdPct += mb.cdPct || 0;
+      this.mods.hpPct += mb.hpPct || 0;
+      this.mods.spdPct += mb.spdPct || 0;
     }
     this.maxHp = this.base.hp * (1 + this.mods.hpPct);
     if (prevMax && this.maxHp > prevMax) this.hp += this.maxHp - prevMax;

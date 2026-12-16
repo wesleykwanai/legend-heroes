@@ -5,6 +5,7 @@
 //  每個秘境借用一張現有大圖的地形（mapId），所以唔需要新貼圖。
 // ══════════════════════════════════════════════════════════════
 import { hud } from '../ui/hud.js';
+import { WORLD } from '../data/config.js';
 
 export const REALMS = [
   { id: 'firefly', name: '螢火之林', mapId: 'forest',
@@ -67,11 +68,26 @@ export class SubHazards {
     for (const k of r.hz) this[`hz_${k}`]?.(dt);
   }
 
-  hurt(dmg) {
+  /** pct = 最大生命百分比（3 = 3%）；用 pct 而唔係固定數，跟進度（生命 300→1000）都一樣痛 */
+  hurt(pct) {
     const s = this.s;
     if (s.ms < (this.hurtT || 0)) return;
     this.hurtT = s.ms + 600;
-    s.onTouch(s.player, { atk: dmg, active: true });
+    // ★ SubMapScene.onTouch(e) 只收一個參數（e.atk）；之前傳 (player, {atk}) → e 變咗玩家 sprite，
+    //   e.atk undefined → 每次都扣 8。
+    const dmg = Math.max(4, Math.round(((s.st && s.st.maxHp) || 300) * pct / 100));
+    s.onTouch({ atk: dmg, active: true });
+  }
+
+  /** 慢速機關（hz_slow）用：SubMapScene 冇 buffStat，直接查 */
+  speedMul() { return this.hz.slowUntil > this.t ? 0.55 : 1; }
+
+  /** 直接搬玩家（Arcade body 要 reset 才會跟） */
+  moveTo(x, y) {
+    const s = this.s;
+    x = Phaser.Math.Clamp(x, 30, WORLD.w - 30);
+    y = Phaser.Math.Clamp(y, 30, WORLD.h - 30);
+    if (s.player.body?.reset) s.player.body.reset(x, y); else s.player.setPosition(x, y);
   }
 
   // ── 機關 ──
@@ -92,9 +108,9 @@ export class SubHazards {
     s.tweens.add({ targets: w, alpha: 0.5, duration: 500, yoyo: true });
     s.time.delayedCall(850, () => {
       w.destroy();
-      if (this.realm !== s.subRealm) return;
+      if (!this.realm || !s.scene.isActive()) return;
       s.ringFx?.(x, y, 62, this.realm.bad);
-      if (Phaser.Math.Distance.Between(x, y, s.player.x, s.player.y) < 62) this.hurt(10);
+      if (Phaser.Math.Distance.Between(x, y, s.player.x, s.player.y) < 62) this.hurt(3);
     });
   }
 
@@ -104,8 +120,7 @@ export class SubHazards {
     if (this.hz.pT > 0) return;
     this.hz.pT = 9;
     const a = Math.random() * Math.PI * 2;
-    s.player.x = Phaser.Math.Clamp(s.player.x + Math.cos(a) * 80, 60, 4000);
-    s.player.y = Phaser.Math.Clamp(s.player.y + Math.sin(a) * 80, 60, 4000);
+    this.moveTo(s.player.x + Math.cos(a) * 80, s.player.y + Math.sin(a) * 80);
     s.cameras.main.shake(180, 0.005);
   }
 
@@ -115,16 +130,15 @@ export class SubHazards {
     if (this.hz.sT > 0) return;
     this.hz.sT = 3.4;
     const a = Math.random() * Math.PI * 2;
-    s.player.x += Math.cos(a) * 60;
-    s.player.y += Math.sin(a) * 60;
+    this.moveTo(s.player.x + Math.cos(a) * 60, s.player.y + Math.sin(a) * 60);
   }
 
   hz_slow() {
-    const s = this.s;
     this.hz.lT = (this.hz.lT ?? 4) - 1 / 60;
     if (this.hz.lT > 0) return;
     this.hz.lT = 5;
-    s.buffStat('spd', -0.45, 2200);
+    // ★ 舊碼 call s.buffStat() —— SubMapScene 根本冇呢個 method → 3 個秘境（鐘樓/熔岩/碎冰）一入就 crash。
+    this.hz.slowUntil = this.t + 2.2;
   }
 
   hz_zones() {
@@ -138,7 +152,7 @@ export class SubHazards {
       this.zones.push({ x, y, r: 58, until: this.t + 2.6, g });
     }
     for (const z of this.zones) {
-      if (Phaser.Math.Distance.Between(z.x, z.y, s.player.x, s.player.y) < z.r) this.hurt(6);
+      if (Phaser.Math.Distance.Between(z.x, z.y, s.player.x, s.player.y) < z.r) this.hurt(2);
       if (this.t > z.until) { z.g.destroy(); z.dead = true; }
     }
     this.zones = this.zones.filter(z => !z.dead);
@@ -146,18 +160,18 @@ export class SubHazards {
 
   hz_sweep() {
     const s = this.s;
-    const ang = this.t * 1.6;
-    const len = 460;
-    const x2 = s.player.x + Math.cos(ang) * len, y2 = s.player.y + Math.sin(ang) * len;
+    // ★ 舊碼條線以玩家為軸心 → 玩家永遠貼住條線（distance 0）→ 每 0.6 秒必扣血。
+    //   改成「以場中央為軸心旋轉的長指針」，離線 >22px 就安全。
+    const cx = WORLD.w / 2, cy = WORLD.h / 2;
+    const ang = this.t * 1.4, len = Math.max(WORLD.w, WORLD.h);
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    const x1 = cx - dx * len, y1 = cy - dy * len, x2 = cx + dx * len, y2 = cy + dy * len;
     if (!this.sweep) this.sweep = s.add.graphics().setDepth(3);
     this.sweep.clear();
     this.sweep.lineStyle(10, this.realm.bad, 0.8);
-    this.sweep.beginPath(); this.sweep.moveTo(s.player.x, s.player.y); this.sweep.lineTo(x2, y2); this.sweep.strokePath();
-    const px = s.player.x, py = s.player.y;
-    const vx = x2 - s.player.x, vy = y2 - s.player.y;
-    const tt = Math.max(0, Math.min(1, ((px - s.player.x) * vx + (py - s.player.y) * vy) / (vx * vx + vy * vy)));
-    const qx = s.player.x + vx * tt, qy = s.player.y + vy * tt;
-    if (Math.hypot(px - qx, py - qy) < 20) this.hurt(10);
+    this.sweep.beginPath(); this.sweep.moveTo(x1, y1); this.sweep.lineTo(x2, y2); this.sweep.strokePath();
+    const dist = Math.abs((s.player.x - x1) * dy - (s.player.y - y1) * dx);
+    if (dist < 22) this.hurt(3);
   }
 
   hz_pages() {

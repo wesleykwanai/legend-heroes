@@ -206,7 +206,13 @@ export class BlackHole {
     this.resume();
     s.scene.launch('SubMap', {
       realm: randomRealm(), job: s.jobKey,
-      stats: { atk: s.atk, spd: s.spd, maxHp: s.maxHp },
+      // ★ GameScene 冇 `this.atk` / `this.spd`（攻擊係 atkPower()；速度係 base.speed × 加成）。
+      //   之前傳 undefined → 秘境內 atk = NaN → 打怪永遠唔死；spd = NaN → 角色唔行得。
+      stats: {
+        atk: s.atkPower ? s.atkPower() : s.base.atk,
+        spd: s.base.speed * (1 + (s.mods?.spdPct || 0)),
+        maxHp: s.maxHp,
+      },
     });
     s.scene.pause();
   }

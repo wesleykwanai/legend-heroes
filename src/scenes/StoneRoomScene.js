@@ -53,6 +53,9 @@ export class StoneRoomScene extends Phaser.Scene {
     };
     this.fitRoom();
     this.scale.on('resize', this.fitRoom);
+    // ★ 一定要掛 scene shutdown：Phaser 唔會自動叫類別上嘅 shutdown() 方法，
+    //   之前寫成 method → 離開石室後 resize 仍會叫 fitRoom → cameras.main 已 undefined → crash。
+    this.events.once('shutdown', () => this.scale.off('resize', this.fitRoom));
 
     this.drawRoom(c);
 
@@ -156,8 +159,6 @@ export class StoneRoomScene extends Phaser.Scene {
       this.ask();
     });
   }
-
-  shutdown() { this.scale.off('resize', this.fitRoom); }
 
   dots() {
     let s = '';

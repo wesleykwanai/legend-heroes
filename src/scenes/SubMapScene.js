@@ -12,7 +12,8 @@ import { SubHazards, applyRealmReward } from '../systems/minimap.js';
 import { hud } from '../ui/hud.js';
 import { sfx } from '../systems/sfx.js';
 
-const BOSS_MIN = 40, BOSS_MAX = 60, HARD_AT = 70;
+// ★ 小王最遲 55 秒出（舊 60）：60 秒才出 + 距離 480px，慢小王（brute 37px/s）行到來已經 70 秒崩塌。
+const BOSS_MIN = 40, BOSS_MAX = 55, HARD_AT = 70;
 
 export class SubMapScene extends Phaser.Scene {
   constructor() { super('SubMap'); }
@@ -69,7 +70,9 @@ export class SubMapScene extends Phaser.Scene {
     this.hpFill = this.add.rectangle(0, 0, 220, 14, 0x4fd07a).setOrigin(0, 0).setScrollFactor(0).setDepth(950001);
 
     this.keys = this.input.keyboard.addKeys({ up: 'W', down: 'S', left: 'A', right: 'D' });
-    this.stick = this.registry.get('stick') || null;
+    // ★ registry 從來冇人放過 'stick'（GameScene 係自己 new Stick() 存放在 this.stick）
+    //   → 舊碼永遠 null → 平板／手機完全行唔到；而且 Stick 嘅向量係 .vec 唔係 .x/.y。
+    this.stick = this.scene.get('Game')?.stick || null;
 
     this.cameras.main.fadeIn(240, 0, 0, 0);
     sfx.boss?.();
@@ -79,18 +82,20 @@ export class SubMapScene extends Phaser.Scene {
     const def = ENEMIES[id];
     if (!def) return null;
     const a = Math.random() * Math.PI * 2;
-    const rad = 420 + Math.random() * 120;
+    const rad = isBoss ? 260 + Math.random() * 100 : 420 + Math.random() * 120;
     const x = Phaser.Math.Clamp(this.player.x + Math.cos(a) * rad, 40, WORLD.w - 40);
     const y = Phaser.Math.Clamp(this.player.y + Math.sin(a) * rad, 40, WORLD.h - 40);
     const spr = this.enemies.create(x, y, 'e_' + id);
     if (!spr) return null;
     spr.setOrigin(0.5, 1).setDepth(y).setTint(this.map.foeTint);
     spr.body.setCircle(def.r, spr.width / 2 - def.r, spr.height - def.r);
-    const mul = isBoss ? 8 : 1;
-    spr.maxHp = def.hp * mul * 0.9;
+    // ★ 秘境得 40–70 秒（小王 40–60 秒才出、70 秒崩）→ 血量要按玩家攻擊力定。
+    //   舊碼跟 def.hp：熔岩 boss brute 300×8×0.9=2160 HP，強力 23 要打 39 秒 → 根本不可能完成。
+    const A = this.st.atk || 20, HM = this.st.maxHp || 300;
+    spr.maxHp = isBoss ? A * 10 : Math.max(8, Math.min(def.hp * 0.9, A * 3));
     spr.hp = spr.maxHp;
-    spr.atk = def.atk * (isBoss ? 1.6 : 1);
-    spr.speed = def.speed * (isBoss ? 0.8 : 1);
+    spr.atk = isBoss ? Math.max(def.atk, Math.round(HM * 0.05)) : Math.max(5, Math.round(HM * 0.018));
+    spr.speed = def.speed;
     spr.isBoss = !!isBoss;
     spr.foeId = id;
     return spr;
@@ -114,12 +119,13 @@ export class SubMapScene extends Phaser.Scene {
     const p = this.player;
 
     // 移動
-    const k = this.keys, sp = this.st.spd * (this.map.id ? 1 : 1);
+    const k = this.keys, sp = this.st.spd * this.hz.speedMul();
     let vx = 0, vy = 0;
-    if (k.left.isDown || this.stick?.x < -0.2) vx -= 1;
-    if (k.right.isDown || this.stick?.x > 0.2) vx += 1;
-    if (k.up.isDown || this.stick?.y < -0.2) vy -= 1;
-    if (k.down.isDown || this.stick?.y > 0.2) vy += 1;
+    const sv = this.stick && this.stick.active ? this.stick.vec : null;
+    if (k.left.isDown || (sv && sv.x < -0.2)) vx -= 1;
+    if (k.right.isDown || (sv && sv.x > 0.2)) vx += 1;
+    if (k.up.isDown || (sv && sv.y < -0.2)) vy -= 1;
+    if (k.down.isDown || (sv && sv.y > 0.2)) vy += 1;
     const len = Math.hypot(vx, vy) || 1;
     p.setVelocity(vx / len * sp, vy / len * sp);
     tickHero(p, vx / len, vy / len);
@@ -149,7 +155,10 @@ export class SubMapScene extends Phaser.Scene {
     this.hitCd -= dt;
     if (this.hitCd <= 0) {
       let best = null, bd = 130;
-      (this.enemies.getChildren() || []).forEach(e => {
+      // ★ 小王在範圍內就先打小王（唔係打身邊最近嘅小怪）—— 舊碼會被小怪搶走攻擊，40–70 秒內打唔死。
+      if (this.boss && this.boss.active && Phaser.Math.Distance.Between(p.x, p.y, this.boss.x, this.boss.y) < bd) {
+        best = this.boss;
+      } else (this.enemies.getChildren() || []).forEach(e => {
         if (!e.active) return;
         const d = Phaser.Math.Distance.Between(p.x, p.y, e.x, e.y);
         if (d < bd) { bd = d; best = e; }
@@ -177,6 +186,7 @@ export class SubMapScene extends Phaser.Scene {
   end(won, why = '') {
     if (this.done) return;
     this.done = true;
+    this.won = won;
     const parent = this.scene.get('Game');
     this.player.setVelocity(0, 0);
     this.hz.destroy();
@@ -192,9 +202,13 @@ export class SubMapScene extends Phaser.Scene {
     this.cameras.main.fadeOut(300, 0, 0, 0);
     this.time.delayedCall(340, () => {
       this.scene.stop();
-      if (parent && parent.scene.isPaused('Game')) parent.scene.resume('Game');
-      // 無敵只限「返到原本那張圖」之後 —— 秘境裡面一律不給無敵。
-      if (parent) { parent.resumeRun(); parent.grantInvuln(10000); }
+      const modal = parent && (parent.scene.isActive('LevelUp') || parent.scene.isActive('Quiz') || parent.scene.isActive('Pause'));
+      // ★ 奖勵若是「立即升一級」：applyRealmReward 會開 LevelUp 模態區（會 pause Game），
+      //   兩者都在同一 timeline 裡：若仁後直接 resumeRun() 就會把 Game 徟了半小時（面板在前面但你被 8紛 怪追著打）。
+      if (parent) {
+        if (!modal) parent.resumeRun();
+        parent.grantInvuln(10000);
+      }
     });
   }
 }

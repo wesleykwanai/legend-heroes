@@ -72,11 +72,13 @@ export class Fissure {
       tries++;
     } while (Phaser.Math.Distance.Between(x, y, p.x, p.y) < FISSURE.spawnMin && tries < 40);
 
-    // pixelfx「Spawn portal」= 地上裂開一道紫色裂縫（pixelfx.io，MIT）；冇動畫就退回自繪蟲洞
-    const spr = (this.s.anims.exists('pfx_rift')
-      ? this.s.add.sprite(x, y, 'pfx_rift').play({ key: 'pfx_rift', repeat: -1, startFrame: Phaser.Math.Between(0, 27) })
+    // pixelfx「Quake」= 地面震裂出一道裂縫（pixelfx.io，MIT）；冇動畫就退回自繪蟲洞
+    const hasRift = this.s.anims.exists('pfx_rift');
+    const rs = hasRift ? 0.65 : 1;   // Quake 一格 144×52，0.65 → 約 94 px 闊
+    const spr = (hasRift
+      ? this.s.add.sprite(x, y, 'pfx_rift').play({ key: 'pfx_rift', repeat: -1, startFrame: Phaser.Math.Between(0, 30) })
       : this.s.add.image(x, y, TEX))
-      .setDepth(2).setAlpha(0).setAngle(Phaser.Math.Between(-30, 30));
+      .setDepth(2).setAlpha(0).setAngle(Phaser.Math.Between(-30, 30)).setScale(rs);
     spr.setInteractive({ useHandCursor: true });
     spr.on('pointerdown', () => { if (this.near === spr) this.open(); });
 
@@ -88,7 +90,7 @@ export class Fissure {
     this.list.push(f);
 
     this.s.tweens.add({ targets: spr, alpha: 1, duration: 460 });
-    this.s.tweens.add({ targets: spr, scale: { from: 0.45, to: 1 }, duration: 460, ease: 'Back.out' });
+    this.s.tweens.add({ targets: spr, scale: { from: rs * 0.45, to: rs }, duration: 460, ease: 'Back.out' });
     return f;
   }
 
@@ -138,7 +140,7 @@ export class Fissure {
     const i = this.list.indexOf(f);
     if (i >= 0) this.list.splice(i, 1);
     this.s.tweens.add({
-      targets: f.spr, alpha: 0, scale: 0.55, duration: 420,
+      targets: f.spr, alpha: 0, scale: f.spr.scale * 0.55, duration: 420,
       onComplete: () => f.spr.destroy(),
     });
 

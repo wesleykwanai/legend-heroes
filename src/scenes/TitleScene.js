@@ -35,7 +35,7 @@ export class TitleScene extends Phaser.Scene {
     }).setOrigin(0.5));
 
     c.add(this.add.text(0, -30,
-      `招式自動出手，你只管活下來`, {
+      `招式自己出，你淨係要唔好死！`, {
       fontFamily: FONT, fontSize: '22px', color: '#9fb3d8',
     }).setOrigin(0.5));
 

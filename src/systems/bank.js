@@ -63,18 +63,24 @@ function gradeList(key) {
   return gs ? gs.flatMap(g => EDB['p' + g] || []) : [];
 }
 
+// ★ 用戶指定：一張地圖 = 一個年級，按選單次序排（第 1 張 = 小一 … 第 6 張 = 小六）
+//   森林 小一、城堡 小二、熔岩 小三、冰原 小四、荒漠 小五、深淵 小六
+//   之後三張年級帶：初小 P1–P3、高小 P4–P6、全級 P1–P6
 const MAP_BANK = {
-  forest: 'p1',  castle: 'p1',  lava: 'p1',     // 一年級
-  ice:    'p2',  desert: 'p2',  abyss: 'p2',    // 二年級
-  lower:  'p13',                                // 初小 P1–P3
-  upper:  'p46',                                // 高小 P4–P6
-  whole:  'p16',                                // 全校 P1–P6
+  forest: 'p1',                          // 小一
+  castle: 'p2',                          // 小二
+  lava:   'p3',                          // 小三
+  ice:    'p4',                          // 小四
+  desert: 'p5',                          // 小五
+  abyss:  'p6',                          // 小六
+  lower:  'p13',                         // 初小 P1–P3
+  upper:  'p46',                         // 高小 P4–P6
+  whole:  'p16',                         // 全校 P1–P6
 };
-// ★ 同一級有多張地圖（例如森林／城堡／熔岩都用小一）時，把該級題庫切開，
-//   令每張地圖拿到不同的一份 —— 否則三張地圖出題完全一樣，玩家會覺得「題庫同地圖唔配」。
-const GRADE_LABEL = { p1: '小一', p2: '小二', p13: '小一至小三', p46: '小四至小六', p16: '小一至小六' };
-// 一張地圖 = 一個年級題庫（森林／城堡／熔岩都係小一，共用同一份 300 題；
-// 同局唔會重複由 learning.js 的 runSeen 負責，唔關題庫事）。
+const GRADE_LABEL = {
+  p1: '小一', p2: '小二', p3: '小三', p4: '小四', p5: '小五', p6: '小六',
+  p13: '小一至小三', p46: '小四至小六', p16: '小一至小六',
+};
 for (const [map, grade] of Object.entries(MAP_BANK)) {
   const src = gradeList(grade);
   if (!src.length) continue;

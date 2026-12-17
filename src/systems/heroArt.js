@@ -7,13 +7,13 @@ const PACK = 'assets/characters';
 // 職業 → 素材角色。素材包只有 7 個角色，7 個職業刚好用盡，冇多余可以再加
 const CHARS = {
   // 每個職業一個獨立素材，不再靠 tint 區分（重複皮膚會被看成同一個角色）
-  swordsman: { char: 'holy_knight',       tint: null },
-  warrior:   { char: 'berserker',         tint: null },
-  archer:    { char: 'elven_archer',      tint: null },
-  hunter:    { char: 'shuriken_assassin', tint: null },
-  wizard:    { char: 'arcane_mage',       tint: null },
-  healer:    { char: 'dark_lord',         tint: null },
-  assassin:  { char: 'dagger_assassin',   tint: null },
+  swordsman: { char: 'n_aldric',    tint: null },
+  warrior:   { char: 'n_torvald',   tint: null },
+  archer:    { char: 'n_rhoswen',   tint: null },
+  hunter:    { char: 'n_corvin',    tint: null },
+  wizard:    { char: 'n_maelis',    tint: null },
+  healer:    { char: 'n_seraphine', tint: null },
+  assassin:  { char: 'n_vesper',    tint: null },
   // ★ 隱藏角色（遊戲管理員專用）：Vital Bracelet 的 All Might。
   //   flipInv：這套原畫面向左邊，所以左右翻轉要反過來做。
   gm_might:  { char: 'gm_allmight', tint: null, flipInv: true },

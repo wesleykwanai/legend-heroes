@@ -1329,7 +1329,7 @@ export class GameScene extends Phaser.Scene {
   dropXp(x, y, value) {
     const g = this.gems.get(x, y, 'gem');
     if (!g) return;
-    g.setActive(true).setVisible(true).setDepth(y).setScale(0.8);
+    g.setActive(true).setVisible(true).setDepth(y).setScale(1);
     g.body.enable = true;
     g.body.reset(x + (Math.random() - 0.5) * 18, y + (Math.random() - 0.5) * 18);
     g.value = value;

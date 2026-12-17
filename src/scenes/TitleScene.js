@@ -35,7 +35,7 @@ export class TitleScene extends Phaser.Scene {
     }).setOrigin(0.5));
 
     c.add(this.add.text(0, -30,
-      `撐過 ${RUN.duration / 60} 分鐘　·　攻擊全自動，你只需要走位`, {
+      `撐過 ${RUN.duration / 60} 分鐘　·　招式自動出手，你只管走位`, {
       fontFamily: FONT, fontSize: '22px', color: '#9fb3d8',
     }).setOrigin(0.5));
 

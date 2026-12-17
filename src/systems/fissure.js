@@ -72,7 +72,11 @@ export class Fissure {
       tries++;
     } while (Phaser.Math.Distance.Between(x, y, p.x, p.y) < FISSURE.spawnMin && tries < 40);
 
-    const spr = this.s.add.image(x, y, TEX).setDepth(2).setAlpha(0).setAngle(Phaser.Math.Between(-30, 30));
+    // pixelfx「Spawn portal」= 地上裂開一道紫色裂縫（pixelfx.io，MIT）；冇動畫就退回自繪蟲洞
+    const spr = (this.s.anims.exists('pfx_rift')
+      ? this.s.add.sprite(x, y, 'pfx_rift').play({ key: 'pfx_rift', repeat: -1, startFrame: Phaser.Math.Between(0, 27) })
+      : this.s.add.image(x, y, TEX))
+      .setDepth(2).setAlpha(0).setAngle(Phaser.Math.Between(-30, 30));
     spr.setInteractive({ useHandCursor: true });
     spr.on('pointerdown', () => { if (this.near === spr) this.open(); });
 

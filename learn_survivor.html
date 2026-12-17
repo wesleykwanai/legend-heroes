@@ -13190,9 +13190,18 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const kb = this.input.keyboard;
       this.keys = kb ? kb.addKeys("A,D,LEFT,RIGHT,E,SPACE") : null;
       this.tapX = null;
+      const st = this.game_ && this.game_.stick;
+      if (st) {
+        st.show();
+        st.active = false;
+        st.vec.x = 0;
+        st.vec.y = 0;
+      }
+      this.input.addPointer(2);
       const aim = (p) => {
         const w = this.cameras.main.getWorldPoint(p.x, p.y);
-        this.tapX = Phaser.Math.Clamp(w.x, WALK_MIN, WALK_MAX);
+        const sc = this.box.scaleX || 1;
+        this.tapX = Phaser.Math.Clamp((w.x - this.box.x) / sc, WALK_MIN, WALK_MAX);
       };
       this.input.on("pointerdown", aim);
       this.input.on("pointermove", (p) => {
@@ -13208,6 +13217,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       let dx = 0;
       if (k && (k.LEFT.isDown || k.A.isDown)) dx -= v;
       if (k && (k.RIGHT.isDown || k.D.isDown)) dx += v;
+      const st = this.game_ && this.game_.stick;
+      if (!dx && st && st.active && Math.abs(st.vec.x) > 0.05) dx = Phaser.Math.Clamp(st.vec.x, -1, 1) * v;
       if (!dx && this.tapX != null) {
         const d = this.tapX - this.hero.x;
         if (Math.abs(d) > 8) dx = Math.sign(d) * v;

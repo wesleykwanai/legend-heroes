@@ -107,11 +107,18 @@ export class StoneRoomScene extends Phaser.Scene {
     const kb = this.input.keyboard;
     this.keys = kb ? kb.addKeys('A,D,LEFT,RIGHT,E,SPACE') : null;   // 平板／手機可能冇鍵盤外掛
     this.tapX = null;
+    // ★ iPad 觸控：虛擬搖桿係全屏 DOM 圖層（#stick，z-index 10），會食晒 touch event，
+    //   canvas 永遠收唔到 pointerdown → 舊版 tap-to-walk 在 iPad 完全冇反應。
+    //   所以石室要開返搖桿（拖動）＋ 同時保留 canvas 點擊（滑鼠／桌面）。
+    const st = this.game_ && this.game_.stick;
+    if (st) { st.show(); st.active = false; st.vec.x = 0; st.vec.y = 0; }
+    this.input.addPointer(2);
     // 觸控／滑鼠：點住想去的位置就走過去（石室是側視，只需要 x）
     const aim = (p) => {
-      // 指標座標是 canvas（buffer）像素，相機有 zoom → 必須轉回世界座標（1280×720 設計單位）
+      // getWorldPoint 回傳場景世界座標（相機有 zoom）；主角 x 係 container 局部座標 → 要換算
       const w = this.cameras.main.getWorldPoint(p.x, p.y);
-      this.tapX = Phaser.Math.Clamp(w.x, WALK_MIN, WALK_MAX);
+      const sc = this.box.scaleX || 1;
+      this.tapX = Phaser.Math.Clamp((w.x - this.box.x) / sc, WALK_MIN, WALK_MAX);
     };
     this.input.on('pointerdown', aim);
     this.input.on('pointermove', (p) => { if (p.isDown) aim(p); });
@@ -126,6 +133,10 @@ export class StoneRoomScene extends Phaser.Scene {
     let dx = 0;
     if (k && (k.LEFT.isDown || k.A.isDown)) dx -= v;
     if (k && (k.RIGHT.isDown || k.D.isDown)) dx += v;
+
+    // ★ 觸控搖桿（iPad／手機）：vec.x ∈ [-1,1]，死區由 Stick 處理
+    const st = this.game_ && this.game_.stick;
+    if (!dx && st && st.active && Math.abs(st.vec.x) > 0.05) dx = Phaser.Math.Clamp(st.vec.x, -1, 1) * v;
 
     // 觸控：先以點擊點為目標（鍵盤優先，兩者同時用也不會打架）
     if (!dx && this.tapX != null) {

@@ -31,8 +31,11 @@ const FOE_PACK = 'ref/MonsterAnim/monster-anim-pack/sheets';
 
 const heroData = {};
 let nImg = 0;
+// ★ 只內嵌 heroArt.js CHARS 真正用到的 pack：舊 pack 仲留喺 assets/ 但唔應該入單檔（省 ~6MB）
+const _artSrc = fs.readFileSync(path.join(ROOT, 'src', 'systems', 'heroArt.js'), 'utf8');
+const _usedChars = new Set([..._artSrc.matchAll(/char:\s*'([^']+)'/g)].map(m => m[1]));
 const heroChars = fs.existsSync(path.join(ROOT, HERO_PACK))
-  ? fs.readdirSync(path.join(ROOT, HERO_PACK)).filter(d => fs.existsSync(path.join(ROOT, HERO_PACK, d, 'side_view')))
+  ? fs.readdirSync(path.join(ROOT, HERO_PACK)).filter(d => _usedChars.has(d) && fs.existsSync(path.join(ROOT, HERO_PACK, d, 'side_view')))
   : [];
 for (const char of heroChars) {
   for (const a of HERO_ANIMS) {

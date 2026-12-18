@@ -331,17 +331,18 @@ export const sfx = {
   attack(job) {
     if (!gate('atk', 70)) return;
     const smp = JOB_SAMPLE[job];
-    if (smp && S(smp, 1, 0.9)) return;
+    // 用戶 m13370：全部角色攻擊聲太強 → 全部 ×0.9（−10%）
+    if (smp && S(smp, 1, 0.81)) return;
     const v = JOB_VOICE[job] || JOB_VOICE.warrior;
-    tone({ f1: v.f1, f2: v.f2, type: v.type, dur: v.dur, gain: v.gain });
-    hiss({ dur: 0.05, gain: 0.06, type: 'highpass', freq: 4200 });
+    tone({ f1: v.f1, f2: v.f2, type: v.type, dur: v.dur, gain: v.gain * 0.9 });
+    hiss({ dur: 0.05, gain: 0.054, type: 'highpass', freq: 4200 });
   },
 
   slash() {
-    if (S('slash', 1, 0.9)) return;
+    if (S('slash', 1, 0.81)) return;   // ×0.9（m13370 全部角色攻擊聲 −10%）
     if (!gate('slash', 60)) return;
-    hiss({ dur: 0.09, gain: 0.10, type: 'bandpass', freq: 2600 });
-    tone({ f1: 1800, f2: 900, type: 'triangle', dur: 0.06, gain: 0.05 });
+    hiss({ dur: 0.09, gain: 0.09, type: 'bandpass', freq: 2600 });
+    tone({ f1: 1800, f2: 900, type: 'triangle', dur: 0.06, gain: 0.045 });
   },
 
   // 弓：弦的"彈"聲（快速下降）+ 箭出的 thwack

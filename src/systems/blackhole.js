@@ -107,9 +107,9 @@ export class BlackHole {
     const x = Phaser.Math.Clamp(p.x + Math.cos(a) * r, 200, WORLD.w - 200);
     const y = Phaser.Math.Clamp(p.y + Math.sin(a) * r, 200, WORLD.h - 200);
 
-    // pixelfx 黑洞動畫（shadow/black-hole）；All Might 不套通用特效，用原本程式畫版
+    // pixelfx 黑洞動畫（shadow/void-orb）；All Might 不套通用特效，用原本程式畫版
     const anim = s.jobKey !== 'gm_might' && s.anims.exists('pfx_hole');
-    const base = anim ? 1.2 : 1;
+    const base = anim ? 0.7 : 1;   // void-orb 可見 126×137 → 0.7 = 88×96
     const spr = anim
       ? s.add.sprite(x, y, 'pfx_hole').play({ key: 'pfx_hole', repeat: -1 }).setDepth(3)
       : s.add.image(x, y, TEX).setDepth(3);

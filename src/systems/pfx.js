@@ -12,7 +12,7 @@ export const PFX = {
   levelup:  { dir: 'ui_level-up',         scale: 0.53, ox: 0.5, oy: 0.85 },  // 可見 154px → 82px ≈ 主角×1.7
   frost:    { dir: 'ice_frost-nova',      scale: 1.5,  ox: 0.5, oy: 0.5 },   // 實際由半徑計：半徑×2 / 125
   portal:   { dir: 'arcane_portal',       scale: 1.0,  ox: 0.5, oy: 0.92 },  // 可見 117px ≈ 王 96 寬
-  hole:     { dir: 'shadow_black-hole',   scale: 1.2,  ox: 0.5, oy: 0.5 },   // 可見 82px → 98px ≈ 舊黑洞 96
+  hole:     { dir: 'shadow_void-orb',     scale: 0.7,  ox: 0.5, oy: 0.5 },   // 可見 126×137 → ×0.7 = 88×96 ≈ 舊黑洞 96
   rift:     { dir: 'arcane_arcane-orb',   scale: 1.0,  ox: 0.5, oy: 0.5 },   // 裂縫：漂浮紫球漩渦（pixelfx Arcane orb，136×112）
 };
 const DIR = 'assets/fx/';

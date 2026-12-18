@@ -26,6 +26,8 @@ const MAP = {
   boss_molten_core: 'Boss/The Molten Core.jpeg',
   boss_mummy_king:  'Boss/The Mummy King.jpeg',
   boss_toy_king:    'Boss/The Toy King.jpeg',
+  boss_frost_queen: 'Boss/The Frost Queen.jpeg',
+  boss_moss_king:   'Boss/The Moss King.jpeg',
 };
 
 const ROWS = 5, COLS = 6;

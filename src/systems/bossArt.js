@@ -189,8 +189,8 @@ const BY_ID = {
 
 // ── 新 Boss sprite sheet（Gemini 出圖 → tools/boss_sheet.py 抽格 → assets/bosses/<k>.png）──
 // 每格 64×65、6 欄 × 5 行（30 格）；行＝動作：0 idle(4)、1 walk(6)、2 attack(6)、3 hurt(3)、4 death(5)
-// moss / frost 未有圖住，會跌返落程序繪製。
-export const BOSS_SHEETS = ['beholder', 'chaos', 'gargoyle', 'ghostking', 'core', 'mummy', 'toyking'];
+// 九隻王齐（moss/frost 11-18 補上）
+export const BOSS_SHEETS = ['beholder', 'chaos', 'gargoyle', 'ghostking', 'core', 'mummy', 'toyking', 'moss', 'frost'];
 const BS_FW = 64, BS_FH = 65;
 const BS_ANIMS = { idle: [0, 3, 6, -1], walk: [6, 11, 10, -1], attack: [12, 17, 12, 0], hurt: [18, 20, 10, 0], death: [24, 28, 8, 0] };
 

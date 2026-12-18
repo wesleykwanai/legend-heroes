@@ -37,14 +37,20 @@ export class MistGate {
     this.bearer = null;
     makeTexture(scene);
 
+    // 引路標記：小圓牌 «霧門» + 外圍一個指向霧門的箭頭（文字方向固定，只有箭頭轉）
     const badge = scene.add.container(0, 0).setDepth(999997).setVisible(false);
     const disc = scene.add.circle(0, 0, 15, 0x0b2030, 0.92).setStrokeStyle(2, 0xbfe9ff, 0.95);
     const label = scene.add.text(0, 0, '霧門', {
       fontFamily: 'system-ui, "Microsoft JhengHei", sans-serif',
       fontSize: '13px', color: '#dff3ff', fontStyle: 'bold',
     }).setOrigin(0.5);
-    badge.add([disc, label]);
+    const chev = scene.add.graphics();
+    chev.lineStyle(4, 0xbfe9ff, 0.95);
+    chev.beginPath(); chev.moveTo(-5, -7); chev.lineTo(5, 0); chev.lineTo(-5, 7); chev.strokePath();
+    chev.setPosition(26, 0);
+    badge.add([disc, label, chev]);
     this.arrow = badge;
+    this.chev = chev;
   }
 
   update() {
@@ -86,7 +92,11 @@ export class MistGate {
 
     if (s.running) {
       const d = Phaser.Math.Distance.Between(this.cur.x, this.cur.y, s.player.x, s.player.y);
+      const ang = Phaser.Math.Angle.Between(s.player.x, s.player.y, this.cur.x, this.cur.y);
+      // 標記黏在角色頭上跟住走；只有外圍箭頭會轉向霧門
       this.arrow.setPosition(s.player.x, s.player.y - 104).setVisible(d > ENTER_R);
+      this.chev.setRotation(ang);
+      this.arrow.setScale(1 + 0.08 * Math.sin(s.time.now / 150));
       if (d < ENTER_R) this.enter();
     }
   }

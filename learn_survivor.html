@@ -464,8 +464,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         //   如果由 0 秒播，等於播了最細聲的一段 → 聽起來像冇聲，這就是之前「太細聲」的真因。
         might_smash: { off: 0.5, gain: 0.32 },
         // Detroit SMASH   RMS −14.6dB
-        might_usos: { off: 0, gain: 0.45 },
-        // United States — 由頭播（用戶要求）
+        might_usos: { off: 0, gain: 0.85 },
+        // United States — 由頭播（用戶要求）；0.45 太細聲 → 0.85（峰值 0.68，仍唔爆）
         might_carolina: { off: 0.5, gain: 0.52 }
         // Carolina Smash  RMS −18.9dB
       };
@@ -10898,8 +10898,17 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         color: "#dff3ff",
         fontStyle: "bold"
       }).setOrigin(0.5);
-      badge.add([disc, label]);
+      const chev = scene.add.graphics();
+      chev.lineStyle(4, 12577279, 0.95);
+      chev.beginPath();
+      chev.moveTo(-5, -7);
+      chev.lineTo(5, 0);
+      chev.lineTo(-5, 7);
+      chev.strokePath();
+      chev.setPosition(26, 0);
+      badge.add([disc, label, chev]);
       this.arrow = badge;
+      this.chev = chev;
     }
     update() {
       const s = this.s;
@@ -10937,7 +10946,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       if (left < 2e3) this.cur.spr.setAlpha(0.35 + 0.65 * Math.abs(Math.sin(s.time.now / 110)));
       if (s.running) {
         const d = Phaser.Math.Distance.Between(this.cur.x, this.cur.y, s.player.x, s.player.y);
+        const ang = Phaser.Math.Angle.Between(s.player.x, s.player.y, this.cur.x, this.cur.y);
         this.arrow.setPosition(s.player.x, s.player.y - 104).setVisible(d > ENTER_R);
+        this.chev.setRotation(ang);
+        this.arrow.setScale(1 + 0.08 * Math.sin(s.time.now / 150));
         if (d < ENTER_R) this.enter();
       }
     }

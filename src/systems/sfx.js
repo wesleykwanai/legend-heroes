@@ -296,7 +296,7 @@ export const sfx = {
       // 每句的 off/dur 由「響度包絡」找出：USoS 最響那段在 5.0–6.0s，前面 5 秒都是低沉鋪陳
       //   如果由 0 秒播，等於播了最細聲的一段 → 聽起來像冇聲，這就是之前「太細聲」的真因。
       might_smash:    { off: 0.50, gain: 0.32 },   // Detroit SMASH   RMS −14.6dB
-      might_usos:     { off: 0, gain: 0.45 },      // United States — 由頭播（用戶要求）
+      might_usos:     { off: 0, gain: 0.85 },      // United States — 由頭播（用戶要求）；0.45 太細聲 → 0.85（峰值 0.68，仍唔爆）
       might_carolina: { off: 0.50, gain: 0.52 },   // Carolina Smash  RMS −18.9dB
     };
     const keys = Object.keys(LINES);

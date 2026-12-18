@@ -2,6 +2,7 @@ import { SPRITE_FILES, buildTextures } from '../systems/art.js';
 import { preloadFoe } from '../systems/monsterArt.js';
 import { THEME } from '../data/config.js';
 import { preloadPfx, buildPfx } from '../systems/pfx.js';
+import { preloadBoss, buildBossAnims } from '../systems/bossArt.js';
 
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -18,6 +19,7 @@ export class BootScene extends Phaser.Scene {
     // 角色圖改在選角頁才載（少 35 條 strip，約 1.4 MB）
     preloadFoe(this);           // 真實像素怪物（MonsterAnim, CC0）
     preloadPfx(this);           // pixelfx.io 特效（MIT）
+    preloadBoss(this);          // 新 Boss sprite sheet（assets/bosses）
   }
 
   create() {
@@ -28,6 +30,7 @@ export class BootScene extends Phaser.Scene {
       bt = Math.round(performance.now() - b0);
       window.__bt = bt;
       buildPfx(this);
+      buildBossAnims(this);
     } catch (e) {
       // 首次 create 可能太早（貼圖／字體尚未就緒）而抛錯，整個遊戲就卡在 Boot 黑屏。
       // 記下原因並延後重試一次，唔好白白浪費一次開機。

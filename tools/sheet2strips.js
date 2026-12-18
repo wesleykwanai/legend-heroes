@@ -8,18 +8,24 @@ const FFMPEG = require('ffmpeg-static');
 
 const ROOT = path.join(__dirname, '..');
 const SRC = 'C:/Users/kth/Documents/character packs/Legend-heroes';
-const PREVIEW = 'C:/Users/kth/Documents/character packs/Legend-heroes/_preview' + (process.env.PREVIEW_BG ? '/light' : '');
 const OUT = path.join(ROOT, 'assets', 'characters');
 const TMP = 'C:/Users/kth/Documents/character packs/.pi/tmp';
 
 const MAP = {
-  n_aldric:    'Aldric.jpeg',     // swordsman
-  n_torvald:   'Torvald.jpeg',    // warrior
-  n_rhoswen:   'Rhoswen.jpeg',    // archer
-  n_corvin:    'Corvin.jpeg',     // hunter
-  n_maelis:    'Maelis.jpeg',     // wizard
-  n_seraphine: 'Seraphine.jpeg',  // healer
-  n_vesper:    'Vesper.jpeg',     // assassin
+  n_aldric:         'Heroes/Aldric.jpeg',     // swordsman
+  n_torvald:        'Heroes/Torvald.jpeg',    // warrior
+  n_rhoswen:        'Heroes/Rhoswen.jpeg',    // archer
+  n_corvin:         'Heroes/Corvin.jpeg',     // hunter
+  n_maelis:         'Heroes/Maelis.jpeg',     // wizard
+  n_seraphine:      'Heroes/Seraphine.jpeg',  // healer
+  n_vesper:         'Heroes/Vesper.jpeg',     // assassin
+  boss_beholder:    'Boss/The Beholder.jpeg',
+  boss_chaos_shadow:'Boss/The Chaos Shadow.jpeg',
+  boss_gargoyl:     'Boss/The Gargoyl.jpeg',
+  boss_ghost_king:  'Boss/The Ghost King.jpeg',
+  boss_molten_core: 'Boss/The Molten Core.jpeg',
+  boss_mummy_king:  'Boss/The Mummy King.jpeg',
+  boss_toy_king:    'Boss/The Toy King.jpeg',
 };
 
 const ROWS = 5, COLS = 6;
@@ -275,7 +281,7 @@ function renderFrame(cell, s, cxRef) {
 }
 
 // 4x 預覽拼圖（方便肉眼檢查）
-function preview(pack, strips) {
+function preview(pack, strips, dir) {
   const Z = 4, rows = ANIMS.length;
   const W = 6 * 64 * Z, H = rows * 64 * Z + rows * 4;
   const img = Buffer.alloc(W * H * 4);
@@ -294,16 +300,18 @@ function preview(pack, strips) {
       }
     }
   });
-  writePng(path.join(PREVIEW, pack + '.png'), W, H, img);
+  writePng(path.join(dir, pack + '.png'), W, H, img);
 }
 
 // ── 主程式 ───────────────────────────────────────────────────
-fs.mkdirSync(PREVIEW, { recursive: true });
 const only = process.argv[2] ? process.argv[2].split(',') : null;
 
-for (const [pack, file] of Object.entries(MAP)) {
+for (const [pack, rel] of Object.entries(MAP)) {
   if (only && !only.includes(pack)) continue;
-  const img = loadJpeg(path.join(SRC, file));
+  const srcPath = path.join(SRC, rel);
+  const pvDir = path.join(path.dirname(srcPath), '_preview') + (process.env.PREVIEW_BG ? '/light' : '');
+  fs.mkdirSync(pvDir, { recursive: true });
+  const img = loadJpeg(srcPath);
   const bg = detectBg(img);
   const diff = prepDiff(img, bg);
   const cells = [];
@@ -360,7 +368,7 @@ for (const [pack, file] of Object.entries(MAP)) {
     }
     writePng(path.join(dir, `${pack}_${a}.png`), W, 64, img);
   }
-  preview(pack, strips);
+  preview(pack, strips, pvDir);
   // 
   // 驗証：尺寸、腳底 row 59、四角透明、冇像素越界
   let bad = 0;
@@ -379,7 +387,7 @@ for (const [pack, file] of Object.entries(MAP)) {
     }
   });
   if (bad) console.log(`   ✗ ${pack}: ${bad} 項不合格`);
-  console.log(`${pack.padEnd(12)} ${file.padEnd(16)} bg=${bg.join(',')} maxH=${maxH} maxW=${maxW} scale=${s.toFixed(3)} cxRef=${cxRef} h=${Math.round(maxH * s)}px(${Math.round(maxH * s / 64 * 100)}%)${widthLimited ? ' [WIDTH-LIMITED]' : ''}`);
+  console.log(`${pack.padEnd(18)} ${path.basename(rel).padEnd(20)} bg=${bg.join(',')} maxH=${maxH} maxW=${maxW} scale=${s.toFixed(3)} cxRef=${cxRef} h=${Math.round(maxH * s)}px(${Math.round(maxH * s / 64 * 100)}%)${widthLimited ? ' [WIDTH-LIMITED]' : ''}`);
   for (const a of ANIMS) console.log(`   ${a.padEnd(7)} ${report[a].join(' | ')}`);
 }
 console.log('done');

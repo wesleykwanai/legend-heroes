@@ -187,8 +187,42 @@ const BY_ID = {
   toyking: 'toyking', gargoyle: 'gargoyle', chaos: 'chaos',
 };
 
-/** 依敵人 id 或 def 顏色生成／取得專屬 Boss 貼圖，失敗回 null（保留原本程序繪製） */
-export function bossTex(scene, id, name = '') {
+// ── 新 Boss sprite sheet（Gemini 出圖 → tools/boss_sheet.py 抽格 → assets/bosses/<k>.png）──
+// 每格 64×65、6 欄 × 5 行（30 格）；行＝動作：0 idle(4)、1 walk(6)、2 attack(6)、3 hurt(3)、4 death(5)
+// moss / frost 未有圖住，會跌返落程序繪製。
+export const BOSS_SHEETS = ['beholder', 'chaos', 'gargoyle', 'ghostking', 'core', 'mummy', 'toyking'];
+const BS_FW = 64, BS_FH = 65;
+const BS_ANIMS = { idle: [0, 3, 6, -1], walk: [6, 11, 10, -1], attack: [12, 17, 12, 0], hurt: [18, 20, 10, 0], death: [24, 28, 8, 0] };
+
+export function preloadBoss(scene) {
+  if (!scene || !scene.load) return;
+  for (const k of BOSS_SHEETS) {
+    const key = 'bs_' + k;
+    if (scene.textures.exists(key)) continue;
+    const inline = (window.__BOSS_DATA || {})[key];
+    if (!inline && location.protocol === 'file:') continue;
+    scene.load.spritesheet(key, inline || `assets/bosses/${k}.png`, { frameWidth: BS_FW, frameHeight: BS_FH });
+  }
+}
+
+export function buildBossAnims(scene) {
+  for (const k of BOSS_SHEETS) {
+    const key = 'bs_' + k;
+    if (!scene.textures.exists(key)) continue;
+    for (const [state, [a, b, fps, repeat]] of Object.entries(BS_ANIMS)) {
+      const animKey = `${key}_${state}`;
+      if (scene.anims.exists(animKey)) continue;
+      scene.anims.create({
+        key: animKey,
+        frames: scene.anims.generateFrameNumbers(key, { start: a, end: b }),
+        frameRate: fps,
+        repeat,
+      });
+    }
+  }
+}
+
+function bossKey(id, name = '') {
   let k = BY_ID[id];
   if (!k) {
     if (/幽靈|鬼|鎧/.test(name)) k = 'ghostking';
@@ -201,6 +235,14 @@ export function bossTex(scene, id, name = '') {
     else if (/熔|火/.test(name)) k = 'core';
     else k = 'moss';
   }
+  return k;
+}
+
+/** 依敵人 id 或 def 顏色生成／取得專屬 Boss 貼圖，失敗回 null（保留原本程序繪製） */
+export function bossTex(scene, id, name = '') {
+  const k = bossKey(id, name);
+  const sheet = `bs_${k}`;
+  if (scene.textures.exists(sheet)) return sheet;   // 新 sprite sheet（有動畫）
   const key = `boss_${k}`;
   try {
     build(scene, key, DRAW[k]);

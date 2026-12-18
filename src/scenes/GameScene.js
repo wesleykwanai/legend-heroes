@@ -497,6 +497,18 @@ export class GameScene extends Phaser.Scene {
 
   // 4 格行走：p0=中立 p1=左腳前 p2=中立 p3=右腳前
   // 貼圖尺寸全部一樣，所以唔影響碰撞圓同原點
+  // Boss sheet 動作：idle / walk 循環；attack 撞到玩家時播一次
+  bossAnim(e, state) {
+    if (!e.bossSheet || e.bossBusy) return;
+    if (state === 'attack') {
+      e.bossBusy = true;
+      e.play(e.bossSheet + '_attack', true);
+      e.once('animationcomplete', () => { e.bossBusy = false; e.bossAnim = null; });
+      return;
+    }
+    if (e.bossAnim !== state) { e.bossAnim = state; e.play(e.bossSheet + '_' + state, true); }
+  }
+
   setWalk(spr, frame) {
     if (spr.getData && spr.getData('heroJob')) {   // 真像素角色：由速度決定 idle / run
       const b = spr.body;
@@ -979,19 +991,23 @@ export class GameScene extends Phaser.Scene {
     // ── Boss：專屬像素外觀 + 1.7 倍體形 + HP +150% / ATK +60% ──
     if (spr.isBoss) {
       const key = bossTex(this, id, def.name);
-      if (key) { spr.anims.stop(); spr.setTexture(key); }
-      spr.hpR = def.r * 1.15;
-      spr.setScale(1.7);
+      const sheet = !!key && key.startsWith('bs_');
+      if (key) { spr.anims.stop(); spr.setTexture(key, 0); }
+      if (sheet) { spr.bossSheet = key; spr.play(key + '_idle'); }
+      // 新 sheet 每格 64px（內容約 74% 高）→ 2.1 倍放大返回舊版 72px 體形；命中圈保持同舊一樣大
+      const bs = sheet ? 2.1 : 1.7;
+      spr.hpR = def.r * 1.15 * (1.7 / bs);
+      spr.setScale(bs);
       spr.body.setCircle(spr.hpR, spr.width / 2 - spr.hpR, spr.height - spr.hpR);
       // ★ 王改用獨立公式：唔乘玩家等級，唔再 ×2.5（三個乘數疊起來 4 分鐘的王有 11 萬血）
       spr.maxHp = def.hp * BOSS.hpBase * (1 + RUN.hpPerMin * BOSS.timeW * min * pace);
       spr.hp = spr.maxHp;
       spr.atk *= 1.6;
-      // 地圖可選 bossTint 區分「同一隻王在不同地圖」；預設暖白
-      spr.setTint((this.map && this.map.bossTint) || 0xfff0c0);
+      // 地圖可選 bossTint 區分「同一隻王在不同地圖」；預設暖白（新 sheet 用原色）
+      spr.setTint((this.map && this.map.bossTint) || (sheet ? 0xffffff : 0xfff0c0));
       // 呼吸感：微微脹縮，遠處都認得出
       this.tweens.add({
-        targets: spr, scaleX: 1.76, scaleY: 1.64,
+        targets: spr, scaleX: bs * 1.76 / 1.7, scaleY: bs * 1.64 / 1.7,
         duration: 760, yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
       });
     }
@@ -1113,6 +1129,7 @@ export class GameScene extends Phaser.Scene {
 
       e.setVelocity(Math.cos(a) * spd, Math.sin(a) * spd);
       this.setWalk(e, spd > 4 ? ((Math.floor(this.animT / 110) + e.walkPhase) % 3) + 1 : 0);
+      if (e.bossSheet) this.bossAnim(e, spd > 4 ? 'walk' : 'idle');
       e.setFlipX(Math.cos(a) < 0);
     }
   }
@@ -1314,6 +1331,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.running || !enemy.active) return;
     if (this.ms < this.invulnUntil) return;
     this.invulnUntil = this.ms + PLAYER.invuln;
+    if (enemy.bossSheet) this.bossAnim(enemy, 'attack');
     this.hp -= enemy.atk * RUN.touchMult * (1 - Math.min(0.8, this.mods.defPct + this.buffPct('def')));
     sfx.hurt();
     heroHurt(this.player);

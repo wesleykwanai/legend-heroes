@@ -11,6 +11,8 @@ import { WORLD } from '../data/config.js';
 import { SubHazards, applyRealmReward } from '../systems/minimap.js';
 import { hud } from '../ui/hud.js';
 import { sfx } from '../systems/sfx.js';
+import { Fx } from '../systems/fx.js';
+import { pfx } from '../systems/pfx.js';
 
 // ★ 小王最遲 55 秒出（舊 60）：60 秒才出 + 距離 480px，慢小王（brute 37px/s）行到來已經 70 秒崩塌。
 const BOSS_MIN = 40, BOSS_MAX = 55, HARD_AT = 70;
@@ -51,6 +53,7 @@ export class SubMapScene extends Phaser.Scene {
     this.player.setCollideWorldBounds(true);
     this.player.setOrigin(0.5, 0.9);
     this.heroArt = attachHero(this, this.player, this.job);
+    this.fx = new Fx(this);   // m13386：秘境原本冇任何 fx（火花／斬擊弧），同主場景同一套
     this.cameras.main.startFollow(this.player, true, 0.15, 0.15);
     this.cameras.main.setZoom(Phaser.Math.Clamp(this.scale.width / 1000, 0.85, 1.3));
 
@@ -106,6 +109,7 @@ export class SubMapScene extends Phaser.Scene {
     if (this.ms < this.hurtCd) return;
     this.hurtCd = this.ms + 600;
     this.hp -= e.atk || 8;
+    try { sfx.hurt(); } catch (_) { /* 音效唔可以搞亂遊戲 */ }
     this.player.setTint(0xff8080);
     this.time.delayedCall(160, () => this.player?.clearTint?.());
     if (this.hp <= 0) this.end(false, '倒下');
@@ -166,10 +170,21 @@ export class SubMapScene extends Phaser.Scene {
       if (best) {
         this.hitCd = 0.42;
         heroAttack(p);
+        // m13386：秘境內原本完全冇聲冇特效 → 同主場景用同一套 sfx／fx／pfx
+        try { sfx.attack(this.job); } catch (_) {}
+        this.fx.slash(p.x, p.y, Math.atan2(best.y - p.y, best.x - p.x), 90, 0xfff2cc);
         best.hp -= this.st.atk;
+        try { sfx.hit(); } catch (_) {}
+        this.fx.burst(best.x, best.y, 4, 0xfff0c0);
+        pfx(this, 'hit', best.x, best.y - best.displayHeight * 0.3, { scale: 0.5, depth: best.y + 1 });
         best.setTintFill(0xffffff);
         this.time.delayedCall(70, () => best?.clearTint?.());
-        if (best.hp <= 0) { best.setActive(false).setVisible(false); best.body.enable = false; }
+        if (best.hp <= 0) {
+          try { sfx.kill(!!best.isBoss); } catch (_) {}
+          pfx(this, 'death', best.x, best.y, { scale: best.isBoss ? 1.2 : 0.55, depth: best.y - 1 });
+          this.fx.chips(best.x, best.y, best.isBoss ? 10 : 4, 0xd8d0c0);
+          best.setActive(false).setVisible(false); best.body.enable = false;
+        }
       }
     }
 
@@ -195,6 +210,8 @@ export class SubMapScene extends Phaser.Scene {
       applyRealmReward(parent, this.realm);
       hud.toast(`秘境「${this.realm.name}」完成 —— ${this.realm.reward.text}`, 3000);
       sfx.levelup?.();
+      this.fx.levelUp(this.player);
+      pfx(this, 'levelup', this.player.x, this.player.y, { depth: this.player.y + 2 });
     } else {
       hud.toast(`${why}：無獎勵返回`, 2400);
     }

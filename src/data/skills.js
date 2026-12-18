@@ -31,19 +31,19 @@ export const SKILLS = {
   // ── 刺客專屬基礎技能（不跟劍士共用）──
   backstab: {
     name: '背刺', icon: '🔪', kind: 'active', max: 6, cd: 420, job: 'assassin', tier: 1,
-    desc: lv => `極短距窄角刺擊　傷害 ${Math.round((0.8 + 0.2 * lv) * 100)}%　範圍 ${62 + 4 * lv}`,
+    desc: lv => `快速刺擊　傷害 ${Math.round((1.05 + 0.25 * lv) * 100)}%　範圍 ${80 + 5 * lv}`,
     cast: (s, lv) => s.meleeArc({
-      range: 62 + 4 * lv, arc: 1.0, knock: 0,
-      dmg: s.atkPower() * (0.8 + 0.2 * lv),
+      range: 80 + 5 * lv, arc: 1.5, knock: 0,
+      dmg: s.atkPower() * (1.05 + 0.25 * lv),
     }),
   },
 
   shadowstep: {
-    name: '影步', icon: '💨', kind: 'active', max: 6, cd: 2200, job: 'assassin', tier: 1,
-    desc: lv => `閃身周身割擊　傷害 ${Math.round((0.9 + 0.25 * lv) * 100)}%　半徑 ${78 + 8 * lv}`,
+    name: '影步', icon: '💨', kind: 'active', max: 6, cd: 1900, job: 'assassin', tier: 1,
+    desc: lv => `閃身周身割擊　傷害 ${Math.round((1.05 + 0.3 * lv) * 100)}%　半徑 ${90 + 9 * lv}`,
     cast: (s, lv) => s.blast({
-      radius: 78 + 8 * lv, tex: 'fx_ring',
-      dmg: s.atkPower() * (0.9 + 0.25 * lv),
+      radius: 90 + 9 * lv, tex: 'fx_ring',
+      dmg: s.atkPower() * (1.05 + 0.3 * lv),
     }),
   },
 

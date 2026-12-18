@@ -538,7 +538,7 @@ export class GameScene extends Phaser.Scene {
   // ════════════════════════ 數值 ════════════════════════
   recomputeStats() {
     const prevMax = this.maxHp || 0;
-    this.mods = { atkPct: 0, hpPct: 0, spdPct: 0, cdPct: 0, defPct: 0, regen: this.base.regen, pickPct: 0, crit: 0 };
+    this.mods = { atkPct: 0, hpPct: 0, spdPct: 0, cdPct: 0, defPct: 0, regen: this.base.regen, pickPct: 0, crit: this.base.crit || 0 };
     for (const [k, lv] of Object.entries(this.owned)) {
       const d = SKILLS[k];
       if (d && d.add) d.add(this.mods, lv);
@@ -1532,7 +1532,9 @@ export class GameScene extends Phaser.Scene {
       this.player.setScale(1).setAlpha(1);
       if (this.player.clearTint) this.player.clearTint();
     }
-    if (this.cameras.main.zoom !== OS) this.cameras.main.zoomTo(OS, 200);
+    // ★ force=true：吸黑洞時 zoomEffect（zoomTo(1.9)→zoomTo(1)）仲跑緊，Phaser 會靜靜雞無視新嘅 zoomTo
+    //   → 鏡頭留喺 1 倍：成張地圖睇晒、主角睇落變細（用戶 m13386 回報）。
+    this.cameras.main.zoomTo(OS, 200, 'Sine.easeOut', true);
     this.scene.resume();
     this.stick.show();
     this.fissures.refill();

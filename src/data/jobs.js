@@ -55,8 +55,9 @@ export const JOBS = {
   assassin: {
     hero: 'Vesper', cn: '維斯珀', name: '刺客', en: 'Assassin',
     color: 0x9b7fd4, hat: 'hood', weapon: 'dagger',
-    blurb: '出手最快，暴擊高、身位靈活',
-    hp: 320, atk: 22, speed: 218, range: 86, cd: 330,
+    blurb: '出手最快，天生爆擊 12%、身位靈活',
+    hp: 360, atk: 25, speed: 218, range: 86, cd: 330,
+    crit: 0.12,                       // 天生爆擊率（用戶 m13419：刺客太弱，20 秒都撐唔到）
     start: 'backstab', pool: ['shadowstep', 'swift', 'armor'],
   },
   // ★ 隱藏職業（遊戲管理員用）：?gm=1 才在選角頁出現。

@@ -48,7 +48,7 @@ function wordChallenge(a) {
     const cand = learn.pick();
     if (cand && Array.isArray(cand.a) && cand.a.length >= a && cand.k != null) { q = cand; break; }
   }
-  if (!q) q = list[Math.floor(Math.random() * list.length)];
+  if (!q) return null;     // 本局題目出完 → 唔可以退返去隨機抽（會重複）
   if (!q || !Array.isArray(q.a) || q.a.length < a || q.k == null) return null;
 
   const opts = q.a.map((text, i) => ({ text, correct: i === q.k }));

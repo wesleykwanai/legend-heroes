@@ -8828,7 +8828,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         if (hard.length) pool = hard;
       }
       const unseen = pool.filter((q2) => !runSeen.has(q2.id));
-      if (unseen.length) pool = unseen;
+      if (!unseen.length) return null;
+      pool = unseen;
       const due = [], fresh = [], rest = [];
       for (const q2 of pool) {
         const r = st.items[q2.id];
@@ -13002,6 +13003,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.game_ = data.game;
       this.done = false;
       this.q = learn.pick(data.units);
+      if (this.q) learn.reserve(this.q.id);
       dim(this, 0.82);
       const S0 = uiScale(this);
       const MW = DW, MH = DH;
@@ -13014,7 +13016,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       center(this, c);
       this.box = c;
       if (!this.q) {
-        c.add(this.add.text(0, 0, "\u9019\u500B\u79D1\u76EE\u66AB\u6642\u6C92\u6709\u984C\u76EE", {
+        const empty = !currentBank()?.list?.length;
+        c.add(this.add.text(0, 0, empty ? "\u9019\u500B\u79D1\u76EE\u66AB\u6642\u6C92\u6709\u984C\u76EE" : "\u672C\u5C40\u5DF2\u7D93\u51FA\u4E86\u5168\u90E8\u984C\u76EE\uFF0C\u4F11\u606F\u4E00\u4E0B", {
           fontFamily: FONT,
           fontSize: "26px",
           color: "#8fa6cc"
@@ -13419,6 +13422,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       if (this.done) return;
       this.locked = false;
       this.q = this.i < TOTAL ? learn.pick() : null;
+      if (this.q) learn.reserve(this.q.id);
       if (!this.q) {
         this.finish();
         return;
@@ -14057,12 +14061,13 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const all = (bank && bank.list || []).slice();
       const seen = runSeenSet();
       const fresh = all.filter((q2) => !seen.has(q2.id));
-      const pool = fresh.length >= 5 ? fresh : all;
+      const pool = fresh;
       for (let i = pool.length - 1; i > 0; i--) {
         const j = Math.random() * (i + 1) | 0;
         [pool[i], pool[j]] = [pool[j], pool[i]];
       }
       this.qs = pool.slice(0, Math.max(1, Math.min(REVIVE.need, pool.length)));
+      this.qs.forEach((q2) => learn.reserve(q2.id));
       this.need = Math.ceil(this.qs.length / 2);
       dim(this, 0.86);
       if (!pool.length) {

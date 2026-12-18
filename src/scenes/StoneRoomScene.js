@@ -269,6 +269,7 @@ export class StoneRoomScene extends Phaser.Scene {
     if (this.done) return;
     this.locked = false;
     this.q = this.i < TOTAL ? learn.pick() : null;
+    if (this.q) learn.reserve(this.q.id);
 
     if (!this.q) { this.finish(); return; }
 

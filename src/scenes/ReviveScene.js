@@ -25,14 +25,15 @@ export class ReviveScene extends Phaser.Scene {
     const bank = currentBank();
     const all = ((bank && bank.list) || []).slice();
     const seen = runSeenSet();
-    // 先只用本局未出過的題；真的不夠（例如地圖題庫很小）才退回全部
+    // 只用本局未出過的題（用戶 m13520：一局內每題只出一次）；不夠就少問幾條，絕不重複用舊題
     const fresh = all.filter(q => !seen.has(q.id));
-    const pool = (fresh.length >= 5 ? fresh : all);
+    const pool = fresh;
     for (let i = pool.length - 1; i > 0; i--) {
       const j = (Math.random() * (i + 1)) | 0;
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     this.qs = pool.slice(0, Math.max(1, Math.min(REVIVE.need, pool.length)));
+    this.qs.forEach(q => learn.reserve(q.id));    // 抽定就標記本局已用
     this.need = Math.ceil(this.qs.length / 2);
 
     dim(this, 0.86);

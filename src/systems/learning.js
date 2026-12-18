@@ -90,9 +90,10 @@ export const learn = {
       if (hard.length) pool = hard;
     }
 
-    // 本局未出過的題優先；全部出過才回收（避免長局冇題）
+    // ★ 本局未出過的題才可出（用戶 m13520：一局之內每題只出一次，任何地圖／模式都係）
     const unseen = pool.filter(q => !runSeen.has(q.id));
-    if (unseen.length) pool = unseen;
+    if (!unseen.length) return null;     // 這組題已出完 → 唔重複，交返 null 給 caller 處理
+    pool = unseen;
 
     const due = [], fresh = [], rest = [];
     for (const q of pool) {

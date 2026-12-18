@@ -13,6 +13,7 @@ export class QuizScene extends Phaser.Scene {
     this.game_ = data.game;
     this.done = false;
     this.q = learn.pick(data.units);
+    if (this.q) learn.reserve(this.q.id);    // 一抽出就標記本局已用（唔依靠答完才記，防中途離場後重出）
 
     dim(this, 0.82);
 
@@ -28,8 +29,9 @@ export class QuizScene extends Phaser.Scene {
     center(this, c);
     this.box = c;
 
-    if (!this.q) {                       // 題庫空了：說清楚，不要無警無告地消失
-      c.add(this.add.text(0, 0, '這個科目暫時沒有題目', {
+    if (!this.q) {                       // 題庫空了 / 本局已出完：說清楚，不要無警無告地消失
+      const empty = !(currentBank()?.list?.length);
+      c.add(this.add.text(0, 0, empty ? '這個科目暫時沒有題目' : '本局已經出了全部題目，休息一下', {
         fontFamily: FONT, fontSize: '26px', color: '#8fa6cc',
       }).setOrigin(0.5));
       this.time.delayedCall(1200, () => this.close());

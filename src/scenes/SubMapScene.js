@@ -13,6 +13,8 @@ import { hud } from '../ui/hud.js';
 import { sfx } from '../systems/sfx.js';
 import { Fx } from '../systems/fx.js';
 import { pfx } from '../systems/pfx.js';
+import { attachFoe } from '../systems/monsterArt.js';
+import { bossTex } from '../systems/bossArt.js';
 
 // ★ 小王最遲 55 秒出（舊 60）：60 秒才出 + 距離 480px，慢小王（brute 37px/s）行到來已經 70 秒崩塌。
 const BOSS_MIN = 40, BOSS_MAX = 55, HARD_AT = 70;
@@ -98,7 +100,19 @@ export class SubMapScene extends Phaser.Scene {
     const spr = this.enemies.create(x, y, 'e_' + id);
     if (!spr) return null;
     spr.setOrigin(0.5, 1).setDepth(y).setTint(this.map.foeTint);
-    spr.body.setCircle(def.r, spr.width / 2 - def.r, spr.height - def.r);
+    // ★ 同主場景一樣換新像素素材（BootScene 已 preload）：小怪 attachFoe、小王 bossTex／boss 動畫。
+    //   素材缺失就維持舊程序圖（回 false／null）。
+    if (isBoss) {
+      const key = bossTex(this, id, def.name);
+      if (key) {
+        spr.setTexture(key, 0); spr.clearTint();
+        if (key.startsWith('bs_')) { spr.bossSheet = key; spr.play(key + '_walk', true); spr.setScale(2.1); }
+        else spr.setScale(1.7);
+      }
+    } else if (attachFoe(this, spr, id)) spr.clearTint();
+    const bs = spr.scaleX || 1;
+    const hpR = isBoss ? def.r * 1.15 * (1.7 / bs) : def.r;
+    spr.body.setCircle(hpR, spr.width / 2 - hpR, spr.height - hpR);
     // ★ 秘境得 40–70 秒（小王 40–60 秒才出、70 秒崩）→ 血量要按玩家攻擊力定。
     //   舊碼跟 def.hp：熔岩 boss brute 300×8×0.9=2160 HP，強力 23 要打 39 秒 → 根本不可能完成。
     const A = this.st.atk || 20, HM = this.st.maxHp || 300;

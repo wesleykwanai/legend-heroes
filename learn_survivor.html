@@ -10865,7 +10865,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
 
   // src/systems/mistgate.js
   var LIFE3 = 15e3;
-  var ENTER_R = 60;
+  var ENTER_R = 96;
+  var ENTER_CY = -40;
   var GAP_MS = [52e3, 72e3];
   var BEARER_MS = [3e4, 45e3];
   var MIN_DIST2 = 240;
@@ -10891,10 +10892,14 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       this.bearer = null;
       makeTexture4(scene);
       const badge = scene.add.container(0, 0).setDepth(999997).setVisible(false);
-      const disc = scene.add.circle(0, 0, 15, 729136, 0.92).setStrokeStyle(2, 12577279, 0.95);
-      const label = scene.add.text(0, 0, "\u9727\u9580", {
+      const disc = scene.add.graphics();
+      disc.fillStyle(729136, 0.92);
+      disc.lineStyle(2, 12577279, 0.95);
+      disc.fillRoundedRect(-36, -14, 72, 28, 14);
+      disc.strokeRoundedRect(-36, -14, 72, 28, 14);
+      const label = scene.add.text(0, 0, "\u8A66\u7149\u4E4B\u9593", {
         fontFamily: 'system-ui, "Microsoft JhengHei", sans-serif',
-        fontSize: "13px",
+        fontSize: "12px",
         color: "#dff3ff",
         fontStyle: "bold"
       }).setOrigin(0.5);
@@ -10905,7 +10910,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       chev.lineTo(5, 0);
       chev.lineTo(-5, 7);
       chev.strokePath();
-      chev.setPosition(26, 0);
+      chev.setPosition(47, 0);
       badge.add([disc, label, chev]);
       this.arrow = badge;
       this.chev = chev;
@@ -10926,7 +10931,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           const bx = this.bearer.x, by = this.bearer.y;
           this.bearer = null;
           this.bearerIn = Phaser.Math.Between(BEARER_MS[0], BEARER_MS[1]);
-          if (s.running && !this.cur) this.spawn(bx, by, "\u9727\u884C\u8005\u5012\u4E0B\u4E86 \u2014\u2014 \u9727\u9580\u958B\u5728\u7260\u5012\u4E0B\u7684\u5730\u65B9");
+          if (s.running && !this.cur) this.spawn(bx, by, "\u9727\u884C\u8005\u5012\u4E0B\u4E86 \u2014\u2014 \u300C\u8A66\u7149\u4E4B\u9593\u300D\u7684\u5165\u53E3\u958B\u5728\u7260\u5012\u4E0B\u7684\u5730\u65B9");
         } else {
           this.bearerIn -= dt;
           if (this.bearerIn <= 0 && s.running) this.markBearer();
@@ -10945,7 +10950,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       }
       if (left < 2e3) this.cur.spr.setAlpha(0.35 + 0.65 * Math.abs(Math.sin(s.time.now / 110)));
       if (s.running) {
-        const d = Phaser.Math.Distance.Between(this.cur.x, this.cur.y, s.player.x, s.player.y);
+        const d = Phaser.Math.Distance.Between(this.cur.x, this.cur.y + ENTER_CY, s.player.x, s.player.y);
         const ang = Phaser.Math.Angle.Between(s.player.x, s.player.y, this.cur.x, this.cur.y);
         this.arrow.setPosition(s.player.x, s.player.y - 104).setVisible(d > ENTER_R);
         this.chev.setRotation(ang);
@@ -10986,7 +10991,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       spr.setScale(0.4).setAlpha(0);
       s.tweens.add({ targets: spr, alpha: 1, scale: anim ? 1.05 : 1.4, duration: 420, ease: "Back.out" });
       this.cur = { spr, born: s.time.now, x, y };
-      hud.toast(msg || "\u9727\u9580\u51FA\u73FE\u4E86\uFF01\u8D70\u5165\u53BB\u53EF\u4EE5\u9032\u300C\u8A66\u7149\u4E4B\u9593\u300D", 2400);
+      hud.toast(msg || "\u300C\u8A66\u7149\u4E4B\u9593\u300D\u7684\u5165\u53E3\u51FA\u73FE\u4E86\uFF01\u8D70\u5165\u53BB\u63A5\u53D7\u8A66\u7149", 2400);
     }
     vanish() {
       const s = this.s, spr = this.cur.spr;

@@ -10,7 +10,8 @@ import { WORLD } from '../data/config.js';
 import { hud } from '../ui/hud.js';
 
 const LIFE = 15000;                  // 霧門存在 15 秒
-const ENTER_R = 60;                  // 進入半徑
+const ENTER_R = 96;                  // 進入半徑（覆蓋整個霧門圖：120×143）
+const ENTER_CY = -40;                // 判定點在門錨點（底）對上 40px = 圖的中央
 const GAP_MS = [52000, 72000];       // B：定時開關
 const BEARER_MS = [30000, 45000];    // E：稀有掉落間隔
 const MIN_DIST = 240, MAX_DIST = 620;
@@ -37,17 +38,19 @@ export class MistGate {
     this.bearer = null;
     makeTexture(scene);
 
-    // 引路標記：小圓牌 «霧門» + 外圍一個指向霧門的箭頭（文字方向固定，只有箭頭轉）
+    // 引路標記：牌 «試煉之間» + 外圍一個指向入口的箭頭（文字方向固定，只有箭頭轉）
     const badge = scene.add.container(0, 0).setDepth(999997).setVisible(false);
-    const disc = scene.add.circle(0, 0, 15, 0x0b2030, 0.92).setStrokeStyle(2, 0xbfe9ff, 0.95);
-    const label = scene.add.text(0, 0, '霧門', {
+    const disc = scene.add.graphics();
+    disc.fillStyle(0x0b2030, 0.92); disc.lineStyle(2, 0xbfe9ff, 0.95);
+    disc.fillRoundedRect(-36, -14, 72, 28, 14); disc.strokeRoundedRect(-36, -14, 72, 28, 14);
+    const label = scene.add.text(0, 0, '試煉之間', {
       fontFamily: 'system-ui, "Microsoft JhengHei", sans-serif',
-      fontSize: '13px', color: '#dff3ff', fontStyle: 'bold',
+      fontSize: '12px', color: '#dff3ff', fontStyle: 'bold',
     }).setOrigin(0.5);
     const chev = scene.add.graphics();
     chev.lineStyle(4, 0xbfe9ff, 0.95);
     chev.beginPath(); chev.moveTo(-5, -7); chev.lineTo(5, 0); chev.lineTo(-5, 7); chev.strokePath();
-    chev.setPosition(26, 0);
+    chev.setPosition(47, 0);
     badge.add([disc, label, chev]);
     this.arrow = badge;
     this.chev = chev;
@@ -74,7 +77,7 @@ export class MistGate {
         const bx = this.bearer.x, by = this.bearer.y;
         this.bearer = null;
         this.bearerIn = Phaser.Math.Between(BEARER_MS[0], BEARER_MS[1]);
-        if (s.running && !this.cur) this.spawn(bx, by, '霧行者倒下了 —— 霧門開在牠倒下的地方');
+        if (s.running && !this.cur) this.spawn(bx, by, '霧行者倒下了 —— 「試煉之間」的入口開在牠倒下的地方');
       } else {
         this.bearerIn -= dt;
         if (this.bearerIn <= 0 && s.running) this.markBearer();
@@ -91,7 +94,8 @@ export class MistGate {
     if (left < 2000) this.cur.spr.setAlpha(0.35 + 0.65 * Math.abs(Math.sin(s.time.now / 110)));
 
     if (s.running) {
-      const d = Phaser.Math.Distance.Between(this.cur.x, this.cur.y, s.player.x, s.player.y);
+      // swift3: 判定用圖的中央 + 大圈，玩家行到去「視覺上入咗門」就一定觸發
+      const d = Phaser.Math.Distance.Between(this.cur.x, this.cur.y + ENTER_CY, s.player.x, s.player.y);
       const ang = Phaser.Math.Angle.Between(s.player.x, s.player.y, this.cur.x, this.cur.y);
       // 標記黏在角色頭上跟住走；只有外圍箭頭會轉向霧門
       this.arrow.setPosition(s.player.x, s.player.y - 104).setVisible(d > ENTER_R);
@@ -134,7 +138,7 @@ export class MistGate {
     spr.setScale(0.4).setAlpha(0);
     s.tweens.add({ targets: spr, alpha: 1, scale: anim ? 1.05 : 1.4, duration: 420, ease: 'Back.out' });
     this.cur = { spr, born: s.time.now, x, y };
-    hud.toast(msg || '霧門出現了！走入去可以進「試煉之間」', 2400);
+    hud.toast(msg || '「試煉之間」的入口出現了！走入去接受試煉', 2400);
   }
 
   vanish() {

@@ -72,11 +72,11 @@ export class Fissure {
       tries++;
     } while (Phaser.Math.Distance.Between(x, y, p.x, p.y) < FISSURE.spawnMin && tries < 40);
 
-    // pixelfx「Quake」= 地面震裂出一道裂縫（pixelfx.io，MIT）；冇動畫就退回自繪蟲洞
+    // pixelfx「Arcane orb」= 漂浮紫球漩渦（pixelfx.io，MIT）；冇動畫就退回自繪蟲洞
     const hasRift = this.s.anims.exists('pfx_rift');
-    const rs = hasRift ? 0.65 : 1;   // Quake 一格 144×52，0.65 → 約 94 px 闊
+    const rs = hasRift ? 0.7 : 1;    // Arcane orb 一格 136×112，0.7 → 約 95 px
     const spr = (hasRift
-      ? this.s.add.sprite(x, y, 'pfx_rift').play({ key: 'pfx_rift', repeat: -1, startFrame: Phaser.Math.Between(0, 30) })
+      ? this.s.add.sprite(x, y, 'pfx_rift').play({ key: 'pfx_rift', repeat: -1, startFrame: Phaser.Math.Between(0, 23) })
       : this.s.add.image(x, y, TEX))
       .setDepth(2).setAlpha(0).setAngle(Phaser.Math.Between(-30, 30)).setScale(rs);
     spr.setInteractive({ useHandCursor: true });

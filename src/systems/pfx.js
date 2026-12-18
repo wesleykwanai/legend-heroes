@@ -13,7 +13,7 @@ export const PFX = {
   frost:    { dir: 'ice_frost-nova',      scale: 1.5,  ox: 0.5, oy: 0.5 },   // 實際由半徑計：半徑×2 / 125
   portal:   { dir: 'arcane_portal',       scale: 1.0,  ox: 0.5, oy: 0.92 },  // 可見 117px ≈ 王 96 寬
   hole:     { dir: 'shadow_black-hole',   scale: 1.2,  ox: 0.5, oy: 0.5 },   // 可見 82px → 98px ≈ 舊黑洞 96
-  rift:     { dir: 'nature_quake',        scale: 1.0,  ox: 0.5, oy: 0.5 },   // 裂縫：地面震裂（pixelfx Quake，0.5 縮成 144×52）
+  rift:     { dir: 'arcane_arcane-orb',   scale: 1.0,  ox: 0.5, oy: 0.5 },   // 裂縫：漂浮紫球漩渦（pixelfx Arcane orb，136×112）
 };
 const DIR = 'assets/fx/';
 const MAX_LIVE = 24;   // 同屏太多会拖慢弱機（iPad）

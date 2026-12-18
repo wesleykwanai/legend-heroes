@@ -34,11 +34,6 @@ export class TitleScene extends Phaser.Scene {
       fontFamily: FONT, fontSize: '22px', color: '#6f88b8', letterSpacing: 8,
     }).setOrigin(0.5));
 
-    c.add(this.add.text(0, -30,
-      `招式自己出，你淨係要唔好死！`, {
-      fontFamily: FONT, fontSize: '22px', color: '#9fb3d8',
-    }).setOrigin(0.5));
-
     c.add(btn(this, 0, 90, 340, 82, '開始遊戲', () => this.scene.start('Map'), { size: '30px' }));
 
     c.add(btn(this, -220, 196, 200, 62, '學習報告', () => this.scene.start('Report'),

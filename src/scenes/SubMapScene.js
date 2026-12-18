@@ -4,7 +4,7 @@
 //  讀 40–70 秒（小王 40–60 秒出現，70 秒未完就崩塌）。
 //  打完（或崩塌）就返原本場，原本場的 5 分鐘計時凍結唔計。
 // ══════════════════════════════════════════════════════════════
-import { preloadHero, attachHero, tickHero, heroAttack, heroIdleKey } from '../systems/heroArt.js';
+import { preloadHero, attachHero, tickHero, heroAttack, heroHurt, heroIdleKey } from '../systems/heroArt.js';
 import { ENEMIES } from '../data/enemies.js';
 import { getMap } from '../data/maps.js';
 import { WORLD } from '../data/config.js';
@@ -35,6 +35,7 @@ export class SubMapScene extends Phaser.Scene {
     this.hitCd = 0;
     this.hurtCd = 0;
     this.dead = false;
+    this.ms = 0;
   }
 
   preload() { preloadHero(this); }
@@ -53,6 +54,8 @@ export class SubMapScene extends Phaser.Scene {
     this.player.setCollideWorldBounds(true);
     this.player.setOrigin(0.5, 0.9);
     this.heroArt = attachHero(this, this.player, this.job);
+    // ★ 碰撞圈同 GameScene 一樣 11px（預設 body 係整格 64×64 → 怪離遠就撞到）
+    this.player.body.setCircle(11, this.player.width / 2 - 11, this.player.height - 11);
     this.fx = new Fx(this);   // m13386：秘境原本冇任何 fx（火花／斬擊弧），同主場景同一套
     this.cameras.main.startFollow(this.player, true, 0.15, 0.15);
     this.cameras.main.setZoom(Phaser.Math.Clamp(this.scale.width / 1000, 0.85, 1.3));
@@ -72,7 +75,11 @@ export class SubMapScene extends Phaser.Scene {
     this.hpBar = this.add.rectangle(0, 0, 220, 14, 0x000000, 0.6).setOrigin(0, 0).setScrollFactor(0).setDepth(950000);
     this.hpFill = this.add.rectangle(0, 0, 220, 14, 0x4fd07a).setOrigin(0, 0).setScrollFactor(0).setDepth(950001);
 
-    this.keys = this.input.keyboard.addKeys({ up: 'W', down: 'S', left: 'A', right: 'D' });
+    // ★ 同 GameScene 一樣支援方向鍵（舊碼只認 WASD → 用方向鍵嘅人在秘境完全行唔到）
+    this.keys = this.input.keyboard.addKeys({
+      up: 'W', down: 'S', left: 'A', right: 'D',
+      w: 'UP', s: 'DOWN', a: 'LEFT', d: 'RIGHT',
+    });
     // ★ registry 從來冇人放過 'stick'（GameScene 係自己 new Stick() 存放在 this.stick）
     //   → 舊碼永遠 null → 平板／手機完全行唔到；而且 Stick 嘅向量係 .vec 唔係 .x/.y。
     this.stick = this.scene.get('Game')?.stick || null;
@@ -110,8 +117,10 @@ export class SubMapScene extends Phaser.Scene {
     this.hurtCd = this.ms + 600;
     this.hp -= e.atk || 8;
     try { sfx.hurt(); } catch (_) { /* 音效唔可以搞亂遊戲 */ }
-    this.player.setTint(0xff8080);
-    this.time.delayedCall(160, () => this.player?.clearTint?.());
+    heroHurt(this.player);
+    this.cameras.main.shake(130, 0.006);
+    this.player.setTint(0xff6a6a);
+    this.time.delayedCall(110, () => this.player?.clearTint?.());
     if (this.hp <= 0) this.end(false, '倒下');
   }
 
@@ -126,13 +135,15 @@ export class SubMapScene extends Phaser.Scene {
     const k = this.keys, sp = this.st.spd * this.hz.speedMul();
     let vx = 0, vy = 0;
     const sv = this.stick && this.stick.active ? this.stick.vec : null;
-    if (k.left.isDown || (sv && sv.x < -0.2)) vx -= 1;
-    if (k.right.isDown || (sv && sv.x > 0.2)) vx += 1;
-    if (k.up.isDown || (sv && sv.y < -0.2)) vy -= 1;
-    if (k.down.isDown || (sv && sv.y > 0.2)) vy += 1;
+    if (k.left.isDown || k.a.isDown || (sv && sv.x < -0.2)) vx -= 1;
+    if (k.right.isDown || k.d.isDown || (sv && sv.x > 0.2)) vx += 1;
+    if (k.up.isDown || k.w.isDown || (sv && sv.y < -0.2)) vy -= 1;
+    if (k.down.isDown || k.s.isDown || (sv && sv.y > 0.2)) vy += 1;
     const len = Math.hypot(vx, vy) || 1;
     p.setVelocity(vx / len * sp, vy / len * sp);
-    tickHero(p, vx / len, vy / len);
+    // ★ tickHero 用速度平方 > 40 判斷行唔行：舊碼傳 -1..1 方向 → 永遠 < 40 → 永遠 idle，冇行走動畫
+    tickHero(p, p.body.velocity.x, p.body.velocity.y);
+    p.setDepth(p.y);   // 深度跟 y（怪 e.setDepth(e.y)）；唔設就一直 depth 0，怪永遠蓋住主角
 
     // 出怪 / 出小王
     if (this.t >= this.nextSpawn && this.spawned < 30) {
@@ -191,11 +202,16 @@ export class SubMapScene extends Phaser.Scene {
     this.hz.update(dt);
 
     // HUD
+    // ★ 主相機 zoom = OS（main.js wrapper 設）→ scrollFactor 0 嘅物件會以「畫面中央」縮放：
+    //   設計座標要加 (cam.width − cam.width/zoom)/2 才對得返螢幕位置，否則整個 HUD 飛出畫面外。
+    const cam = this.cameras.main;
+    const hx = (cam.width - cam.width / cam.zoom) / 2, hy = (cam.height - cam.height / cam.zoom) / 2;
     const left = Math.max(0, Math.round(HARD_AT - this.t));
     this.txt.setText(`秘境「${this.realm.name}」　${left}s　${this.boss ? '小王已出現' : '小王潛伏中'}`);
+    this.txt.setPosition(20 + hx, 16 + hy);
     const w = Math.max(0, 220 * (this.hp / this.st.maxHp));
     this.hpFill.width = w;
-    this.hpBar.setPosition(20, 52); this.hpFill.setPosition(20, 52);
+    this.hpBar.setPosition(20 + hx, 52 + hy); this.hpFill.setPosition(20 + hx, 52 + hy);
   }
 
   end(won, why = '') {

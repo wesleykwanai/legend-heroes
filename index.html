@@ -76,11 +76,12 @@
  #hud #mute:active{background:rgba(40,60,100,.9)}
  #hud #mute.off{color:#5a6f8a;opacity:.6}
 
-  #hud #msg{position:absolute;left:50%;top:92px;transform:translate(-50%,-8px);
+  /* ★  toast 移出 #hud 外面（#hud 隱藏時 opacity 0 → 秘境／標題的 toast 完全看不見）；自己 z-index 疊上去 */
+  #msg{position:absolute;left:50%;top:92px;transform:translate(-50%,-8px);z-index:25;pointer-events:none;
     padding:11px 22px;border-radius:12px;background:rgba(10,16,32,.9);
     border:1px solid rgba(120,160,230,.4);font-size:17px;font-weight:600;
     opacity:0;transition:opacity .22s,transform .22s;white-space:nowrap;max-width:90vw;overflow:hidden}
-  #hud #msg.on{opacity:1;transform:translate(-50%,0)}
+  #msg.on{opacity:1;transform:translate(-50%,0)}
 
 /* 連擊顯示（右上角，跟 HUD 同層所以全程清晰）*/
 #hud #combo{position:absolute;right:20px;top:96px;font-size:34px;font-weight:800;
@@ -167,9 +168,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
  <button id="mute" title="開／關聲音">🔊</button>
 <button id="pause">II</button>
 <button id="leave" title="離開遊戲">離開</button>
-    <div id="msg"></div>
 <div id="combo"></div>
   </div>
+  <div id="msg"></div>
 
   <div id="stick"><div class="ring"><div class="knob"></div></div></div>
 
@@ -180,6 +181,6 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
     window.addEventListener('unhandledrejection', e => window.__errs.push('promise: ' + String(e.reason)));
   </script>
   <script src="assets/phaser.min.js"></script>
-  <script defer src="assets/app.js?v=254"></script>
+  <script defer src="assets/app.js?v=256"></script>
 </body>
 </html>

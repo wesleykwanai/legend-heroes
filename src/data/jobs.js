@@ -19,7 +19,7 @@ export const JOBS = {
     hero: 'Torvald', cn: '托瓦爾德', name: '戰士', en: 'Warrior',
     color: 0xe0653f, hat: 'horn', weapon: 'axe',
     blurb: '血最厚，重擊震退全場',
-    hp: 700, atk: 31, speed: 164, range: 96, cd: 780,
+    hp: 700, atk: 31, speed: 174, range: 96, cd: 700,
     start: 'crush', pool: ['bash', 'warcry', 'ironhide'],
   },
   archer: {

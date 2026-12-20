@@ -25,7 +25,8 @@ export class Hud {
     const pct = Math.max(0, Math.min(1, hp / maxHp));
     this.hpFill.style.width = (pct * 100) + '%';
     this.hpFill.classList.toggle('low', pct < 0.3);
-    this.hpText.textContent = `${Math.max(0, Math.ceil(hp))} / ${Math.round(maxHp)}`;
+    const hpShow = Math.min(Math.max(0, Math.ceil(hp)), Math.round(maxHp));
+    this.hpText.textContent = `${hpShow} / ${Math.round(maxHp)}`;
     this.xpFill.style.width = Math.max(0, Math.min(1, xp / xpNeed)) * 100 + '%';
     this.cTime.textContent = `${String(Math.floor(time / 60)).padStart(2, '0')}:${String(Math.floor(time % 60)).padStart(2, '0')}`;
     this.cLv.textContent = 'Lv ' + lv;

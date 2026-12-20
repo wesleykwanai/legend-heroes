@@ -596,9 +596,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       blurb: "\u8840\u6700\u539A\uFF0C\u91CD\u64CA\u9707\u9000\u5168\u5834",
       hp: 700,
       atk: 31,
-      speed: 164,
+      speed: 174,
       range: 96,
-      cd: 780,
+      cd: 700,
       start: "crush",
       pool: ["bash", "warcry", "ironhide"]
     },
@@ -9754,7 +9754,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       const pct = Math.max(0, Math.min(1, hp / maxHp));
       this.hpFill.style.width = pct * 100 + "%";
       this.hpFill.classList.toggle("low", pct < 0.3);
-      this.hpText.textContent = `${Math.max(0, Math.ceil(hp))} / ${Math.round(maxHp)}`;
+      const hpShow = Math.min(Math.max(0, Math.ceil(hp)), Math.round(maxHp));
+      this.hpText.textContent = `${hpShow} / ${Math.round(maxHp)}`;
       this.xpFill.style.width = Math.max(0, Math.min(1, xp / xpNeed)) * 100 + "%";
       this.cTime.textContent = `${String(Math.floor(time / 60)).padStart(2, "0")}:${String(Math.floor(time % 60)).padStart(2, "0")}`;
       this.cLv.textContent = "Lv " + lv;

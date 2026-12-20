@@ -33,7 +33,7 @@ export const JOBS = {
     hero: 'Corvin', cn: '科爾文', name: '獵人', en: 'Hunter',
     color: 0xc9a227, hat: 'cap', weapon: 'spear',
     blurb: '投矛＋陷阱＋中毒，慢慢磨',
-    hp: 400, atk: 24, speed: 190, range: 280, cd: 520,
+    hp: 400, atk: 24, speed: 190, range: 250, cd: 560,
     start: 'throw', pool: ['trap', 'venom', 'scatter'],
   },
   wizard: {

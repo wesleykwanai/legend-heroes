@@ -28,6 +28,33 @@ const MAP = {
   boss_toy_king:    'Boss/The Toy King.jpeg',
   boss_frost_queen: 'Boss/The Frost Queen.jpeg',
   boss_moss_king:   'Boss/The Moss King.jpeg',
+  monster_blob:       'monsters/01_布丁_blob.png',
+  monster_bat:        'monsters/02_蝙蝠_bat.png',
+  monster_sprout:     'monsters/03_芽怪_sprout.png',
+  monster_beetle:     'monsters/04_甲蟲_beetle.png',
+  monster_wisp:       'monsters/05_鬼火_wisp.png',
+  monster_crab:       'monsters/06_螃蟹_crab.png',
+  monster_ghost:      'monsters/07_幽靈_ghost.png',
+  monster_slime:      'monsters/08_大史萊姆_slime.png',
+  monster_toy:        'monsters/09_玩具獸_toy.png',
+  monster_dusk:       'monsters/10_黃昏弓手_dusk.png',
+  monster_bog:        'monsters/11_澤鬼_bog.png',
+  monster_zombie:     'monsters/12_殭屍_zombie.png',
+  monster_dragonling: 'monsters/13_幼龍_dragonling.png',
+  monster_pirate:     'monsters/14_海盜_pirate.png',
+  monster_brute:      'monsters/15_巨魔_brute.png',
+  monster_paper:      'monsters/16_紙妖_paper.png',
+  monster_ink:        'monsters/17_墨魘_ink.png',
+  monster_worm:       'monsters/18_書蟲_worm.png',
+  monster_spike:      'monsters/19_三角刺瘀_spike.png',
+  monster_spider:     'monsters/20_圓規蜘蛛_spider.png',
+  monster_tesla:      'monsters/21_電弧球_tesla.png',
+  monster_feather:    'monsters/22_羽毛幽靈_feather.png',
+  monster_bottle:     'monsters/23_墨水瓶怪_bottle.png',
+  monster_fungus:     'monsters/24_爆炸菌_fungus.png',
+  monster_pot:        'monsters/25_陶罐怪_pot.png',
+  monster_terracotta: 'monsters/26_兵馬俑_terracotta.png',
+  monster_kite:       'monsters/27_風箏妖_kite.png',
 };
 
 const ROWS = 5, COLS = 6;
@@ -82,7 +109,11 @@ function jpegSize(file) {
 }
 
 function loadJpeg(file) {
-  const { w, h } = jpegSize(file);
+  let w, h;
+  if (file.toLowerCase().endsWith('.png')) {
+    const b = fs.readFileSync(file);
+    w = b.readUInt32BE(16); h = b.readUInt32BE(20);
+  } else ({ w, h } = jpegSize(file));
   fs.mkdirSync(TMP, { recursive: true });
   const raw = path.join(TMP, 'sheet.raw');
   execFileSync(FFMPEG, ['-v', 'error', '-y', '-i', file, '-f', 'rawvideo', '-pix_fmt', 'rgba', raw]);
@@ -126,7 +157,9 @@ function prepDiff({ w, h, buf }, bg) {
 }
 
 // ── 切格、退地 ────────────────────────────────────────────────
-function cutCell(img, bg, diff, x0, y0, x1, y1) {
+function cutCell(img, bg, diff, x0, y0, x1, y1, opts = {}) {
+  const TOLS = opts.tols || [16, 22, 30, 38];
+  const MINCOMP = opts.minComp ?? 12;
   const cw = x1 - x0, ch = y1 - y0;
   const px = Buffer.alloc(cw * ch * 4);       // RGBA，alpha 0/255
   const opaque = new Uint8Array(cw * ch);
@@ -136,13 +169,13 @@ function cutCell(img, bg, diff, x0, y0, x1, y1) {
   const seen = new Uint8Array(cw * ch);
   const qx = [], qy = [];
   let tol = 0;
-  for (const t of [16, 22, 30, 38]) {
+  for (const t of TOLS) {
     seen.fill(0); qx.length = 0; qy.length = 0; tol = t;
     const tryp = (x, y) => {
       if (x < x0 || x >= x1 || y < y0 || y >= y1) return;
       const idx = (y - y0) * cw + (x - x0);
       if (seen[idx]) return;
-      if (diff.blur[y * img.w + x] > tol) return;
+      if ((opts.rawFlood ? diff.raw : diff.blur)[y * img.w + x] > tol) return;
       seen[idx] = 1; qx.push(x); qy.push(y);
     };
     for (let x = x0; x < x1; x++) { tryp(x, y0); tryp(x, y1 - 1); }
@@ -153,6 +186,7 @@ function cutCell(img, bg, diff, x0, y0, x1, y1) {
     }
     if (qx.length >= cw * ch * 0.2) break;
   }
+  if (process.env.DBG4) { let n=0; for(let i=0;i<cw*ch;i++) if(!seen[i]) n++; console.log(`   flood tol=${tol} flushed=${qx.length} remain=${n}`); }
   // 2) 其餘像素：搵格內封閉的背景洞（例如弓弦/光弧圍住嘅背景），只清真正平坦嘅洞
   const cand = new Uint8Array(cw * ch);
   for (let li = 0; li < cw * ch; li++) {
@@ -184,6 +218,7 @@ function cutCell(img, bg, diff, x0, y0, x1, y1) {
   for (let li = 0; li < cw * ch; li++) if (!seen[li]) opaque[li] = 1;
   // 3) 清走孤立單點（jpeg 邊緣雜訊）
   const kill = [];
+  if (!opts.keepIsolated)
   for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
     const li = y * cw + x;
     if (!opaque[li]) continue;
@@ -218,17 +253,24 @@ function cutCell(img, bg, diff, x0, y0, x1, y1) {
     }
     const bw = bx1 - bx0 + 1, bh = by1 - by0 + 1;
     // JPEG  ringing 碎點：1–12 px 的孤立小塊，一定唔係角色（投影物如箭／手里劍都 ≫ 30 px）
-    if (pix.length <= 12) { for (const k of pix) opaque[k] = 0; continue; }
+    if (pix.length <= MINCOMP) { for (const k of pix) opaque[k] = 0; continue; }
     if (process.env.DBG2 && pix.length < 400) {
       let md = 0; for (const k of pix) md += dist(x0 + (k % cw), y0 + Math.floor(k / cw));
       console.log(`      comp size=${pix.length} meanD=${(md / pix.length).toFixed(0)}`);
     }
     const atEdge = bx0 <= 0 || bx1 >= cw - 1 || by0 <= 0 || by1 >= ch - 1;
-    // 角色本身唔應該掂到格邊（prompt 預留 2–4px），所以掂邊而又細嘅都係格線／雜點
-    if (pix.length < cw * ch * 0.05 && (atEdge || bw >= cw * 0.9 || bh >= ch * 0.9)) {
+    const edgeCount = (bx0 <= 0) + (bx1 >= cw - 1) + (by0 <= 0) + (by1 >= ch - 1);
+    // 格框線（例：風箏妖淺灰粗框）：佔满格、掂到三條邊以上、而格中心 12px 內幾乎完全冇像素（空心框）
+    let inner = 0;
+    if (edgeCount >= 3) for (const k of pix) { const lx = k % cw, ly = Math.floor(k / cw); if (lx > bx0 + 12 && lx < bx1 - 12 && ly > by0 + 12 && ly < by1 - 12) inner++; }
+    const isFrame = edgeCount >= 3 && inner / pix.length < 0.02;
+    if (process.env.DBG5 && edgeCount >= 2) console.log(`      big ~ size=${pix.length} bbox=${bx0},${bx1},${by0},${by1} edge=${edgeCount} inner=${inner} frame=${isFrame}`);
+    // 角色唔應該掂到格邊（prompt 預留 2–4px）；掂邊而又細 = 格線／雜點
+    if (isFrame || (pix.length < cw * ch * 0.05 && (atEdge || bw >= cw * 0.9 || bh >= ch * 0.9))) {
       for (const k of pix) opaque[k] = 0;
     }
   }
+  if (process.env.DBG4) { let n=0; for(let i=0;i<cw*ch;i++) if(opaque[i]) n++; console.log(`   opaque=${n}`); }
   // 4) 寫入 RGBA + bbox
   let minx = cw, maxx = -1, miny = ch, maxy = -1;
   for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
@@ -309,7 +351,7 @@ function preview(pack, strips, dir) {
 const only = process.argv[2] ? process.argv[2].split(',') : null;
 
 for (const [pack, rel] of Object.entries(MAP)) {
-  if (only && !only.includes(pack)) continue;
+  if (only && !only.some(o => pack === o || pack.startsWith(o))) continue;
   const srcPath = path.join(SRC, rel);
   const pvDir = path.join(path.dirname(srcPath), '_preview') + (process.env.PREVIEW_BG ? '/light' : '');
   fs.mkdirSync(pvDir, { recursive: true });
@@ -322,8 +364,15 @@ for (const [pack, rel] of Object.entries(MAP)) {
     const y0 = Math.round(r * img.h / ROWS), y1 = Math.round((r + 1) * img.h / ROWS);
     for (let c = 0; c < USED[r]; c++) {
       const x0 = Math.round(c * img.w / COLS), x1 = Math.round((c + 1) * img.w / COLS);
-      const cell = cutCell(img, bg, diff, x0, y0, x1, y1);
-      if (!cell) throw new Error(`${pack} row${r + 1} col${c + 1} 係空白格`);
+      let cell = cutCell(img, bg, diff, x0, y0, x1, y1);
+      // 淡到只有煙霧/光點的死亡格：正常參數會清到空，改用貼身容差 + 保留細碎光點
+      if (!cell) cell = cutCell(img, bg, diff, x0, y0, x1, y1, { tols: [9, 9], minComp: 0, keepIsolated: true, rawFlood: true });
+      if (!cell && process.env.DBG) console.log('  retry failed', x0, y0);
+      // 最尾一格真的空白（有些原圖死亡最後一格冇畫）→ 記下，之後重複前一格補齊
+      if (!cell) {
+        if (c === USED[r] - 1) { console.log(`   ! ${pack}_${ANIMS[r]} 原圖缺第 ${c + 1} 格（空白），重複最後一格補齊`); continue; }
+        throw new Error(`${pack} row${r + 1} col${c + 1} 係空白格`);
+      }
       cells.push({ anim: ANIMS[r], cell });
       const h = cell.maxy - cell.miny + 1;
       if (h > maxH) maxH = h;
@@ -359,6 +408,14 @@ for (const [pack, rel] of Object.entries(MAP)) {
     if (xlo < -0.01 || xhi > 64.01) console.log(`   \u2717 ${pack}_${anim} 越界 xlo=${xlo.toFixed(2)} xhi=${xhi.toFixed(2)}`);
     if (xhi > 63.4 || xlo < 0.6) console.log(`   \u2139 ${pack}_${anim} 貼邊 xlo=${xlo.toFixed(2)} xhi=${xhi.toFixed(2)} (格内 [0,64])`);
   }
+  // 少咗尾格就重複最後一格補到標準幀數（4/6/6/3/5）
+  ANIMS.forEach((a, r) => {
+    while (strips[a].length < USED[r] * 4096 * 4) {
+      const last = strips[a].subarray(strips[a].length - 4096 * 4);
+      strips[a] = Buffer.concat([strips[a], last]);
+      report[a].push(report[a][report[a].length - 1] + '(dup)');
+    }
+  });
   const dir = path.join(OUT, pack, 'side_view', 'strips');
   for (const a of ANIMS) {
     const n = strips[a].length / (64 * 64 * 4);

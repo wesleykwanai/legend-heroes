@@ -27,7 +27,7 @@ const safe = s => s.replace(/<\/script/gi, '<\\/script');
 console.log('[2/4] 內嵌角色圖 + 怪物圖 ...');
 const HERO_PACK = 'assets/characters';
 const HERO_ANIMS = ['idle', 'walk', 'attack', 'hurt', 'death'];
-const FOE_PACK = 'ref/MonsterAnim/monster-anim-pack/sheets';
+const FOE_PACK = 'assets/monsters';
 
 const heroData = {};
 let nImg = 0;

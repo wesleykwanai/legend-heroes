@@ -32,9 +32,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Monster Anim Pack — Cole Foster (CC0)
+## 怪物素材（本專案原創）
 
-`ref/MonsterAnim/monster-anim-pack`
+`assets/monsters/*.png`（27 隻）由本專案自己寫 prompt 用 Gemini 生成，經 `tools/monster_sheet.py` 抽格。
+舊 Monster Anim Pack (Cole Foster, CC0) 已不再使用（`ref/MonsterAnim/` 只留作參考）。
 
 ## 其他
 

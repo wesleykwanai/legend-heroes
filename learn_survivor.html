@@ -663,10 +663,10 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       weapon: "mace",
       blurb: "\u9ED1\u7532\u8056\u5149\uFF0C\u908A\u6253\u908A\u81EA\u5E36\u6E1B\u50B7",
       hp: 430,
-      atk: 20,
+      atk: 26,
       speed: 182,
       range: 250,
-      cd: 600,
+      cd: 500,
       regen: 0.7,
       // 天生回復值 → 會換算成常駐減傷
       start: "smite",
@@ -4689,14 +4689,15 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       icon: "\u271D",
       kind: "active",
       max: 6,
-      cd: 600,
+      cd: 500,
       job: "healer",
       tier: 1,
-      desc: (lv) => `\u5C04\u51FA\u8056\u5149\u3000\u50B7\u5BB3 ${Math.round((1.1 + 0.24 * lv) * 100)}%`,
+      desc: (lv) => `\u5C04\u51FA\u8056\u5149\uFF08\u7A7F\u900F 3 \u96BB\uFF09\u3000\u50B7\u5BB3 ${Math.round((1.1 + 0.24 * lv) * 100)}%`,
       cast: (s, lv) => s.fireShot({
         dmg: s.atkPower() * (1.1 + 0.24 * lv),
         speed: 460,
-        tex: "shot_holy"
+        tex: "shot_holy",
+        pierce: 2
       })
     },
     sanctuary: {

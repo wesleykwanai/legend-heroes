@@ -47,7 +47,7 @@ export const JOBS = {
     hero: 'Seraphine', cn: '瑟拉菲娜', name: '守誓者', en: 'Oathkeeper',
     color: 0xf0d88a, hat: 'halo', weapon: 'mace',
     blurb: '黑甲聖光，邊打邊自帶減傷',
-    hp: 430, atk: 20, speed: 182, range: 250, cd: 600,
+    hp: 430, atk: 26, speed: 182, range: 250, cd: 500,
     regen: 0.7,                       // 天生回復值 → 會換算成常駐減傷
     start: 'smite', pool: ['sanctuary', 'bless', 'purge'],
   },

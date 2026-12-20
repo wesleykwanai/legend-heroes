@@ -477,10 +477,10 @@ export const SKILLS = {
   //    └ 祝福(被動) → 殉道  ─┴→ 昇華
   // ══════════════════════════════════════════════════════════
   smite: {
-    name: '聖光擊', icon: '✝', kind: 'active', max: 6, cd: 600, job: 'healer', tier: 1,
-    desc: lv => `射出聖光　傷害 ${Math.round((1.1 + 0.24 * lv) * 100)}%`,
+    name: '聖光擊', icon: '✝', kind: 'active', max: 6, cd: 500, job: 'healer', tier: 1,
+    desc: lv => `射出聖光（穿透 3 隻）　傷害 ${Math.round((1.1 + 0.24 * lv) * 100)}%`,
     cast: (s, lv) => s.fireShot({
-      dmg: s.atkPower() * (1.1 + 0.24 * lv), speed: 460, tex: 'shot_holy',
+      dmg: s.atkPower() * (1.1 + 0.24 * lv), speed: 460, tex: 'shot_holy', pierce: 2,
     }),
   },
   sanctuary: {

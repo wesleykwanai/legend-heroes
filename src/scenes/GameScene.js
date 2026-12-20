@@ -1160,7 +1160,8 @@ export class GameScene extends Phaser.Scene {
     if (!bullet.active || !enemy.active) return;
     if (bullet.hits.indexOf(enemy) !== -1) return;
     bullet.hits.push(enemy);
-    this.damageEnemy(enemy, bullet.dmg, 40, bullet.x, bullet.y);
+    // 用戶 2026-12 決定：子彈也不擊退（跟 blast/meleeArc 一致），否則投射物技能會把怪推走
+    this.damageEnemy(enemy, bullet.dmg, 0, bullet.x, bullet.y);
     if (bullet.slowM && enemy.active) {
       enemy.slowUntil = this.ms + bullet.slowMs;
       enemy.slowM = bullet.slowM;

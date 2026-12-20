@@ -51,7 +51,7 @@ export class QuizScene extends Phaser.Scene {
     // ── 題目 ──
     c.add(this.add.text(0, this.M ? T + 96 : -150, this.q.q, {
       fontFamily: FONT, fontSize: this.M ? '24px' : '34px', color: '#eaf1ff',
-      wordWrap: { width: this.M ? MW - 60 : 900 }, align: 'center', lineSpacing: 8,
+      wordWrap: { width: this.M ? MW - 60 : 900, useAdvancedWrap: true }, align: 'center', lineSpacing: 8,
     }).setOrigin(0.5));
 
     // ── 選項：桌面一列四個；手機 2×2（橫向畫面高只有 ~390，四行會迫爆）──
@@ -140,13 +140,13 @@ export class QuizScene extends Phaser.Scene {
     const headT = this.add.text(0, 0, head, {
       fontFamily: FONT, fontSize: this.M ? '20px' : '27px',
       color: right ? '#8bffd0' : '#ffb0b0', fontStyle: 'bold',
-      wordWrap: { width: this.M ? this.MW - 60 : 840 }, align: 'center',
+      wordWrap: { width: this.M ? this.MW - 60 : 840, useAdvancedWrap: true }, align: 'center',
     }).setOrigin(0.5);
     panel.add(headT);
 
     const ansT = this.add.text(0, 0, '正確答案：' + this.q.a[this.q.k], {
       fontFamily: FONT, fontSize: this.M ? '18px' : '23px', color: '#ffd24d',
-      wordWrap: { width: this.M ? this.MW - 60 : 840 }, align: 'center',
+      wordWrap: { width: this.M ? this.MW - 60 : 840, useAdvancedWrap: true }, align: 'center',
     }).setOrigin(0.5);
     panel.add(ansT);
 
@@ -157,7 +157,7 @@ export class QuizScene extends Phaser.Scene {
       const body = (myth ? `你選的「${this.q.a[i]}」→ ${myth}\n` : '') + (this.q.why || '');
       whyT = this.add.text(0, 0, body, {
         fontFamily: FONT, fontSize: this.M ? '16px' : '20px', color: myth ? '#ffcf9a' : '#b9c8e6',
-        wordWrap: { width: wrapW }, align: 'center', lineSpacing: 6,
+        wordWrap: { width: wrapW, useAdvancedWrap: true }, align: 'center', lineSpacing: 6,
       }).setOrigin(0.5);
       panel.add(whyT);
     }

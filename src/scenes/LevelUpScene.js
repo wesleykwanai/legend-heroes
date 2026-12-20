@@ -91,7 +91,7 @@ export class LevelUpScene extends Phaser.Scene {
     c.add(this.add.text(0, -214, sub, {
       fontFamily: FONT, fontSize: '20px',
       color: this.mode === 'plain' ? '#9fb3d8' : '#ffd24d',
-      wordWrap: { width: 1100 }, align: 'center',
+      wordWrap: { width: 1100, useAdvancedWrap: true }, align: 'center',
     }).setOrigin(0.5));
 
     const a = choices.length;
@@ -186,7 +186,7 @@ export class LevelUpScene extends Phaser.Scene {
     if (badge) {
       parts.push(this.add.text(0, -H / 2 + 49, badge, {
         fontFamily: FONT, fontSize: sum ? '34px' : '26px', color: '#ffd24d', fontStyle: 'bold',
-        wordWrap: { width: W - 80 }, align: 'center',
+        wordWrap: { width: W - 80, useAdvancedWrap: true }, align: 'center',
       }).setOrigin(0.5));
       parts.push(this.add.text(0, -52, def.icon, { fontFamily: ICON, fontSize: '48px' }).setOrigin(0.5));
       parts.push(this.add.text(0, 10, def.name, {
@@ -197,7 +197,7 @@ export class LevelUpScene extends Phaser.Scene {
         { fontFamily: FONT, fontSize: '20px', color: '#ffd24d' }).setOrigin(0.5));
       parts.push(this.add.text(0, 114, def.desc(ch.lv), {
         fontFamily: FONT, fontSize: '21px', color: '#dbe6fb',
-        wordWrap: { width: W - 56 }, align: 'center', lineSpacing: 4,
+        wordWrap: { width: W - 56, useAdvancedWrap: true }, align: 'center', lineSpacing: 4,
       }).setOrigin(0.5));
     } else {
       if (ch.rare) {
@@ -218,7 +218,7 @@ export class LevelUpScene extends Phaser.Scene {
         { fontFamily: FONT, fontSize: '22px', color: '#ffd24d' }).setOrigin(0.5));
       parts.push(this.add.text(0, 100, def.desc(ch.lv), {
         fontFamily: FONT, fontSize: '25px', color: '#dbe6fb',
-        wordWrap: { width: W - 52 }, align: 'center', lineSpacing: 6,
+        wordWrap: { width: W - 52, useAdvancedWrap: true }, align: 'center', lineSpacing: 6,
       }).setOrigin(0.5));
     }
 

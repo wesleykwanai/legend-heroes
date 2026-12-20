@@ -147,7 +147,7 @@ export class ReportScene extends Phaser.Scene {
       const y = -128 + i * 62;
       c.add(this.add.text(-160, y, `［${currentBank().units[q.unit] || q.unit}］${q.q}`, {
         fontFamily: FONT, fontSize: '16px', color: '#c6d4ec',
-        wordWrap: { width: 700 },
+        wordWrap: { width: 700, useAdvancedWrap: true },
       }).setOrigin(0, 0.5));
       c.add(this.add.text(-160, y + 24,
         `答案：${q.a[q.k]}　·　錯了 ${r.no} 次　·　答對 ${r.ok} 次`, {

@@ -3467,8 +3467,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       "\u8840\u5203\u4E82\u821E",
       "\u2733",
       1400,
-      "\u516B\u65B9\u5411\u8840\u5203\u3000\u6BCF\u9053 110%",
-      (s) => ring(s, 8, s.atkPower() * 1.1 * P_(), 620, A_claw)
+      "\u516B\u65B9\u5411\u8840\u5203\u3000\u6BCF\u9053 70%",
+      (s) => ring(s, 8, s.atkPower() * 0.7 * P_(), 620, A_claw)
     ),
     sigShadowlord: A(
       "shadowlord",
@@ -3667,16 +3667,16 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       "\u7834\u7A7A",
       "\u219F",
       2300,
-      "\u5341\u4E8C\u65B9\u5411\u7BAD\u74B0\uFF0C\u6BCF\u652F 110%",
-      (s) => ring(s, 12, s.atkPower() * 1.1 * P_(), 700, A_arrow)
+      "\u5341\u4E8C\u65B9\u5411\u7BAD\u74B0\uFF0C\u6BCF\u652F 75%",
+      (s) => ring(s, 12, s.atkPower() * 0.75 * P_(), 700, A_arrow)
     ),
     sigTenK: A(
       "arrowking",
       "\u842C\u7BAD\u9F4A\u767C",
       "\u2738",
       2700,
-      "\u4E8C\u5341\u652F\u7BAD\u5168\u5411\u6563\u5C04\uFF0C\u6BCF\u652F 95%",
-      (s) => ring(s, 20, s.atkPower() * 0.95 * P_(), 640, A_arrow, 0.15)
+      "\u5341\u56DB\u652F\u7BAD\u5168\u5411\u6563\u5C04\uFF0C\u6BCF\u652F 80%",
+      (s) => ring(s, 14, s.atkPower() * 0.8 * P_(), 640, A_arrow, 0.15)
     ),
     sigSunset: A(
       "sunset",
@@ -3724,8 +3724,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       "\u7FA4\u7378\u5954\u9A30",
       "\u{1F98C}",
       3e3,
-      "\u5341\u516D\u65B9\u5411\u5954\u9A30\uFF0C\u6BCF\u9053 150%",
-      (s) => ring(s, 16, s.atkPower() * 1.5 * P_(), 600, A_claw, 0.1)
+      "\u5341\u516D\u65B9\u5411\u5954\u9A30\uFF0C\u6BCF\u9053 80%",
+      (s) => ring(s, 16, s.atkPower() * 0.8 * P_(), 600, A_claw, 0.1)
     ),
     sigDragon: A(
       "dragontamer",
@@ -3770,8 +3770,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       "\u5143\u7D20\u7206",
       "\u2742",
       1900,
-      "\u516B\u65B9\u5411\u5143\u7D20\u5F48\uFF0C\u6BCF\u767C 140%",
-      (s) => ring(s, 8, s.atkPower() * 1.4 * P_(), 470, A_orb)
+      "\u516B\u65B9\u5411\u5143\u7D20\u5F48\uFF0C\u6BCF\u767C 95%",
+      (s) => ring(s, 8, s.atkPower() * 0.95 * P_(), 470, A_orb)
     ),
     sigMeteor: A(
       "archmage",
@@ -3786,8 +3786,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       "\u5967\u8853\u6D2A\u6D41",
       "\u2727",
       2600,
-      "\u5341\u516D\u9053\u5967\u8853\u5F48\u5168\u5411\uFF0C\u6BCF\u9053 130%",
-      (s) => ring(s, 16, s.atkPower() * 1.3 * P_(), 520, A_orb, 0.19)
+      "\u5341\u516D\u9053\u5967\u8853\u5F48\u5168\u5411\uFF0C\u6BCF\u9053 70%",
+      (s) => ring(s, 16, s.atkPower() * 0.7 * P_(), 520, A_orb, 0.19)
     ),
     sigStar: A(
       "starweaver",
@@ -3847,9 +3847,9 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
       "\u795E\u8056\u93C8",
       "\u26D3",
       2e3,
-      "\u5341\u65B9\u5411\u8056\u5149\u93C8\uFF0C\u6BCF\u9053 140%\uFF0C\u6E1B\u50B7 4%",
+      "\u516B\u65B9\u5411\u8056\u5149\u93C8\uFF0C\u6BCF\u9053 95%\uFF0C\u6E1B\u50B7 4%",
       (s) => {
-        ring(s, 10, s.atkPower() * 1.4 * P_(), 560, A_holy);
+        ring(s, 8, s.atkPower() * 0.95 * P_(), 560, A_holy);
         s.heal(0.04);
       }
     ),
@@ -5776,7 +5776,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           fontFamily: FONT,
           fontSize: "12px",
           color: "#9fb3d8",
-          wordWrap: { width: W - 34 },
+          wordWrap: { width: W - 34, useAdvancedWrap: true },
           align: "center"
         }).setOrigin(0.5);
         const bars = [];
@@ -9125,7 +9125,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           fontFamily: FONT,
           fontSize: "16px",
           color: "#c6d4ec",
-          wordWrap: { width: 700 }
+          wordWrap: { width: 700, useAdvancedWrap: true }
         }).setOrigin(0, 0.5));
         c.add(this.add.text(
           -160,
@@ -12813,7 +12813,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         fontFamily: FONT,
         fontSize: "20px",
         color: this.mode === "plain" ? "#9fb3d8" : "#ffd24d",
-        wordWrap: { width: 1100 },
+        wordWrap: { width: 1100, useAdvancedWrap: true },
         align: "center"
       }).setOrigin(0.5));
       const a = choices.length;
@@ -12909,7 +12909,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           fontSize: sum ? "34px" : "26px",
           color: "#ffd24d",
           fontStyle: "bold",
-          wordWrap: { width: W - 80 },
+          wordWrap: { width: W - 80, useAdvancedWrap: true },
           align: "center"
         }).setOrigin(0.5));
         parts.push(this.add.text(0, -52, def.icon, { fontFamily: ICON, fontSize: "48px" }).setOrigin(0.5));
@@ -12929,7 +12929,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           fontFamily: FONT,
           fontSize: "21px",
           color: "#dbe6fb",
-          wordWrap: { width: W - 56 },
+          wordWrap: { width: W - 56, useAdvancedWrap: true },
           align: "center",
           lineSpacing: 4
         }).setOrigin(0.5));
@@ -12962,7 +12962,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           fontFamily: FONT,
           fontSize: "25px",
           color: "#dbe6fb",
-          wordWrap: { width: W - 52 },
+          wordWrap: { width: W - 52, useAdvancedWrap: true },
           align: "center",
           lineSpacing: 6
         }).setOrigin(0.5));
@@ -13035,7 +13035,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         fontFamily: FONT,
         fontSize: this.M ? "24px" : "34px",
         color: "#eaf1ff",
-        wordWrap: { width: this.M ? MW - 60 : 900 },
+        wordWrap: { width: this.M ? MW - 60 : 900, useAdvancedWrap: true },
         align: "center",
         lineSpacing: 8
       }).setOrigin(0.5));
@@ -13124,7 +13124,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         fontSize: this.M ? "20px" : "27px",
         color: right ? "#8bffd0" : "#ffb0b0",
         fontStyle: "bold",
-        wordWrap: { width: this.M ? this.MW - 60 : 840 },
+        wordWrap: { width: this.M ? this.MW - 60 : 840, useAdvancedWrap: true },
         align: "center"
       }).setOrigin(0.5);
       panel.add(headT);
@@ -13132,7 +13132,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         fontFamily: FONT,
         fontSize: this.M ? "18px" : "23px",
         color: "#ffd24d",
-        wordWrap: { width: this.M ? this.MW - 60 : 840 },
+        wordWrap: { width: this.M ? this.MW - 60 : 840, useAdvancedWrap: true },
         align: "center"
       }).setOrigin(0.5);
       panel.add(ansT);
@@ -13145,7 +13145,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           fontFamily: FONT,
           fontSize: this.M ? "16px" : "20px",
           color: myth ? "#ffcf9a" : "#b9c8e6",
-          wordWrap: { width: wrapW },
+          wordWrap: { width: wrapW, useAdvancedWrap: true },
           align: "center",
           lineSpacing: 6
         }).setOrigin(0.5);
@@ -13429,7 +13429,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         fontFamily: FONT,
         fontSize: "26px",
         color: "#eaf1ff",
-        wordWrap: { width: 900 },
+        wordWrap: { width: 900, useAdvancedWrap: true },
         align: "center",
         lineSpacing: 6
       }).setOrigin(0.5));
@@ -14148,7 +14148,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         fontFamily: FONT,
         fontSize: "34px",
         color: "#eaf1ff",
-        wordWrap: { width: 820 },
+        wordWrap: { width: 820, useAdvancedWrap: true },
         align: "center",
         lineSpacing: 8
       }).setOrigin(0.5));
@@ -14347,7 +14347,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         fontSize: "23px",
         color: "#dfe9ff",
         lineSpacing: 10,
-        wordWrap: { width: 1120 }
+        wordWrap: { width: 1120, useAdvancedWrap: true }
       }).setOrigin(0, 0);
       [this.dName, this.dStat, this.dLink, this.dFact].forEach((t) => d.add(t));
       c.add(btn(
@@ -14505,7 +14505,8 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
           fontSize: "22px",
           color: "#c7d6f0",
           lineSpacing: 8,
-          wordWrap: { width: W }
+          // 中文冇空格，普通 wordWrap 只會喺空格斷行 → 一定要 advanced（會逐字斷）
+          wordWrap: { width: W, useAdvancedWrap: true }
         });
         c.add(t);
         y += t.displayHeight + 16;
@@ -14514,7 +14515,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         fontFamily: FONT,
         fontSize: "22px",
         color: "#ffd98a",
-        wordWrap: { width: W }
+        wordWrap: { width: W, useAdvancedWrap: true }
       });
       c.add(endT);
       const lin = JOB_ORDER.filter((k) => JOBS[k] && LINEAGE[k]).map((k) => `${LINEAGE[k]}\u2014${JOBS[k].cn}`).join("\u3001");
@@ -14522,7 +14523,7 @@ body{position:fixed;inset:0;width:100%;overflow:hidden}
         fontFamily: FONT,
         fontSize: "20px",
         color: "#8fa8d8",
-        wordWrap: { width: W }
+        wordWrap: { width: W, useAdvancedWrap: true }
       }));
       c.add(btn(
         this,

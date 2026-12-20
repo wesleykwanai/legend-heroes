@@ -71,8 +71,8 @@ export const CAREER_SKILLS = {
   sigNight: A('nightstalker', '夜襲', '☾', 1600, '單體背刺　320%，穿透 2 隻',
     s => s.fireShot({ angle: s.aimAngle(), dmg: s.atkPower() * 3.2 * P_(), speed: 980, tex: A_shadow, pierce: 2 })),
 
-  sigBlood: A('bloodblade', '血刃亂舞', '✳', 1400, '八方向血刃　每道 110%',
-    s => ring(s, 8, s.atkPower() * 1.1 * P_(), 620, A_claw)),
+  sigBlood: A('bloodblade', '血刃亂舞', '✳', 1400, '八方向血刃　每道 70%',
+    s => ring(s, 8, s.atkPower() * 0.7 * P_(), 620, A_claw)),
 
   sigShadowlord: A('shadowlord', '影分身', '❖', 5000, '召喚 2 道影分身（8 秒）',
     s => summon(s, { count: 2, tex: 'sum_sword', tex2: A_shadow, dmg: s.atkPower() * 0.45 * P_(), ms: 8000, cd: 420 })),
@@ -145,11 +145,11 @@ export const CAREER_SKILLS = {
   sigHawk: A('hawkeye', '鷹眼', '👁', 1900, '長距貫穿 300%，穿透 5 隻',
     s => s.fireShot({ angle: s.aimAngle(), dmg: s.atkPower() * 3.0 * P_(), speed: 1100, tex: A_lance, pierce: 5 })),
 
-  sigSky: A('skyshot', '破空', '↟', 2300, '十二方向箭環，每支 110%',
-    s => ring(s, 12, s.atkPower() * 1.1 * P_(), 700, A_arrow)),
+  sigSky: A('skyshot', '破空', '↟', 2300, '十二方向箭環，每支 75%',
+    s => ring(s, 12, s.atkPower() * 0.75 * P_(), 700, A_arrow)),
 
-  sigTenK: A('arrowking', '萬箭齊發', '✸', 2700, '二十支箭全向散射，每支 95%',
-    s => ring(s, 20, s.atkPower() * 0.95 * P_(), 640, A_arrow, 0.15)),
+  sigTenK: A('arrowking', '萬箭齊發', '✸', 2700, '十四支箭全向散射，每支 80%',
+    s => ring(s, 14, s.atkPower() * 0.8 * P_(), 640, A_arrow, 0.15)),
 
   sigSunset: A('sunset', '落日', '☀', 2100, '巨型箭 380% 貫穿全部',
     s => s.fireShot({ angle: s.aimAngle(), dmg: s.atkPower() * 3.8 * P_(), speed: 1200, tex: A_arrow, pierce: 99, scale: 2 })),
@@ -167,8 +167,8 @@ export const CAREER_SKILLS = {
   sigThorn: A('wildlord', '荊棘領域', '❋', 7000, '5 秒荊棘圈，每 0.5 秒 60% 傷害',
     s => auraAt(s, { radius: 175, dmg: s.atkPower() * 0.6 * P_(), ms: 5000, tick: 500, tint: 0x8fe07a, tex: RING })),
 
-  sigStampede: A('beastking', '群獸奔騰', '🦌', 3000, '十六方向奔騰，每道 150%',
-    s => ring(s, 16, s.atkPower() * 1.5 * P_(), 600, A_claw, 0.1)),
+  sigStampede: A('beastking', '群獸奔騰', '🦌', 3000, '十六方向奔騰，每道 80%',
+    s => ring(s, 16, s.atkPower() * 0.8 * P_(), 600, A_claw, 0.1)),
 
   sigDragon: A('dragontamer', '龍息', '🐉', 3200, '前方大火柱 420%，貫穿全部',
     s => s.fireShot({ angle: s.aimAngle(), dmg: s.atkPower() * 4.2 * P_(), speed: 780, tex: A_dragon, pierce: 99, scale: 2 })),
@@ -184,14 +184,14 @@ export const CAREER_SKILLS = {
   sigHex: A('sorcerer', '暗影咒', '☾', 1500, '160 半徑暗影爆 200%',
     s => s.blast({ radius: 160, tex: A_shadow, dmg: s.atkPower() * 2.0 * P_() })),
 
-  sigElement: A('elementalist', '元素爆', '❂', 1900, '八方向元素彈，每發 140%',
-    s => ring(s, 8, s.atkPower() * 1.4 * P_(), 470, A_orb)),
+  sigElement: A('elementalist', '元素爆', '❂', 1900, '八方向元素彈，每發 95%',
+    s => ring(s, 8, s.atkPower() * 0.95 * P_(), 470, A_orb)),
 
   sigMeteor: A('archmage', '隕石', '☄', 3400, '150 半徑隕石 150%',
     s => s.blast({ radius: 150, tex: A_star, dmg: s.atkPower() * 1.5 * P_() })),
 
-  sigArcane: A('arcanelord', '奧術洪流', '✧', 2600, '十六道奧術彈全向，每道 130%',
-    s => ring(s, 16, s.atkPower() * 1.3 * P_(), 520, A_orb, 0.19)),
+  sigArcane: A('arcanelord', '奧術洪流', '✧', 2600, '十六道奧術彈全向，每道 70%',
+    s => ring(s, 16, s.atkPower() * 0.7 * P_(), 520, A_orb, 0.19)),
 
   sigStar: A('starweaver', '星爆', '✫', 3600, '165 半徑星爆 180% ＋ 八向星彈',
     s => { s.blast({ radius: 165, tex: A_star, dmg: s.atkPower() * 1.8 * P_() });
@@ -212,8 +212,8 @@ export const CAREER_SKILLS = {
   sigExorcise: A('exorcist', '驅魔', '†', 1800, '200 半徑淨化 220%，震傷',
     s => s.blast({ radius: 200, tex: A_feather, dmg: s.atkPower() * 2.2 * P_(), knock: 170 })),
 
-  sigPriest: A('priest', '神聖鏈', '⛓', 2000, '十方向聖光鏈，每道 140%，減傷 4%',
-    s => { ring(s, 10, s.atkPower() * 1.4 * P_(), 560, A_holy); s.heal(0.04); }),
+  sigPriest: A('priest', '神聖鏈', '⛓', 2000, '八方向聖光鏈，每道 95%，減傷 4%',
+    s => { ring(s, 8, s.atkPower() * 0.95 * P_(), 560, A_holy); s.heal(0.04); }),
 
   sigSanct: A('saint', '聖域', '✧', 6000, '5 秒聖域，每 0.5 秒 65% ＋ 減傷 30%',
     s => { auraAt(s, { radius: 200, dmg: s.atkPower() * 0.65 * P_(), ms: 5000, tick: 500, tint: 0xfff0b0, tex: RING });

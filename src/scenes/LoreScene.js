@@ -24,14 +24,15 @@ export class LoreScene extends Phaser.Scene {
     for (const p of PROLOGUE) {
       const t = this.add.text(-600, y, p, {
         fontFamily: FONT, fontSize: '22px', color: '#c7d6f0', lineSpacing: 8,
-        wordWrap: { width: W },
+        // 中文冇空格，普通 wordWrap 只會喺空格斷行 → 一定要 advanced（會逐字斷）
+        wordWrap: { width: W, useAdvancedWrap: true },
       });
       c.add(t);
       y += t.displayHeight + 16;
     }
 
     const endT = this.add.text(-600, y + 6, ENDING, {
-      fontFamily: FONT, fontSize: '22px', color: '#ffd98a', wordWrap: { width: W },
+      fontFamily: FONT, fontSize: '22px', color: '#ffd98a', wordWrap: { width: W, useAdvancedWrap: true },
     });
     c.add(endT);
 
@@ -40,7 +41,7 @@ export class LoreScene extends Phaser.Scene {
       .filter(k => JOBS[k] && LINEAGE[k])
       .map(k => `${LINEAGE[k]}—${JOBS[k].cn}`).join('、');
     c.add(this.add.text(-600, endT.y + endT.displayHeight + 26, `七脈：${lin}`, {
-      fontFamily: FONT, fontSize: '20px', color: '#8fa8d8', wordWrap: { width: W },
+      fontFamily: FONT, fontSize: '20px', color: '#8fa8d8', wordWrap: { width: W, useAdvancedWrap: true },
     }));
 
     c.add(btn(this, 545, -300, 150, 52, '返回', () => this.scene.start('Title'),

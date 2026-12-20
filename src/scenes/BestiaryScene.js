@@ -82,7 +82,7 @@ export class BestiaryScene extends Phaser.Scene {
     }).setOrigin(0, 0);
     this.dFact = this.add.text(-560, 158, '', {
       fontFamily: FONT, fontSize: '23px', color: '#dfe9ff', lineSpacing: 10,
-      wordWrap: { width: 1120 },
+      wordWrap: { width: 1120, useAdvancedWrap: true },
     }).setOrigin(0, 0);
     [this.dName, this.dStat, this.dLink, this.dFact].forEach(t => d.add(t));
 

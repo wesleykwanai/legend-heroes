@@ -282,7 +282,7 @@ export class StoneRoomScene extends Phaser.Scene {
     // 學生不需要見到單元名
     this.qBox.add(this.add.text(0, 20, this.q.q, {
       fontFamily: FONT, fontSize: '26px', color: '#eaf1ff',
-      wordWrap: { width: 900 }, align: 'center', lineSpacing: 6,
+      wordWrap: { width: 900, useAdvancedWrap: true }, align: 'center', lineSpacing: 6,
     }).setOrigin(0.5));
 
     this.answers = [];

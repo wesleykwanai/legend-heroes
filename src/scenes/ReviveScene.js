@@ -82,7 +82,7 @@ export class ReviveScene extends Phaser.Scene {
 
     this.body.add(this.add.text(0, -116, q.q, {
       fontFamily: FONT, fontSize: '34px', color: '#eaf1ff',
-      wordWrap: { width: 820 }, align: 'center', lineSpacing: 8,
+      wordWrap: { width: 820, useAdvancedWrap: true }, align: 'center', lineSpacing: 8,
     }).setOrigin(0.5));
 
     this.locked = false;

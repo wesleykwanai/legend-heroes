@@ -131,7 +131,7 @@ export class SelectScene extends Phaser.Scene {
 
       const blurb = this.add.text(0, 44, isRnd ? '由天決定，抽到邊個就用邊個' : job.blurb, {
         fontFamily: FONT, fontSize: '12px', color: '#9fb3d8',
-        wordWrap: { width: W - 34 }, align: 'center',
+        wordWrap: { width: W - 34, useAdvancedWrap: true }, align: 'center',
       }).setOrigin(0.5);
 
       // 職業卡：四項能力用 ★ / ☆（五星滿分）；隨機卡：列出補償
